@@ -1,0 +1,16 @@
+services:
+  web:
+    build: .
+    image: ict2216-locksmith:latest
+    container_name: ict2216-locksmith
+    ports:
+      - "5000:5000"
+    environment:
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/instance/app.db}
+    volumes:
+      - app-data:/app/instance
+    restart: unless-stopped
+
+volumes:
+  app-data:
