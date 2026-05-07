@@ -1,0 +1,26 @@
+from flask import Blueprint, jsonify, render_template, request
+
+from ..extensions import db
+from ..models.user import User
+
+main_bp = Blueprint("main", __name__)
+
+
+@main_bp.route("/")
+def index():
+    return render_template("index.html", title="Home")
+
+
+@main_bp.route("/users", methods=["GET"])
+def list_users():
+    users = User.query.all()
+    return jsonify([u.to_dict() for u in users])
+
+
+@main_bp.route("/users", methods=["POST"])
+def create_user():
+    data = request.get_json() or {}
+    user = User(username=data.get("username"), email=data.get("email"))
+    db.session.add(user)
+    db.session.commit()
+    return jsonify(user.to_dict()), 201
