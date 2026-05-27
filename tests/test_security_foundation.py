@@ -25,6 +25,13 @@ def test_login_required_rejects_anonymous_user(client):
     assert response.status_code == 401
 
 
+def test_blueprint_index_without_trailing_slash_does_not_redirect(client):
+    response = client.get("/auth")
+
+    assert response.status_code == 200
+    assert response.get_json() == {"blueprint": "auth"}
+
+
 def test_role_required_rejects_wrong_role(client):
     with client.session_transaction() as session:
         session["user_id"] = "00000000-0000-4000-8000-000000000000"
