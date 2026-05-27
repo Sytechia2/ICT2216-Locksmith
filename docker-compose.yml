@@ -1,16 +1,60 @@
 services:
-  web:
+  app:
     build: .
-    image: ict2216-locksmith:latest
-    container_name: ict2216-locksmith
-    ports:
-      - "5000:5000"
+    image: ict2216-locksmith:dev
+    container_name: ict2216-locksmith-app
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
     environment:
-      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
-      - DATABASE_URL=${DATABASE_URL:-sqlite:////app/instance/app.db}
+      - DATABASE_URL=postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - SESSION_COOKIE_SECURE=true
+    depends_on:
+      db:
+        condition: service_healthy
+    expose:
+      - "5000"
     volumes:
       - app-data:/app/instance
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  db:
+    image: postgres:16.9-alpine
+    container_name: ict2216-locksmith-db
+    env_file:
+      - path: .env.example
+        required: true
+      - path: .env
+        required: false
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  nginx:
+    image: nginx:1.27.5-alpine
+    container_name: ict2216-locksmith-nginx
+    depends_on:
+      app:
+        condition: service_healthy
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
     restart: unless-stopped
 
 volumes:
   app-data:
+  postgres-data:

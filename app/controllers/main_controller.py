@@ -11,6 +11,11 @@ def index():
     return render_template("index.html", title="Home")
 
 
+@main_bp.route("/healthz")
+def healthz():
+    return {"status": "ok"}
+
+
 @main_bp.route("/users", methods=["GET"])
 def list_users():
     users = User.query.all()
