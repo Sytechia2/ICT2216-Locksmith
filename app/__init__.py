@@ -1,6 +1,6 @@
 from flask import Flask
 
-from .extensions import db
+from .extensions import db, migrate
 from .controllers.main_controller import main_bp
 
 
@@ -9,10 +9,10 @@ def create_app(config_object="config.Config"):
     app.config.from_object(config_object)
 
     db.init_app(app)
+    migrate.init_app(app, db)
 
     app.register_blueprint(main_bp)
 
-    with app.app_context():
-        db.create_all()
+    from . import models  # noqa: F401
 
     return app
