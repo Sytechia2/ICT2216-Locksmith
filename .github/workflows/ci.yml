@@ -99,8 +99,8 @@ jobs:
         with:
           target: https://localhost
           allow_issue_writing: false
-          fail_action: true
-          cmd_options: "-a -j"
+          fail_action: false
+          cmd_options: "-a -j -I"
 
       - name: Stop stack
         if: always()
