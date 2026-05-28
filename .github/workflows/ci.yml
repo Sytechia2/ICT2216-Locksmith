@@ -95,7 +95,7 @@ jobs:
           exit 1
 
       - name: Run ZAP baseline
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: https://localhost
           allow_issue_writing: false
