@@ -1,200 +1,256 @@
-# ICT 2216 Project — Flask MVC Web App
+# ICT2216 Teo Locksmith
 
-A Python Flask web application built using the **Model-View-Controller (MVC)** architectural pattern. This skeleton provides a clean separation of concerns, making the codebase easier to maintain, test, and extend.
+Secure Software Development project for ICT2216 Team29 Lab P2.
 
----
+This is a Flask web application with SQLAlchemy models, Alembic migrations, PostgreSQL, Gunicorn, and Nginx. The Week 4 foundation focuses on a secure local development stack, security middleware, CI gates, audit logging, and notification dispatching.
 
-## Table of Contents
+## Current Stack
 
-- [Architecture Overview](#architecture-overview)
-- [Project Structure](#project-structure)
-- [File / Folder Reference](#file--folder-reference)
-- [Prerequisites](#prerequisites)
-- [Setup & Installation](#setup--installation)
-- [Running the App](#running-the-app)
-- [API Endpoints](#api-endpoints)
-- [Extending the App](#extending-the-app)
-- [Tech Stack](#tech-stack)
+- Flask application factory
+- Flask-SQLAlchemy ORM
+- Flask-Migrate / Alembic migrations
+- Flask-WTF CSRF protection
+- PostgreSQL in Docker
+- Gunicorn app server
+- Nginx TLS reverse proxy
+- Pytest
+- Semgrep and OWASP ZAP in GitHub Actions
 
----
+## Project Layout
 
-## Architecture Overview
-
-This project follows the **MVC** pattern:
-
-| Layer          | Responsibility                                              | Location              |
-| -------------- | ----------------------------------------------------------- | --------------------- |
-| **Model**      | Data structure, database schema, business logic             | `app/models/`         |
-| **View**       | Presentation layer — HTML templates, CSS, static assets     | `app/views/`          |
-| **Controller** | Handles HTTP requests, coordinates Models and Views         | `app/controllers/`    |
-
-The app uses the **Application Factory** pattern (`create_app()`) so that configuration and extensions can be initialized cleanly, and **Blueprints** to modularize routes.
-
----
-
-## Project Structure
-
+```text
+app/
+  blueprints/           Flask blueprint modules
+  controllers/          Current skeleton routes and health check
+  models/               SQLAlchemy ORM models
+  security/             Auth decorators and security headers
+  services/             Audit logging and notification dispatch
+  views/                Jinja templates and static files
+migrations/             Alembic migration files
+nginx/                  Local Nginx reverse proxy configuration
+tests/                  Pytest suite
+docs/                   Project documentation and security notes
 ```
-ICT 2216 Project/
-│
-├── app/                          # Main application package
-│   ├── __init__.py               # App factory: creates and configures Flask app
-│   ├── extensions.py             # Shared extensions (SQLAlchemy instance)
-│   │
-│   ├── controllers/              # CONTROLLER layer — request handlers
-│   │   ├── __init__.py
-│   │   └── main_controller.py    # Main blueprint: routes for "/" and "/users"
-│   │
-│   ├── models/                   # MODEL layer — database models
-│   │   ├── __init__.py
-│   │   └── user.py               # Example User model
-│   │
-│   └── views/                    # VIEW layer — templates & static assets
-│       ├── templates/            # Jinja2 HTML templates
-│       │   ├── base.html         # Base layout (header, nav, content block)
-│       │   └── index.html        # Home page
-│       └── static/
-│           └── css/
-│               └── style.css     # Stylesheet
-│
-├── config.py                     # Configuration (env vars, DB URI, secret key)
-├── run.py                        # Entry point — starts the dev server
-├── requirements.txt              # Python dependencies
-├── .gitignore                    # Git ignore rules
-└── README.md                     # This file
-```
-
----
-
-## File / Folder Reference
-
-### `app/__init__.py`
-The **application factory**. Defines `create_app()` which:
-- Instantiates the Flask app
-- Loads configuration from `config.py`
-- Initializes extensions (e.g. SQLAlchemy)
-- Registers blueprints (controllers)
-- Creates database tables on startup
-
-### `app/extensions.py`
-Holds shared extension instances (currently just `db = SQLAlchemy()`). Keeping these in their own module avoids circular imports between models and the app factory.
-
-### `app/controllers/`
-Each controller is a Flask **Blueprint** that groups related routes. Add new controllers here (e.g. `auth_controller.py`, `admin_controller.py`) and register them in `app/__init__.py`.
-
-### `app/models/`
-SQLAlchemy ORM models. Each model maps to a database table. The example `User` model demonstrates fields, defaults, and a `to_dict()` helper for JSON serialization.
-
-### `app/views/`
-- **`templates/`** — Jinja2 templates. `base.html` provides a shared layout that other templates `extend`.
-- **`static/`** — CSS, JavaScript, images served directly by Flask.
-
-### `config.py`
-Centralized configuration. Reads from environment variables with sensible defaults:
-- `SECRET_KEY` — used for session signing (override in production)
-- `DATABASE_URL` — defaults to a local SQLite file `app.db`
-
-### `run.py`
-The entry point. Calls `create_app()` and runs the development server with debug mode enabled.
-
----
 
 ## Prerequisites
 
-- **Python 3.10+**
-- **pip** (comes with Python)
-- (Optional) **virtualenv** for isolated dependencies
+- Python 3.12+
+- Docker Desktop with Docker Compose
+- OpenSSL for generating local TLS certificates
 
----
-
-## Setup & Installation
-
-### 1. Clone / open the project
+On Windows, run commands from PowerShell in the project root:
 
 ```powershell
 cd "C:\Users\warlo\Documents\ICT 2216 Project"
 ```
 
-### 2. Create and activate a virtual environment
+## Local Python Setup
 
-**Windows (PowerShell):**
+Create and activate a virtual environment:
+
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 ```
 
-**macOS / Linux:**
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-```
-
-### 3. Install dependencies
+Install dependencies:
 
 ```powershell
-pip install -r requirements.txt
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
 ```
 
----
-
-## Running the App
+Run tests:
 
 ```powershell
-python run.py
+python -m pytest
 ```
 
-The server will start at **http://127.0.0.1:5000**.
+## Environment Variables
 
-A SQLite database file (`app.db`) is created automatically on first run.
+Create a local `.env` from the committed example:
 
----
-
-## API Endpoints
-
-| Method | Endpoint  | Description                                       |
-| ------ | --------- | ------------------------------------------------- |
-| GET    | `/`       | Renders the home page (`index.html`)              |
-| GET    | `/users`  | Returns all users as JSON                         |
-| POST   | `/users`  | Creates a user. Body: `{"username": "...", "email": "..."}` |
-
-**Example — create a user:**
 ```powershell
-curl -X POST http://127.0.0.1:5000/users `
-     -H "Content-Type: application/json" `
-     -d '{\"username\": \"alice\", \"email\": \"alice@example.com\"}'
+Copy-Item .env.example .env
 ```
 
----
+Edit `.env` and replace the placeholder secrets:
 
-## Extending the App
+```text
+SECRET_KEY=replace-with-a-long-random-secret
+POSTGRES_DB=teo_locksmith
+POSTGRES_USER=teo_app
+POSTGRES_PASSWORD=replace-with-a-long-random-db-password
+```
 
-### Adding a new model
-1. Create `app/models/<name>.py` defining a class that inherits from `db.Model`.
-2. Import it in `app/models/__init__.py` so `db.create_all()` picks it up.
+Do not commit `.env`.
 
-### Adding a new controller
-1. Create `app/controllers/<name>_controller.py` and define a `Blueprint`.
-2. Register it inside `create_app()` in `app/__init__.py`:
-   ```python
-   from .controllers.auth_controller import auth_bp
-   app.register_blueprint(auth_bp, url_prefix="/auth")
-   ```
+## Local TLS Certificates
 
-### Adding a new page
-1. Create a new template under `app/views/templates/` extending `base.html`.
-2. Add a route in the relevant controller that calls `render_template("your_page.html")`.
+The Docker stack expects local TLS files at:
 
----
+```text
+nginx/certs/localhost.crt
+nginx/certs/localhost.key
+```
 
-## Tech Stack
+Generate them with OpenSSL:
 
-- **[Flask](https://flask.palletsprojects.com/)** — micro web framework
-- **[Flask-SQLAlchemy](https://flask-sqlalchemy.palletsprojects.com/)** — ORM integration
-- **[Jinja2](https://jinja.palletsprojects.com/)** — templating engine (bundled with Flask)
-- **SQLite** — default database (swap via `DATABASE_URL`)
+```powershell
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 `
+  -keyout nginx/certs/localhost.key `
+  -out nginx/certs/localhost.crt `
+  -subj "/CN=localhost"
+```
 
----
+Certificate files and private keys are ignored by Git.
 
-## License
+## Run With Docker Compose
 
-For academic use — ICT 2216 coursework.
+Build and start the full local stack:
+
+```powershell
+docker compose --env-file .env up --build
+```
+
+The stack includes:
+
+- `app`: Flask + Gunicorn
+- `db`: PostgreSQL, internal Docker network only
+- `nginx`: HTTPS reverse proxy
+
+Open:
+
+```text
+https://localhost
+```
+
+Because the certificate is self-signed, the browser may show a local certificate warning.
+
+## Database Migrations
+
+This project uses Alembic migrations. Do not use `db.create_all()` for application startup.
+
+Apply migrations inside the app container:
+
+```powershell
+docker compose --env-file .env exec app flask db upgrade
+```
+
+When changing models, create a migration:
+
+```powershell
+docker compose --env-file .env exec app flask db migrate -m "describe schema change"
+docker compose --env-file .env exec app flask db upgrade
+```
+
+Commit model changes and migration files together.
+
+## Useful Docker Commands
+
+Check the rendered Compose config:
+
+```powershell
+docker compose --env-file .env.example config
+```
+
+Check that the app container is not running as root:
+
+```powershell
+docker compose --env-file .env exec app id
+```
+
+Stop the stack:
+
+```powershell
+docker compose --env-file .env down
+```
+
+Stop the stack and remove local database volumes:
+
+```powershell
+docker compose --env-file .env down -v
+```
+
+Only use `down -v` when you intentionally want to delete local database data.
+
+## Development Workflow
+
+Each developer runs their own local Docker Compose stack and local PostgreSQL volume.
+
+Schema sync happens through migrations committed to Git:
+
+```powershell
+git pull
+docker compose --env-file .env up --build
+docker compose --env-file .env exec app flask db upgrade
+```
+
+Do not share one development database between the whole team. Shared VM deployment should be kept for staging later in the project.
+
+## Current Routes
+
+| Method | Route | Purpose |
+| --- | --- | --- |
+| `GET` | `/` | Skeleton home page |
+| `GET` | `/healthz` | Docker health check |
+| `GET` | `/users` | Temporary skeleton user list |
+| `POST` | `/users` | Temporary skeleton user creation |
+| `GET` | `/auth/` | Auth blueprint placeholder |
+| `GET` | `/catalogue/` | Catalogue blueprint placeholder |
+| `GET` | `/commerce/` | Protected commerce placeholder |
+| `GET` | `/service/` | Protected service placeholder |
+| `GET` | `/support/` | Protected support placeholder |
+| `GET` | `/admin/` | Admin-only placeholder |
+
+The temporary `/users` routes exist for skeleton testing and should be replaced by real auth/user-management flows in later weeks.
+
+## Security Foundation
+
+Current controls:
+
+- UUIDv4 primary keys for core models
+- Flask-WTF CSRF protection initialized globally
+- Security headers on responses
+- `login_required` and `role_required` decorators
+- Custom error handlers
+- PostgreSQL not exposed to the host
+- App container runs as non-root
+- Audit log service with sensitive-field redaction
+- Async notification dispatcher with failure isolation
+- CI gates for tests, Semgrep, Docker Compose, and ZAP baseline
+
+## CI/CD
+
+GitHub Actions workflow:
+
+```text
+.github/workflows/ci.yml
+```
+
+Checks:
+
+- Pytest
+- Semgrep `p/python`
+- Semgrep `p/owasp-top-ten`
+- Docker Compose config validation
+- Docker image build
+- OWASP ZAP baseline scan
+
+Dependabot is configured in:
+
+```text
+.github/dependabot.yml
+```
+
+Branch protection guidance is documented in:
+
+```text
+docs/branch-protection.md
+```
+
+## Notes
+
+- Secrets belong in `.env` locally or GitHub Actions encrypted secrets in CI.
+- Do not commit `.env`, TLS private keys, generated databases, or scan reports unless they are sanitized report artifacts.
+- Deployment automation is intentionally deferred until the staging/production phase.
