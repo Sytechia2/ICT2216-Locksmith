@@ -152,6 +152,24 @@ docker compose --env-file .env exec app flask db upgrade
 
 Commit model changes and migration files together.
 
+## Inspecting The Database
+
+PostgreSQL is not exposed to the host in the default Docker Compose stack. This is intentional.
+
+For quick inspection, use `psql` inside the DB container:
+
+```powershell
+docker compose --env-file .env exec db psql -U teo_app -d teo_locksmith
+```
+
+For GUI access through DBeaver, temporarily expose the DB only to `localhost` using a Compose override.
+
+Full instructions are in:
+
+```text
+docs/database-access.md
+```
+
 ## Useful Docker Commands
 
 Check the rendered Compose config:
