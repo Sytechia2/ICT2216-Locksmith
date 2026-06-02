@@ -107,10 +107,10 @@ Certificate files and private keys are ignored by Git.
 
 ## Run With Docker Compose
 
-Build and start the full local stack:
+Start the full local stack:
 
 ```powershell
-docker compose --env-file .env up --build
+docker compose --env-file .env up
 ```
 
 The stack includes:
@@ -126,6 +126,12 @@ https://localhost
 ```
 
 Because the certificate is self-signed, the browser may show a local certificate warning.
+
+Add `--build` only when the container image needs to change, such as after edits to `Dockerfile`, `requirements.txt`, or startup scripts:
+
+```powershell
+docker compose --env-file .env up --build
+```
 
 ## Database Migrations
 
@@ -182,11 +188,17 @@ Schema sync happens through migrations committed to Git:
 
 ```powershell
 git pull
-docker compose --env-file .env up --build
+docker compose --env-file .env up
 docker compose --env-file .env exec app flask db upgrade
 ```
 
 Do not share one development database between the whole team. Shared VM deployment should be kept for staging later in the project.
+
+For normal Python, template, or static-file changes, avoid rebuilding the image. Restart the app container only if the running server does not pick up the change:
+
+```powershell
+docker compose --env-file .env restart app
+```
 
 ## Current Routes
 
