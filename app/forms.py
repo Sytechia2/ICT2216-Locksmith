@@ -57,3 +57,36 @@ class ForgotPasswordForm(FlaskForm):
 class ResetPasswordForm(FlaskForm):
     password         = PasswordField('New Password', validators=[DataRequired(), Length(min=8), strong_password])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])
+
+
+class ProfileDetailsForm(FlaskForm):
+    first_name = StringField('First Name', validators=[Optional(), Length(max=50)])
+    last_name = StringField('Last Name', validators=[Optional(), Length(max=50)])
+    phone = StringField('Phone Number', validators=[Optional(), validate_phone])
+    address = StringField('Address', validators=[Optional(), Length(max=255)])
+    date_of_birth = DateField('Date of Birth', format='%Y-%m-%d', validators=[Optional()])
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+
+
+class EmailChangeForm(FlaskForm):
+    email = StringField('New Email', validators=[DataRequired(), Email()])
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+
+
+class PasswordChangeForm(FlaskForm):
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+    password = PasswordField('New Password', validators=[DataRequired(), Length(min=12)])
+    confirm_password = PasswordField(
+        'Confirm New Password',
+        validators=[DataRequired(), EqualTo('password', message='Passwords must match.')]
+    )
+
+
+class TotpDisableForm(FlaskForm):
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+    token = StringField('Authentication Code', validators=[Optional(), Length(min=6, max=6)])
+
+
+class DeleteAccountForm(FlaskForm):
+    current_password = PasswordField('Current Password', validators=[DataRequired()])
+    token = StringField('Authentication Code', validators=[Optional(), Length(min=6, max=6)])

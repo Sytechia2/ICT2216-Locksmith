@@ -1,7 +1,7 @@
 body {
     font-family: system-ui, sans-serif;
     margin: 2rem auto;
-    max-width: 720px;
+    max-width: 1160px;
     padding: 0 1rem;
     color: #222;
 }
@@ -171,6 +171,192 @@ nav a {
     width: 100%;
 }
 
+/* Profile page */
+.profile-shell {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-width: 1120px;
+    margin: 24px auto;
+}
+
+.profile-summary,
+.profile-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.profile-summary {
+    position: sticky;
+    top: 24px;
+}
+
+.profile-kicker {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+}
+
+.profile-summary h1 {
+    font-size: 28px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.profile-email {
+    color: #475569;
+    margin: 8px 0 20px;
+    overflow-wrap: anywhere;
+}
+
+.profile-status-list {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 24px;
+}
+
+.profile-status-list div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #eef2f7;
+    padding-bottom: 10px;
+}
+
+.profile-status-list dt {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.profile-status-list dd {
+    color: #111827;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.profile-content {
+    display: grid;
+    gap: 20px;
+}
+
+.profile-panel h2 {
+    font-size: 20px;
+    margin: 0 0 18px;
+}
+
+.profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.profile-panel input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.profile-panel input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.14);
+    outline: none;
+}
+
+.profile-panel button,
+.button-link,
+.secondary-button,
+.danger-button {
+    align-items: center;
+    border: none;
+    border-radius: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 14px;
+    font-weight: 700;
+    justify-content: center;
+    line-height: 1.2;
+    min-height: 42px;
+    padding: 11px 16px;
+    text-decoration: none;
+}
+
+.profile-panel button,
+.button-link {
+    background: #2563eb;
+    color: #fff;
+}
+
+.profile-panel button:hover,
+.button-link:hover {
+    background: #1d4ed8;
+}
+
+.secondary-button {
+    background: #f1f5f9;
+    color: #0f172a;
+    width: 100%;
+}
+
+.secondary-button:hover {
+    background: #e2e8f0;
+}
+
+.danger-panel {
+    border-color: #fecaca;
+}
+
+.danger-button {
+    background: #dc2626 !important;
+    color: #fff;
+}
+
+.danger-button:hover {
+    background: #b91c1c !important;
+}
+
+.profile-note {
+    color: #475569;
+    margin: 0 0 16px;
+}
+
+.profile-flash {
+    max-width: 1120px;
+}
+
+.totp-setup {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.totp-setup img {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    height: 160px;
+    width: 160px;
+}
+
+.totp-setup code {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 6px;
+    overflow-wrap: anywhere;
+}
+
 /* Constrain dropdown to normal size */
 .iti__dropdown-content {
     width: 350px !important;
@@ -197,5 +383,35 @@ nav a {
 @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
     .iti__flag {
         background-image: url("/static/img/flags@2x.webp") !important;
+    }
+}
+
+@media (max-width: 760px) {
+    body {
+        margin: 1rem auto;
+    }
+
+    nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 14px;
+    }
+
+    nav a {
+        margin-right: 0;
+    }
+
+    .profile-shell,
+    .profile-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .profile-summary {
+        position: static;
+    }
+
+    .profile-summary,
+    .profile-panel {
+        padding: 18px;
     }
 }
