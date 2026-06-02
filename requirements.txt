@@ -5,7 +5,6 @@ Flask-WTF>=1.2
 gunicorn>=22.0
 psycopg[binary]>=3.2
 pytest>=8.0
-flask-wtf>=1.0
 email-validator>=2.0
 wtforms[email]>=3.0
 Flask-Mail>=0.10.0

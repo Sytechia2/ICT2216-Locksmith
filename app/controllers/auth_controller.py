@@ -236,7 +236,10 @@ def setup_totp():
         name=user.email,
         issuer_name="Locksmith"
     )
-    img = qrcode.make(totp_uri)
+    qr = qrcode.QRCode(version=1, box_size=5, border=2)
+    qr.add_data(totp_uri)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     qr_b64 = base64.b64encode(buf.getvalue()).decode('ascii')
