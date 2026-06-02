@@ -6,10 +6,125 @@ body {
     color: #222;
 }
 
-nav a {
-    margin-right: 1rem;
+.site-nav {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.nav-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem 1rem;
+}
+
+nav a,
+.dashboard-card,
+.button-primary,
+.button-secondary {
     text-decoration: none;
+}
+
+nav a {
     color: #0366d6;
+}
+
+.brand {
+    color: #222;
+    font-weight: 700;
+}
+
+.page-section {
+    padding: 24px 0;
+}
+
+.eyebrow {
+    color: #2563eb;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    text-transform: uppercase;
+}
+
+h1 {
+    margin: 0 0 12px;
+}
+
+.lead {
+    color: #555;
+    font-size: 17px;
+    line-height: 1.5;
+    margin: 0 0 24px;
+}
+
+.action-row,
+.dashboard-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.button-primary,
+.button-secondary,
+.dashboard-card {
+    border-radius: 10px;
+}
+
+.button-primary,
+.button-secondary {
+    display: inline-block;
+    padding: 12px 18px;
+    font-size: 15px;
+}
+
+.button-primary {
+    background: #2563eb;
+    color: white;
+}
+
+.button-primary:hover {
+    background: #1d4ed8;
+}
+
+.button-secondary {
+    border: 1px solid #bfdbfe;
+    color: #2563eb;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.dashboard-card {
+    border: 1px solid #bfdbfe;
+    color: #222;
+    padding: 16px;
+}
+
+.dashboard-card span {
+    display: block;
+    font-weight: 700;
+    margin-bottom: 6px;
+}
+
+.dashboard-card small {
+    color: #555;
+}
+
+.site-footer {
+    border-top: 1px solid #e5e7eb;
+    color: #666;
+    font-size: 13px;
+    margin-top: 2rem;
+    padding-top: 1rem;
+}
+
+.site-footer p {
+    margin: 0;
 }
 
 /* Form styles */
@@ -111,6 +226,10 @@ nav a {
     max-width: 420px;
     font-size: 14px;
     text-align: center;
+}
+
+.flash-stack .flash-message {
+    max-width: 100%;
 }
 
 /* 429 / error page */
@@ -386,32 +505,22 @@ nav a {
     }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 560px) {
     body {
-        margin: 1rem auto;
+        margin-top: 1rem;
     }
 
-    nav {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 10px 14px;
+    .site-nav,
+    .nav-links {
+        align-items: flex-start;
+        flex-direction: column;
     }
 
-    nav a {
-        margin-right: 0;
+    .nav-links {
+        gap: 0.5rem;
     }
 
-    .profile-shell,
-    .profile-grid {
+    .dashboard-grid {
         grid-template-columns: 1fr;
-    }
-
-    .profile-summary {
-        position: static;
-    }
-
-    .profile-summary,
-    .profile-panel {
-        padding: 18px;
     }
 }
