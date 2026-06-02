@@ -1,6 +1,41 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Welcome to the Flask MVC Skeleton</h1>
-<p>Edit <code>app/views/templates/index.html</code> to get started.</p>
+{% if session.get('user_id') %}
+<section class="page-section" id="dashboard">
+    <p class="eyebrow">Customer dashboard</p>
+    <h1>Welcome back</h1>
+    <p class="lead">Manage your locksmith services, orders, bookings, and support requests from one place.</p>
+
+    <div class="dashboard-grid">
+        <a class="dashboard-card" id="profile" href="#profile">
+            <span>Profile</span>
+            <small>View account details</small>
+        </a>
+        <a class="dashboard-card" href="{{ url_for('commerce.index') }}">
+            <span>Orders</span>
+            <small>Review purchase history</small>
+        </a>
+        <a class="dashboard-card" href="{{ url_for('service.index') }}">
+            <span>Bookings</span>
+            <small>Track service visits</small>
+        </a>
+        <a class="dashboard-card" href="{{ url_for('support.index') }}">
+            <span>Tickets</span>
+            <small>Open support requests</small>
+        </a>
+    </div>
+</section>
+{% else %}
+<section class="page-section">
+    <p class="eyebrow">Locks, keys, and on-site service</p>
+    <h1>Teo Locksmith</h1>
+    <p class="lead">Browse locksmith products, request service bookings, and manage account support securely online.</p>
+
+    <div class="action-row">
+        <a class="button-primary" href="{{ url_for('catalogue.index') }}">Browse Catalogue</a>
+        <a class="button-secondary" href="{{ url_for('auth.login') }}">Login</a>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

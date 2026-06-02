@@ -10,6 +10,8 @@ class TestConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SECRET_KEY = "test-secret"
     WTF_CSRF_ENABLED = False
+    SESSION_TYPE = "filesystem"
+    SESSION_FILE_DIR = "C:\\tmp\\ict2216-test-sessions"
 
 
 @pytest.fixture
