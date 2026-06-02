@@ -1,0 +1,59 @@
+#Define what valid input should look like for the registration form and login form using Flask-WTF and WTForms.
+import phonenumbers
+from flask_wtf import FlaskForm
+from wtforms import StringField, PasswordField, DateField
+from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional
+import re
+
+
+def strong_password(form, field):
+    password = field.data
+    if not re.search(r'[A-Z]', password):
+        raise ValidationError('Password must contain at least one uppercase letter.')
+    if not re.search(r'[a-z]', password):
+        raise ValidationError('Password must contain at least one lowercase letter.')
+    if not re.search(r'[0-9]', password):
+        raise ValidationError('Password must contain at least one digit.')
+    if not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
+        raise ValidationError('Password must contain at least one special character.')
+    
+def validate_phone(form, field):
+    if not field.data:
+        return
+    try:
+        parsed = phonenumbers.parse(field.data)
+        if not phonenumbers.is_valid_number(parsed):
+            raise ValidationError('Please enter a valid phone number.')
+    except phonenumbers.NumberParseException:
+        raise ValidationError('Please enter a valid phone number.')
+
+
+
+    
+class RegistrationForm(FlaskForm):
+    username = StringField('Username', validators=[DataRequired(), Length(min=3, max=80)])
+    email = StringField('Email', validators=[DataRequired(), Email()])
+    first_name = StringField('First Name', validators=[Length(max=50)])
+    last_name = StringField('Last Name', validators=[Optional(), Length(max=50)])
+    phone = StringField('Phone Number', validators=[DataRequired(), validate_phone])
+    address = StringField('Address', validators=[Length(max=255)])
+    date_of_birth = DateField('Date of Birth', format='%Y-%m-%d', validators=[DataRequired()])
+    password = PasswordField('Password', validators=[DataRequired(), Length(min=8), strong_password])
+    confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])
+
+class LoginForm(FlaskForm):
+    email    = StringField('Email', validators=[DataRequired(), Email()])
+    password = PasswordField('Password', validators=[DataRequired()])
+
+class TotpForm(FlaskForm):
+    token = StringField('Authentication Code', validators=[
+        DataRequired(),
+        Length(min=6, max=6, message='Code must be exactly 6 digits.')
+    ])
+
+class ForgotPasswordForm(FlaskForm):
+    email = StringField('Email', validators=[DataRequired(), Email()])
+
+class ResetPasswordForm(FlaskForm):
+    password         = PasswordField('New Password', validators=[DataRequired(), Length(min=8), strong_password])
+    confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])

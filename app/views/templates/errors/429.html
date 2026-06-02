@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="error-page">
+    <h1>429</h1>
+    <h2>Too Many Requests</h2>
+    <p>You have made too many registration attempts.<br>Please wait an hour before trying again.</p>
+    <a href="{{ url_for('auth.register') }}">Back to Register</a>
+</div>
+{% endblock %}

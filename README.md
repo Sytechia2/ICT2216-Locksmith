@@ -198,3 +198,77 @@ curl -X POST http://127.0.0.1:5000/users `
 ## License
 
 For academic use — ICT 2216 coursework.
+
+
+## Kevin's update
+Setup Guide
+Prerequisites
+Python 3.10+
+pip
+A Gmail account (for sending emails)
+Git
+1. Clone the repository
+
+git clone https://github.com/YOUR_USERNAME/ICT2216-Locksmith.git
+cd ICT2216-Locksmith
+2. Create and activate a virtual environment
+
+python -m venv venv
+
+# Windows
+venv\Scripts\activate
+
+# Mac/Linux
+source venv/bin/activate
+3. Install dependencies
+
+pip install -r requirements.txt
+4. Create your .env file
+Copy the example file:
+
+
+cp .env.example .env
+Then fill in .env:
+
+
+SECRET_KEY=your-random-secret-key-here
+
+# Gmail SMTP
+MAIL_SERVER=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USE_TLS=true
+MAIL_USERNAME=your-gmail@gmail.com
+MAIL_PASSWORD=your-gmail-app-password
+MAIL_DEFAULT_SENDER=your-gmail@gmail.com
+
+# HIBP offline breach list (optional — skipped if not set)
+HIBP_LIST_PATH=
+
+# Rate limiter (memory:// for dev, redis://... for production)
+RATELIMIT_STORAGE_URI=memory://
+
+# Session cookie (set to true only behind HTTPS/nginx)
+SESSION_COOKIE_SECURE=false
+Getting a Gmail App Password:
+
+Go to your Google Account → Security → 2-Step Verification (must be enabled)
+Search "App passwords" → create one for "Mail"
+Paste the 16-character password into MAIL_PASSWORD
+5. (Optional) HIBP offline breach list
+The app checks passwords against the Have I Been Pwned database. To enable it:
+
+Download the SHA-1 ordered list from https://haveibeenpwned.com/Passwords
+Set the path in .env:
+
+HIBP_LIST_PATH=C:/path/to/pwned-passwords-sha1-ordered-by-hash-v8.txt
+If left empty, the HIBP check is skipped with a warning in the logs.
+
+6. Run the app
+
+python run.py
+Visit http://127.0.0.1:5000
+
+7. First-time use
+Go to /auth/register and create an account
+Check your email and click the verification link
+Log in at /auth/login

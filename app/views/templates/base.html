@@ -9,6 +9,12 @@
     <header>
         <nav>
             <a href="{{ url_for('main.index') }}">Home</a>
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <a href="{{ url_for('auth.logout_everywhere') }}">Logout Everywhere</a>
+            {% else %}
+                <a href="{{ url_for('auth.forgot_password') }}">Reset Password</a>
+            {% endif %}
         </nav>
     </header>
     <main>

@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+
+{% with messages = get_flashed_messages() %}
+    {% if messages %}
+        {% for msg in messages %}
+            <div class="flash-message">{{ msg }}</div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="auth-container">
+    <form class="auth-card" method="POST" action="{{ url_for('auth.login') }}">
+        {{ form.hidden_tag() }}
+        <h2>Login</h2>
+
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email(placeholder="Email") }}
+            {% for error in form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(placeholder="Password") }}
+            {% for error in form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        </div>
+
+        <button type="submit">Login</button>
+        <a href="{{ url_for('auth.register') }}">Don't have an account?</a>
+        <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+    </form>
+</div>
+{% endblock %}
