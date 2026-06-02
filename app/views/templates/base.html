@@ -9,6 +9,7 @@
     <header>
         <nav>
             <a href="{{ url_for('main.index') }}">Home</a>
+            <a href="{{ url_for('catalogue.index') }}">Products</a>
             {% if session.get('user_id') %}
                 <a href="{{ url_for('auth.logout') }}">Logout</a>
                 <a href="{{ url_for('auth.logout_everywhere') }}">Logout Everywhere</a>
