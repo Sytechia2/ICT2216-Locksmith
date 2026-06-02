@@ -139,6 +139,11 @@ venv.bak/
 # Local SQLite database
 *.db
 
+# Local TLS private material
+nginx/certs/*.crt
+nginx/certs/*.key
+!nginx/certs/README.md
+
 # Spyder project settings
 .spyderproject
 .spyproject

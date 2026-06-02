@@ -16,3 +16,5 @@ README.md
 *.log
 .env
 instance/
+nginx/certs/*.crt
+nginx/certs/*.key
