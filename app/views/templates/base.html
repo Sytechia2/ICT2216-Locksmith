@@ -12,6 +12,7 @@
             <a class="brand" href="{{ url_for('main.index') }}">Teo Locksmith</a>
             <div class="nav-links">
                 <a href="{{ url_for('main.index') }}">Home</a>
+            <!-- <a href="{{ url_for('catalogue.index') }}">Products</a> -->
                 <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
             {% if session.get('user_id') %}
                 <a href="{{ url_for('auth.profile') }}">Profile</a>
