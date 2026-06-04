@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Window Alarm</title>
+  <desc id="desc">Illustration of a battery-powered window alarm sensor.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="80" y="70" width="640" height="360" rx="28" fill="#fff7ed"/>
+  <rect x="195" y="125" width="250" height="250" rx="26" fill="#ffffff" stroke="#f97316" stroke-width="18"/>
+  <rect x="485" y="160" width="92" height="180" rx="22" fill="#fdba74"/>
+  <circle cx="320" cy="250" r="50" fill="#fb923c"/>
+  <path d="M310 225h20v58h-20z" fill="#ffffff"/>
+  <path d="M291 244h58v20h-58z" fill="#ffffff"/>
+</svg>

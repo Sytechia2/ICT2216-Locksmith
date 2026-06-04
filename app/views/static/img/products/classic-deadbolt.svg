@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Classic Deadbolt</title>
+  <desc id="desc">Illustration of a brass residential deadbolt lock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="60" y="70" width="680" height="360" rx="28" fill="#e2e8f0"/>
+  <circle cx="400" cy="250" r="135" fill="#d4a72c"/>
+  <circle cx="400" cy="250" r="92" fill="#f3c94f"/>
+  <circle cx="400" cy="250" r="34" fill="#1f2937"/>
+  <rect x="386" y="250" width="28" height="70" rx="12" fill="#1f2937"/>
+  <path d="M280 164c28-31 70-50 120-50 54 0 99 22 127 58" fill="none" stroke="#fff7cc" stroke-width="20" stroke-linecap="round"/>
+</svg>

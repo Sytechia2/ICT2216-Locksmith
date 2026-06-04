@@ -5,6 +5,9 @@
     <a class="catalogue-back-link" href="{{ url_for('catalogue.index') }}">Back to catalogue</a>
 
     <div class="product-detail-card">
+        {% if product.image_path %}
+            <img class="product-detail-image" src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+        {% endif %}
         <p class="product-category">{{ product.category }}</p>
         <h1>{{ product.name }}</h1>
         <p class="product-price">${{ "%.2f"|format(product.price) }}</p>

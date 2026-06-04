@@ -5,7 +5,7 @@ import os
 logger = logging.getLogger(__name__)
 
 def is_pwned_password(password: str, hibp_path: str) -> bool:
-    if not hibp_path or not os.path.exists(hibp_path): #if HIBP not found, log a warning and skip the check to avoid false positives.   
+    if not hibp_path or not os.path.isfile(hibp_path):
         logger.warning("HIBP breach list not found — skipping check")
         return False
 

@@ -463,6 +463,25 @@ main {
     padding: 1.5rem;
 }
 
+.product-card-image,
+.product-detail-image {
+    width: 100%;
+    object-fit: cover;
+    background: #f8fafc;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 14px;
+}
+
+.product-card-image {
+    aspect-ratio: 16 / 10;
+    margin-bottom: 1.25rem;
+}
+
+.product-detail-image {
+    aspect-ratio: 21 / 9;
+    margin-bottom: 1.5rem;
+}
+
 .product-card h2 {
     margin: 0 0 0.75rem;
     font-size: 1.35rem;
