@@ -1,16 +1,16 @@
 import logging
 from threading import Thread
 
-from flask import url_for
 from flask_mail import Message
 
 from app.extensions import mail
+from app.utils.urls import external_url
 
 logger = logging.getLogger(__name__)
 
 
 def send_verification_email(to_email: str, token: str) -> None:
-    verify_url = url_for("auth.verify_email", token=token, _external=True)
+    verify_url = external_url("auth.verify_email", token=token)
     subject = "Verify your Locksmith account"
     body = (
         "Hello,\n\n"
@@ -23,7 +23,7 @@ def send_verification_email(to_email: str, token: str) -> None:
 
 
 def send_reset_email(to_email: str, token: str) -> None:
-    reset_url = url_for("auth.reset_password", token=token, _external=True)
+    reset_url = external_url("auth.reset_password", token=token)
     subject = "Reset your Locksmith password"
     body = (
         "Hello,\n\n"

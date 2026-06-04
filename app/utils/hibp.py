@@ -9,7 +9,8 @@ def is_pwned_password(password: str, hibp_path: str) -> bool:
         logger.warning("HIBP breach list not found — skipping check")
         return False
 
-    target = hashlib.sha1(password.encode('utf-8')).hexdigest().upper()
+    # HIBP offline password dumps are keyed by SHA-1 hashes by design.
+    target = hashlib.sha1(password.encode('utf-8')).hexdigest().upper()  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
 
     with open(hibp_path, 'rb') as f:
         f.seek(0, 2)

@@ -29,6 +29,7 @@ from app.models.user import User, _ph
 from app.security.decorators import login_required
 from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email
 from app.utils.hibp import is_pwned_password
+from app.utils.urls import external_url
 
 logger = logging.getLogger(__name__)
 auth_bp = Blueprint('auth', __name__)
@@ -36,6 +37,13 @@ _DUMMY_HASH = _ph.hash("locksmith-dummy-sentinel-do-not-use")
 _MAX_ATTEMPTS       = 5
 _WINDOW_SECONDS     = 15 * 60
 _BASE_LOCKOUT_MIN   = 15
+
+
+@auth_bp.get("")
+@auth_bp.get("/")
+def index():
+    return {"blueprint": "auth"}
+
 
 def _lockout_duration(lockout_count: int) -> int:
     return min(_BASE_LOCKOUT_MIN * (2 ** (lockout_count - 1)), 24 * 60)
@@ -235,7 +243,7 @@ def login():
                     'duration_minutes': duration,
                     'locked_until':     user.locked_until.isoformat(),
                 })
-                unlock_url = url_for('auth.unlock_account', token=unlock_token, _external=True)
+                unlock_url = external_url('auth.unlock_account', token=unlock_token)
                 try:
                     send_lockout_email(user.email, duration, unlock_url)
                 except Exception:
