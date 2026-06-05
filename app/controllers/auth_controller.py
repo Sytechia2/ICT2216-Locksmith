@@ -201,7 +201,7 @@ def login():
 
         if user is None:
             try:
-                _ph.verify(_DUMMY_HASH, form.email.data)
+                _ph.verify(_DUMMY_HASH, form.password.data)
             except Exception:
                 pass
             flash("Invalid email or password.")
@@ -688,7 +688,7 @@ def unlock_account(token):
     flash("Your account has been unlocked. You can now log in.")
     return redirect(url_for('auth.login'))
 
-@auth_bp.route('/logout-everywhere', methods=['GET', 'POST'])
+@auth_bp.route('/logout-everywhere', methods=['POST'])
 def logout_everywhere():
     user_id = session.get('user_id')
     if not user_id:

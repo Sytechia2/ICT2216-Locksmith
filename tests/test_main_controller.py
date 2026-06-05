@@ -38,26 +38,14 @@ def test_index_renders_customer_dashboard_for_authenticated_user(client, app):
     assert b"Logout" in response.data
 
 
-def test_list_users_empty(client):
+def test_list_users_requires_auth(client):
+    """GET /users must reject anonymous callers (no email disclosure)."""
     response = client.get("/users")
-    assert response.status_code == 200
-    assert response.get_json() == []
+    assert response.status_code == 401
 
 
-def test_create_user(client):
+def test_create_user_requires_auth(client):
+    """POST /users must reject anonymous callers."""
     payload = {"username": "alice", "email": "alice@example.com"}
     response = client.post("/users", json=payload)
-    assert response.status_code == 201
-
-    body = response.get_json()
-    assert body["username"] == "alice"
-    assert body["email"] == "alice@example.com"
-    assert "id" in body
-
-
-def test_create_then_list_user(client):
-    client.post("/users", json={"username": "bob", "email": "bob@example.com"})
-    response = client.get("/users")
-    users = response.get_json()
-    assert len(users) == 1
-    assert users[0]["username"] == "bob"
+    assert response.status_code == 401

@@ -3,7 +3,7 @@ import os
 from datetime import datetime, timezone
 from logging.handlers import RotatingFileHandler
 
-from flask import Flask, redirect, render_template, session, url_for
+from flask import Flask, g, redirect, render_template, session, url_for
 from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -72,6 +72,10 @@ def create_app(config_object="config.Config"):
         if user is None or session.get("session_version") != user.session_version:
             session.clear()
             return redirect(url_for("auth.login"))
+
+        # Role is resolved server-side from the DB each request — never trusted
+        # from the cookie. role_required() reads this.
+        g.role = user.role
 
         session["last_active"] = now.isoformat()
 
