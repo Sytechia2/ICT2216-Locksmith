@@ -2,6 +2,7 @@ from flask import Blueprint, jsonify, render_template, request
 
 from ..extensions import db
 from ..models.user import User
+from ..security.decorators import role_required
 
 main_bp = Blueprint("main", __name__)
 
@@ -17,12 +18,14 @@ def healthz():
 
 
 @main_bp.route("/users", methods=["GET"])
+@role_required("Admin")
 def list_users():
     users = User.query.all()
     return jsonify([u.to_dict() for u in users])
 
 
 @main_bp.route("/users", methods=["POST"])
+@role_required("Admin")
 def create_user():
     data = request.get_json() or {}
     user = User(username=data.get("username"), email=data.get("email"))
