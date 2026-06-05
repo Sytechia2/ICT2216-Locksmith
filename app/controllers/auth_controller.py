@@ -1,0 +1,708 @@
+import hashlib
+import logging
+import secrets
+import io
+import base64
+import pyotp
+import qrcode
+from datetime import datetime, timedelta, timezone
+from app.utils.audit import log_audit
+
+
+from flask import Blueprint, current_app, flash, request, redirect, url_for, session, render_template
+
+
+from app.extensions import db, limiter
+from app.forms import (
+    DeleteAccountForm,
+    EmailChangeForm,
+    ForgotPasswordForm,
+    LoginForm,
+    PasswordChangeForm,
+    ProfileDetailsForm,
+    RegistrationForm,
+    ResetPasswordForm,
+    TotpDisableForm,
+    TotpForm,
+)
+from app.models.user import User, _ph
+from app.security.decorators import login_required
+from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email
+from app.utils.hibp import is_pwned_password
+from app.utils.urls import external_url
+
+logger = logging.getLogger(__name__)
+auth_bp = Blueprint('auth', __name__)
+_DUMMY_HASH = _ph.hash("locksmith-dummy-sentinel-do-not-use")
+_MAX_ATTEMPTS       = 5
+_WINDOW_SECONDS     = 15 * 60
+_BASE_LOCKOUT_MIN   = 15
+
+
+@auth_bp.get("")
+@auth_bp.get("/")
+def index():
+    return {"blueprint": "auth"}
+
+
+def _lockout_duration(lockout_count: int) -> int:
+    return min(_BASE_LOCKOUT_MIN * (2 ** (lockout_count - 1)), 24 * 60)
+
+def _hash_token(token: str) -> str:
+    return hashlib.sha256(token.encode('utf-8')).hexdigest()
+
+
+def _current_user():
+    user_id = session.get('user_id')
+    if not user_id:
+        return None
+    return db.session.get(User, user_id)
+
+
+def _password_matches(user: User, password: str) -> bool:
+    return bool(user and password and user.check_password(password))
+
+
+def _valid_totp(user: User, token: str | None) -> bool:
+    if not user.totp_enabled:
+        return True
+    if not token or not user.totp_secret:
+        return False
+    return pyotp.TOTP(user.totp_secret).verify(token, valid_window=1)
+
+
+def _totp_qr(secret: str, email: str) -> str:
+    totp_uri = pyotp.totp.TOTP(secret).provisioning_uri(
+        name=email,
+        issuer_name="Locksmith"
+    )
+    qr = qrcode.QRCode(version=1, box_size=5, border=2)
+    qr.add_data(totp_uri)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, format='PNG')
+    return base64.b64encode(buf.getvalue()).decode('ascii')
+
+
+def _profile_forms(user: User):
+    details_form = ProfileDetailsForm(obj=user)
+    email_form = EmailChangeForm()
+    password_form = PasswordChangeForm()
+    totp_form = TotpForm()
+    totp_disable_form = TotpDisableForm()
+    delete_form = DeleteAccountForm()
+    return details_form, email_form, password_form, totp_form, totp_disable_form, delete_form
+
+
+def _render_profile(user: User, **context):
+    forms = _profile_forms(user)
+    return render_template(
+        'auth/profile.html',
+        user=user,
+        details_form=context.get('details_form', forms[0]),
+        email_form=context.get('email_form', forms[1]),
+        password_form=context.get('password_form', forms[2]),
+        totp_form=context.get('totp_form', forms[3]),
+        totp_disable_form=context.get('totp_disable_form', forms[4]),
+        delete_form=context.get('delete_form', forms[5]),
+        qr_b64=context.get('qr_b64'),
+        totp_secret=context.get('totp_secret'),
+    )
+
+@auth_bp.route('/register', methods=['GET', 'POST'])
+@limiter.limit("3 per hour", methods=["POST"])
+def register():
+    form = RegistrationForm()
+    if form.validate_on_submit():
+
+        # HIBP check — reject breached passwords
+        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
+        if is_pwned_password(form.password.data, hibp_path):
+            form.password.errors.append(
+                "This password has appeared in a data breach. Please choose a different one."
+            )
+            return render_template('auth/register.html', form=form)
+
+        # Check username availability
+        if User.query.filter_by(username=form.username.data).first():
+            form.username.errors.append("This username is already taken.")
+            return render_template('auth/register.html', form=form)
+
+        # Generate token before checking email — same work done regardless
+        token = secrets.token_urlsafe(32)
+        token_hash = _hash_token(token)
+        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+
+        existing = User.query.filter_by(email=form.email.data).first()
+        if existing is None:
+            user = User(
+                username=form.username.data,
+                email=form.email.data,
+                first_name=form.first_name.data,
+                last_name=form.last_name.data,
+                phone=form.phone.data,
+                address=form.address.data,
+                date_of_birth=form.date_of_birth.data,
+                is_verified=False,
+                verification_token_hash=token_hash,
+                verification_token_expires_at=expires_at,
+            )
+            user.set_password(form.password.data)
+            db.session.add(user)
+            db.session.commit()
+            try:
+                send_verification_email(form.email.data, token)
+            except Exception:
+                logger.exception("Verification email failed")
+        else:
+            # Email already exists — do dummy hash to equalise timing (SR-03)
+            try:
+                _ph.verify(_DUMMY_HASH, form.password.data)
+            except Exception:
+                pass
+
+        # Identical message for both paths
+        flash("If that email is new to us, a verification link is on its way. Check your inbox.")
+        return redirect(url_for('auth.register'))
+
+    return render_template('auth/register.html', form=form)
+
+@auth_bp.route('/verify/<token>')
+def verify_email(token):
+    token_hash = _hash_token(token)
+    user = User.query.filter_by(verification_token_hash=token_hash).first()
+
+    if user is None:
+        flash("Verification link is invalid or has expired.")
+        return redirect(url_for('auth.register'))
+
+    if user.verification_token_expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        flash("Verification link is invalid or has expired.")
+        return redirect(url_for('auth.register'))
+
+    user.is_verified = True
+    user.verification_token_hash = None
+    user.verification_token_expires_at = None
+    db.session.commit()
+
+    flash("Email verified! You can now log in.")
+    return redirect(url_for('auth.login'))
+
+
+
+@auth_bp.route('/login', methods=['GET', 'POST'])
+@limiter.limit("20 per 15 minutes", methods=["POST"]) #allows up to 20 login attempts from the same IP in 15 minutes (including failed attempts)
+def login():
+    form = LoginForm()
+    if form.validate_on_submit():
+        now  = datetime.now(timezone.utc)
+        user = User.query.filter_by(email=form.email.data).first()
+
+        if user is None:
+            try:
+                _ph.verify(_DUMMY_HASH, form.password.data)
+            except Exception:
+                pass
+            flash("Invalid email or password.")
+            return render_template('auth/login.html', form=form)
+
+        # Check account lockout
+        if user.locked_until:
+            locked_until = user.locked_until.replace(tzinfo=timezone.utc)
+            if locked_until > now:
+                flash("Invalid email or password.")
+                return render_template('auth/login.html', form=form)
+            user.locked_until = None
+            db.session.commit()
+
+        if not user.check_password(form.password.data):
+            # Reset window if outside 15-minute window
+            if user.first_failed_login_at:
+                first = user.first_failed_login_at.replace(tzinfo=timezone.utc)
+                if (now - first).total_seconds() > _WINDOW_SECONDS:
+                    user.failed_login_count    = 0
+                    user.first_failed_login_at = None
+
+            if user.failed_login_count == 0:
+                user.first_failed_login_at = now
+            user.failed_login_count += 1
+
+            if user.failed_login_count >= _MAX_ATTEMPTS:
+                user.lockout_count        += 1
+                duration                   = _lockout_duration(user.lockout_count)
+                user.locked_until          = now + timedelta(minutes=duration)
+                user.failed_login_count    = 0
+                user.first_failed_login_at = None
+                unlock_token                 = secrets.token_urlsafe(32)
+                user.unlock_token_hash       = _hash_token(unlock_token)
+                user.unlock_token_expires_at = now + timedelta(hours=24)
+                db.session.commit()
+                log_audit('ACCOUNT_LOCKED', user.email, request.remote_addr, {
+                    'lockout_count':    user.lockout_count,
+                    'duration_minutes': duration,
+                    'locked_until':     user.locked_until.isoformat(),
+                })
+                unlock_url = external_url('auth.unlock_account', token=unlock_token)
+                try:
+                    send_lockout_email(user.email, duration, unlock_url)
+                except Exception:
+                    logger.exception("Lockout email failed")
+
+                flash("Invalid email or password.")
+                return render_template('auth/login.html', form=form)
+
+            db.session.commit()
+            flash("Invalid email or password.")
+            return render_template('auth/login.html', form=form)
+
+        # Password correct — reset lockout counters
+        user.failed_login_count    = 0
+        user.first_failed_login_at = None
+        db.session.commit()
+
+        if not user.is_verified:
+            flash("Please verify your email before logging in.")
+            return render_template('auth/login.html', form=form)
+
+        session.clear()
+
+        requires_totp = user.role in ('Admin', 'Technician')
+        has_totp      = user.totp_enabled and user.totp_secret
+
+        if requires_totp and not has_totp:
+            session['pending_2fa_user_id'] = user.id
+            return redirect(url_for('auth.setup_totp'))
+
+        if requires_totp or has_totp:
+            session['pending_2fa_user_id'] = user.id
+            return redirect(url_for('auth.totp_challenge'))
+
+        session['user_id']         = user.id
+        session['session_version'] = user.session_version
+        session['created_at']      = datetime.now(timezone.utc).isoformat()
+        session['last_active']     = datetime.now(timezone.utc).isoformat()
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/login.html', form=form)
+
+
+@auth_bp.route('/setup-totp', methods=['GET', 'POST'])
+def setup_totp():
+    user_id = session.get('pending_2fa_user_id')
+    if not user_id:
+        return redirect(url_for('auth.login'))
+
+    user = db.session.get(User, user_id)
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = TotpForm()
+
+    if request.method == 'GET':
+        # Generate a fresh secret each time the setup page is loaded
+        secret = pyotp.random_base32()
+        session['totp_setup_secret'] = secret
+    else:
+        secret = session.get('totp_setup_secret')
+        if not secret:
+            flash("Session expired. Please log in again.")
+            return redirect(url_for('auth.login'))
+
+    qr_b64 = _totp_qr(secret, user.email)
+
+    if form.validate_on_submit():
+        totp = pyotp.TOTP(secret)
+        if not totp.verify(form.token.data, valid_window=1):
+            flash("Invalid code. Make sure your authenticator shows the current code.")
+            return render_template('auth/setup_totp.html', form=form, qr_b64=qr_b64, secret=secret)
+
+        # Code verified — persist TOTP to the user record
+        user.totp_secret = secret
+        user.totp_enabled = True
+        db.session.commit()
+
+        session.pop('totp_setup_secret', None)
+        session.pop('pending_2fa_user_id', None)
+        session['user_id'] = user.id
+        session['session_version'] = user.session_version
+        session['created_at'] = datetime.now(timezone.utc).isoformat()
+        session['last_active'] = datetime.now(timezone.utc).isoformat()
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/setup_totp.html', form=form, qr_b64=qr_b64, secret=secret)
+
+
+@auth_bp.route('/totp-challenge', methods=['GET', 'POST'])
+@limiter.limit("10 per 15 minutes", methods=["POST"]) #allows up to 10 TOTP code attempts from the same IP in 15 minutes
+def totp_challenge():
+    user_id = session.get('pending_2fa_user_id')
+    if not user_id:
+        return redirect(url_for('auth.login'))
+
+    user = db.session.get(User, user_id)
+    if not user or not user.totp_secret:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = TotpForm()
+
+    if form.validate_on_submit():
+        totp = pyotp.TOTP(user.totp_secret)
+        if not totp.verify(form.token.data, valid_window=1):
+            flash("Invalid code. Please try again.")
+            return render_template('auth/totp.html', form=form)
+
+        session.pop('pending_2fa_user_id', None)
+        session['user_id'] = user.id
+        session['session_version'] = user.session_version
+        session['created_at'] = datetime.now(timezone.utc).isoformat()
+        session['last_active'] = datetime.now(timezone.utc).isoformat()
+        return redirect(url_for('main.index'))
+
+    return render_template('auth/totp.html', form=form)
+
+@auth_bp.route('/forgot-password', methods=['GET', 'POST'])
+@limiter.limit("5 per hour", methods=["POST"])
+def forgot_password():
+    form = ForgotPasswordForm()
+    if form.validate_on_submit():
+        token      = secrets.token_urlsafe(32)
+        token_hash = _hash_token(token)
+        expires_at = datetime.now(timezone.utc) + timedelta(minutes=60)
+
+        user = User.query.filter_by(email=form.email.data).first()
+        if user is not None:
+            user.reset_token_hash       = token_hash
+            user.reset_token_expires_at = expires_at
+            user.reset_token_used_at    = None
+            db.session.commit()
+            try:
+                send_reset_email(form.email.data, token)
+            except Exception:
+                logger.exception("Reset email failed")
+
+        flash("If that email is registered, a reset link is on its way.")
+        return redirect(url_for('auth.forgot_password'))
+
+    return render_template('auth/forgot_password.html', form=form)
+
+
+@auth_bp.route('/reset-password/<token>', methods=['GET', 'POST'])
+def reset_password(token):
+    token_hash = _hash_token(token)
+    user = User.query.filter_by(reset_token_hash=token_hash).first()
+
+    if user is None or user.reset_token_used_at is not None:
+        flash("This reset link is invalid or has already been used.")
+        return redirect(url_for('auth.forgot_password'))
+
+    if user.reset_token_expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        flash("This reset link has expired. Please request a new one.")
+        return redirect(url_for('auth.forgot_password'))
+
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
+        if is_pwned_password(form.password.data, hibp_path):
+            form.password.errors.append(
+                "This password has appeared in a data breach. Please choose a different one."
+            )
+            return render_template('auth/reset_password.html', form=form)
+
+        user.set_password(form.password.data)
+        user.reset_token_used_at = datetime.now(timezone.utc)
+        user.session_version     += 1
+        db.session.commit()
+
+        flash("Password reset successful. Please log in with your new password.")
+        return redirect(url_for('auth.login'))
+
+    return render_template('auth/reset_password.html', form=form)
+
+
+@auth_bp.route('/profile')
+@login_required
+def profile():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+    return _render_profile(user)
+
+
+@auth_bp.route('/profile/details', methods=['POST'])
+@login_required
+def update_profile_details():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = ProfileDetailsForm()
+    if form.validate_on_submit():
+        if not _password_matches(user, form.current_password.data):
+            form.current_password.errors.append("Current password is incorrect.")
+            return _render_profile(user, details_form=form), 400
+
+        user.first_name = form.first_name.data or None
+        user.last_name = form.last_name.data or None
+        user.full_name = " ".join(
+            p for p in [user.first_name, user.last_name] if p
+        ) or None
+        user.phone = form.phone.data or None
+        user.address = form.address.data or None
+        user.date_of_birth = form.date_of_birth.data
+        db.session.commit()
+        log_audit('PROFILE_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Profile details updated.")
+        return redirect(url_for('auth.profile'))
+
+    return _render_profile(user, details_form=form), 400
+
+
+@auth_bp.route('/profile/email', methods=['POST'])
+@login_required
+def update_profile_email():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = EmailChangeForm()
+    if form.validate_on_submit():
+        if not _password_matches(user, form.current_password.data):
+            form.current_password.errors.append("Current password is incorrect.")
+            return _render_profile(user, email_form=form), 400
+
+        new_email = form.email.data.strip().lower()
+        old_email = user.email
+        existing = User.query.filter(User.email == new_email, User.id != user.id).first()
+        if existing:
+            form.email.errors.append("Email change could not be completed.")
+            return _render_profile(user, email_form=form), 400
+
+        if new_email == old_email.lower():
+            flash("Email address is unchanged.")
+            return redirect(url_for('auth.profile'))
+
+        token = secrets.token_urlsafe(32)
+        user.email = new_email
+        user.is_verified = False
+        user.verification_token_hash = _hash_token(token)
+        user.verification_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+        db.session.commit()
+
+        try:
+            send_verification_email(new_email, token)
+            send_email(
+                old_email,
+                "Your Locksmith email address was changed",
+                (
+                    "Hello,\n\n"
+                    "The email address on your Locksmith account was changed. "
+                    "If this was not you, contact support immediately.\n"
+                ),
+            )
+        except Exception:
+            logger.exception("Profile email-change notification failed")
+
+        log_audit('EMAIL_CHANGED', new_email, request.remote_addr, {
+            'user_id': user.id,
+            'old_email': old_email,
+        })
+        flash("Email updated. Please verify the new email address before your next login.")
+        return redirect(url_for('auth.profile'))
+
+    return _render_profile(user, email_form=form), 400
+
+
+@auth_bp.route('/profile/password', methods=['POST'])
+@login_required
+def update_profile_password():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = PasswordChangeForm()
+    if form.validate_on_submit():
+        if not _password_matches(user, form.current_password.data):
+            form.current_password.errors.append("Current password is incorrect.")
+            return _render_profile(user, password_form=form), 400
+
+        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
+        if is_pwned_password(form.password.data, hibp_path):
+            form.password.errors.append(
+                "This password has appeared in a data breach. Please choose a different one."
+            )
+            return _render_profile(user, password_form=form), 400
+
+        user.set_password(form.password.data)
+        user.session_version += 1
+        db.session.commit()
+        session['session_version'] = user.session_version
+        log_audit('PASSWORD_CHANGED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Password changed. Other sessions have been invalidated.")
+        return redirect(url_for('auth.profile'))
+
+    return _render_profile(user, password_form=form), 400
+
+
+@auth_bp.route('/profile/2fa/setup', methods=['GET', 'POST'])
+@login_required
+def profile_setup_totp():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = TotpForm()
+    if request.method == 'GET':
+        secret = pyotp.random_base32()
+        session['profile_totp_setup_secret'] = secret
+    else:
+        secret = session.get('profile_totp_setup_secret')
+        if not secret:
+            flash("2FA setup expired. Please try again.")
+            return redirect(url_for('auth.profile_setup_totp'))
+
+    qr_b64 = _totp_qr(secret, user.email)
+
+    if form.validate_on_submit():
+        if not pyotp.TOTP(secret).verify(form.token.data, valid_window=1):
+            form.token.errors.append("Invalid code. Please try again.")
+            return _render_profile(user, totp_form=form, qr_b64=qr_b64, totp_secret=secret), 400
+
+        user.totp_secret = secret
+        user.totp_enabled = True
+        db.session.commit()
+        session.pop('profile_totp_setup_secret', None)
+        log_audit('TOTP_ENABLED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Two-factor authentication enabled.")
+        return redirect(url_for('auth.profile'))
+
+    return _render_profile(user, totp_form=form, qr_b64=qr_b64, totp_secret=secret)
+
+
+@auth_bp.route('/profile/2fa/disable', methods=['POST'])
+@login_required
+def profile_disable_totp():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = TotpDisableForm()
+    if form.validate_on_submit():
+        if user.role in ('Admin', 'Technician'):
+            flash("Two-factor authentication is mandatory for this account.")
+            return redirect(url_for('auth.profile'))
+
+        if not _password_matches(user, form.current_password.data):
+            form.current_password.errors.append("Current password is incorrect.")
+            return _render_profile(user, totp_disable_form=form), 400
+
+        if not _valid_totp(user, form.token.data):
+            form.token.errors.append("Invalid authentication code.")
+            return _render_profile(user, totp_disable_form=form), 400
+
+        user.totp_enabled = False
+        user.totp_secret = None
+        db.session.commit()
+        log_audit('TOTP_DISABLED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Two-factor authentication disabled.")
+        return redirect(url_for('auth.profile'))
+
+    return _render_profile(user, totp_disable_form=form), 400
+
+
+@auth_bp.route('/profile/delete', methods=['POST'])
+@login_required
+def delete_profile_account():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+
+    form = DeleteAccountForm()
+    if form.validate_on_submit():
+        if not _password_matches(user, form.current_password.data):
+            form.current_password.errors.append("Current password is incorrect.")
+            return _render_profile(user, delete_form=form), 400
+
+        if not _valid_totp(user, form.token.data):
+            form.token.errors.append("Invalid authentication code.")
+            return _render_profile(user, delete_form=form), 400
+
+        user_id = user.id
+        old_email = user.email
+        log_audit('ACCOUNT_DELETED', old_email, request.remote_addr, {'user_id': user_id})
+        user.username = f"deleted-{user_id}"
+        user.email = f"deleted-{user_id}@deleted.local"
+        user.password_hash = None
+        user.first_name = None
+        user.last_name = None
+        user.full_name = None
+        user.phone = None
+        user.address = None
+        user.date_of_birth = None
+        user.is_verified = False
+        user.is_active = False
+        user.totp_enabled = False
+        user.totp_secret = None
+        user.verification_token_hash = None
+        user.verification_token_expires_at = None
+        user.reset_token_hash = None
+        user.reset_token_expires_at = None
+        user.reset_token_used_at = None
+        user.session_version += 1
+        db.session.commit()
+        session.clear()
+        flash("Your account has been deleted.")
+        return redirect(url_for('auth.login'))
+
+    return _render_profile(user, delete_form=form), 400
+
+@auth_bp.route('/unlock/<token>')
+def unlock_account(token):
+    token_hash = _hash_token(token)
+    user = User.query.filter_by(unlock_token_hash=token_hash).first()
+
+    if user is None:
+        flash("Invalid or expired unlock link.")
+        return redirect(url_for('auth.login'))
+
+    if user.unlock_token_expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        flash("This unlock link has expired. Please log in to request a new one.")
+        return redirect(url_for('auth.login'))
+
+    user.locked_until            = None
+    user.failed_login_count      = 0
+    user.first_failed_login_at   = None
+    user.unlock_token_hash       = None
+    user.unlock_token_expires_at = None
+    db.session.commit()
+
+    flash("Your account has been unlocked. You can now log in.")
+    return redirect(url_for('auth.login'))
+
+@auth_bp.route('/logout-everywhere', methods=['POST'])
+def logout_everywhere():
+    user_id = session.get('user_id')
+    if not user_id:
+        return redirect(url_for('auth.login'))
+    user = db.session.get(User, user_id)
+    if user:
+        user.session_version += 1
+        db.session.commit()
+    session.clear()
+    flash("You have been logged out of all devices.")
+    return redirect(url_for('auth.login'))
+
+
+@auth_bp.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('auth.login'))

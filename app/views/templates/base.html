@@ -2,17 +2,45 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>{{ title or "Flask MVC App" }}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ title or "Teo Locksmith" }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
     <header>
-        <nav>
-            <a href="{{ url_for('main.index') }}">Home</a>
+        <nav class="site-nav" aria-label="Primary navigation">
+            <a class="brand" href="{{ url_for('main.index') }}">Teo Locksmith</a>
+            <div class="nav-links">
+                <a href="{{ url_for('main.index') }}">Home</a>
+            <!-- <a href="{{ url_for('catalogue.index') }}">Products</a> -->
+                <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
+            {% if session.get('user_id') %}
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <!-- <a href="{{ url_for('main.index') }}#dashboard">Dashboard</a> -->
+                <!-- <a href="{{ url_for('main.index') }}#profile">Profile</a> -->
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('auth.login') }}">Login</a>
+                <a href="{{ url_for('auth.register') }}">Register</a>
+                <a href="{{ url_for('auth.forgot_password') }}">Reset Password</a>
+            {% endif %}
+            </div>
         </nav>
     </header>
     <main>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                <section class="flash-stack" aria-live="polite">
+                    {% for msg in messages %}
+                        <div class="flash-message">{{ msg }}</div>
+                    {% endfor %}
+                </section>
+            {% endif %}
+        {% endwith %}
         {% block content %}{% endblock %}
     </main>
+    <footer class="site-footer">
+        <p>&copy; 2026 Teo Locksmith</p>
+    </footer>
 </body>
 </html>

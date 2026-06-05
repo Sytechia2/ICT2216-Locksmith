@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="catalogue-page">
+    <div class="catalogue-hero">
+        <p class="catalogue-kicker">Teo Locksmith</p>
+        <h1>Product Catalogue</h1>
+        <p>Browse locks, accessories, and replacement parts with search, filters, and paginated results.</p>
+    </div>
+
+    <form class="catalogue-filters" method="get" action="{{ url_for('catalogue.index') }}">
+        <div class="catalogue-filter-field">
+            <label for="q">Search</label>
+            <input id="q" name="q" type="search" value="{{ search_term }}" placeholder="Search locks, keys, accessories">
+        </div>
+
+        <div class="catalogue-filter-field">
+            <label for="category">Category</label>
+            <select id="category" name="category">
+                <option value="">All categories</option>
+                {% for category in categories %}
+                    <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <label class="catalogue-checkbox">
+            <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+            <span>In stock only</span>
+        </label>
+
+        <div class="catalogue-actions">
+            <button type="submit">Apply</button>
+            <a href="{{ url_for('catalogue.index') }}">Reset</a>
+        </div>
+    </form>
+
+    <div class="catalogue-summary">
+        <p>{{ pagination.total }} product{% if pagination.total != 1 %}s{% endif %} found</p>
+        {% if search_term or selected_category or in_stock_only %}
+            <p>Filtered results are shown below.</p>
+        {% endif %}
+    </div>
+
+    <div class="product-grid">
+        {% for product in products %}
+            <article class="product-card">
+                {% if product.image_path %}
+                    <img class="product-card-image" src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+                {% endif %}
+                <div class="product-card-body">
+                    <p class="product-category">{{ product.category }}</p>
+                    <h2>{{ product.name }}</h2>
+                    <p class="product-description">{{ product.description or "No description available." }}</p>
+                </div>
+                <div class="product-card-footer">
+                    <div>
+                        <p class="product-price">${{ "%.2f"|format(product.price) }}</p>
+                        <p class="product-stock">
+                            {% if product.stock_quantity > 0 %}
+                                {{ product.stock_quantity }} in stock
+                            {% else %}
+                                Out of stock
+                            {% endif %}
+                        </p>
+                    </div>
+                    <a class="product-link" href="{{ url_for('catalogue.detail', product_id=product.id) }}">View details</a>
+                </div>
+            </article>
+        {% else %}
+            <div class="catalogue-empty">
+                <h2>No products matched your filters.</h2>
+                <p>Try changing the search term or resetting the filters.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if pagination.pages > 1 %}
+        <nav class="pagination" aria-label="Product catalogue pages">
+            {% if pagination.has_prev %}
+                <a href="{{ url_for('catalogue.index', page=pagination.prev_num, q=search_term, category=selected_category, in_stock='1' if in_stock_only else None) }}">Previous</a>
+            {% endif %}
+
+            <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+
+            {% if pagination.has_next %}
+                <a href="{{ url_for('catalogue.index', page=pagination.next_num, q=search_term, category=selected_category, in_stock='1' if in_stock_only else None) }}">Next</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+</section>
+{% endblock %}

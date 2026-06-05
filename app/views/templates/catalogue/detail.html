@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<article class="product-detail">
+    <a class="catalogue-back-link" href="{{ url_for('catalogue.index') }}">Back to catalogue</a>
+
+    <div class="product-detail-card">
+        {% if product.image_path %}
+            <img class="product-detail-image" src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+        {% endif %}
+        <p class="product-category">{{ product.category }}</p>
+        <h1>{{ product.name }}</h1>
+        <p class="product-price">${{ "%.2f"|format(product.price) }}</p>
+
+        <div class="product-detail-meta">
+            <p><strong>Availability:</strong>
+                {% if product.stock_quantity > 0 %}
+                    {{ product.stock_quantity }} in stock
+                {% else %}
+                    Out of stock
+                {% endif %}
+            </p>
+            <p><strong>Product ID:</strong> {{ product.id }}</p>
+        </div>
+
+        <div class="product-detail-description">
+            <h2>Description</h2>
+            <p>{{ product.description or "No description available." }}</p>
+        </div>
+    </div>
+</article>
+{% endblock %}

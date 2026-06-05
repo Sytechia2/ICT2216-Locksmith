@@ -12,6 +12,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     slug: Mapped[str] = mapped_column(String(140), unique=True, nullable=False)
     category: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     description: Mapped[str | None] = mapped_column(Text)
+    image_path: Mapped[str | None] = mapped_column(String(255))
     price: Mapped[Numeric] = mapped_column(Numeric(10, 2), nullable=False)
     stock_quantity: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
