@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="service-page">
+    <div class="catalogue-hero">
+        <p class="catalogue-kicker">Technician</p>
+        <h1>Assigned Jobs</h1>
+        <p>Review active service jobs and update job progress.</p>
+    </div>
+
+    <form class="catalogue-filters" method="get" action="{{ url_for('service.jobs') }}">
+        <div class="catalogue-filter-field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">Active jobs</option>
+                <option value="assigned" {% if selected_status == "assigned" %}selected{% endif %}>Assigned</option>
+                <option value="in_progress" {% if selected_status == "in_progress" %}selected{% endif %}>In progress</option>
+                <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
+                <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option>
+            </select>
+        </div>
+
+        <div class="catalogue-actions">
+            <button type="submit">Apply</button>
+            <a href="{{ url_for('service.jobs') }}">Reset</a>
+        </div>
+    </form>
+
+    <div class="product-grid">
+        {% for job in jobs %}
+            <article class="product-card">
+                <div class="product-card-body">
+                    <p class="product-category">{{ job.status|replace("_", " ")|title }}</p>
+                    <h2>{{ job.booking.service_type }}</h2>
+                    <p class="product-description">
+                        Scheduled for {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}
+                    </p>
+                </div>
+                <div class="product-card-footer">
+                    <div>
+                        <p class="product-stock">Booking {{ job.booking.id }}</p>
+                        <p class="product-stock">Job {{ job.id }}</p>
+                    </div>
+                    <a class="product-link" href="{{ url_for('service.job_detail', job_id=job.id) }}">View job</a>
+                </div>
+            </article>
+        {% else %}
+            <div class="catalogue-empty">
+                <h2>No jobs found.</h2>
+                <p>Change the status filter or check back after new assignments.</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
