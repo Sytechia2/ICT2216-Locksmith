@@ -25,6 +25,20 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     )
     job: Mapped["Job | None"] = relationship(back_populates="booking", uselist=False)
 
+    def to_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "customer_id": self.customer_id,
+            "service_type": self.service_type,
+            "scheduled_at": self.scheduled_at.isoformat() if self.scheduled_at else None,
+            "status": self.status,
+            "customer_address": self.customer_address,
+            "lock_specification": self.lock_specification,
+            "cancelled_at": self.cancelled_at.isoformat() if self.cancelled_at else None,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
 
 class Job(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     __tablename__ = "jobs"

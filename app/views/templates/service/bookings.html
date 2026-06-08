@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Bookings</p>
+    <h1>Service bookings</h1>
+    <p class="lead">Create a new service visit and manage pending bookings from one page.</p>
+
+    <section class="booking-panel">
+        <h2>Request a new booking</h2>
+        <form method="POST" action="{{ url_for('service.create_booking') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="service_type">Service type</label>
+                <input id="service_type" name="service_type" type="text" placeholder="Locksmith" required>
+            </div>
+            <div class="form-group">
+                <label for="scheduled_at">Date and time</label>
+                <input id="scheduled_at" name="scheduled_at" type="datetime-local" required>
+            </div>
+            <div class="form-group">
+                <label for="customer_address">Address</label>
+                <input id="customer_address" name="customer_address" type="text" placeholder="123 Main St" required>
+            </div>
+            <div class="form-group">
+                <label for="lock_specification">Lock details (optional)</label>
+                <input id="lock_specification" name="lock_specification" type="text" placeholder="Front door deadbolt">
+            </div>
+            <button type="submit">Book service</button>
+        </form>
+    </section>
+
+    <section class="booking-panel">
+        <h2>Your bookings</h2>
+        {% if bookings %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Scheduled</th>
+                        <th>Address</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for booking in bookings %}
+                        <tr>
+                            <td>{{ booking.service_type }}</td>
+                            <td>{{ booking.scheduled_at }}</td>
+                            <td>{{ booking.customer_address }}</td>
+                            <td>{{ booking.status }}</td>
+                            <td>
+                                {% if booking.status == 'pending' %}
+                                    <form method="POST" action="{{ url_for('service.cancel_booking', booking_id=booking.id) }}" style="display:inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit">Cancel</button>
+                                    </form>
+                                    <a class="button-secondary" href="{{ url_for('service.edit_booking', booking_id=booking.id) }}">Reschedule</a>
+                                {% else %}
+                                    <span class="muted">No actions</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You have no service bookings yet.</p>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

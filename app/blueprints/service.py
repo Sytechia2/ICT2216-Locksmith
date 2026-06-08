@@ -1,12 +1,277 @@
-from flask import Blueprint
+from datetime import datetime, timezone
 
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+
+from ..extensions import db
+from ..models import Booking
+from ..models.user import User
 from ..security.decorators import login_required
+from ..services import audit_log
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
+
+BOOKING_RATE_LIMIT_PER_DAY = 10
+
+
+def _current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    return db.session.get(User, user_id)
+
+
+def _booking_to_dict(booking: Booking) -> dict:
+    return {
+        "id": booking.id,
+        "customer_id": booking.customer_id,
+        "service_type": booking.service_type,
+        "scheduled_at": booking.scheduled_at.isoformat() if booking.scheduled_at else None,
+        "status": booking.status,
+        "customer_address": booking.customer_address,
+        "lock_specification": booking.lock_specification,
+        "cancelled_at": booking.cancelled_at.isoformat() if booking.cancelled_at else None,
+        "created_at": booking.created_at.isoformat() if booking.created_at else None,
+        "updated_at": booking.updated_at.isoformat() if booking.updated_at else None,
+    }
+
+
+def _get_booking_or_403(booking_id: str, user: User) -> Booking:
+    booking = db.session.get(Booking, booking_id)
+    if booking is None:
+        abort(404)
+    if booking.customer_id != user.id:
+        abort(403)
+    return booking
+
+
+def _parse_iso_datetime(value: str):
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    except ValueError:
+        return None
 
 
 @service_bp.get("")
 @service_bp.get("/")
 @login_required
 def index():
-    return {"blueprint": "service"}
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    bookings = Booking.query.filter_by(customer_id=user.id).order_by(Booking.created_at.desc()).all()
+    return render_template("service/bookings.html", title="Bookings", bookings=bookings)
+
+
+@service_bp.get("/bookings")
+@login_required
+def list_bookings():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    bookings = Booking.query.filter_by(customer_id=user.id).order_by(Booking.created_at.desc()).all()
+    return jsonify([_booking_to_dict(b) for b in bookings])
+
+
+@service_bp.post("/bookings")
+@login_required
+def create_booking():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    today_start = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    existing_bookings = Booking.query.filter(
+        Booking.customer_id == user.id,
+        Booking.created_at >= today_start,
+    ).count()
+    if existing_bookings >= BOOKING_RATE_LIMIT_PER_DAY:
+        return jsonify({"error": "Booking rate limit exceeded"}), 429
+
+    payload = request.get_json(silent=True)
+    if not payload:
+        payload = request.form
+
+    service_type = payload.get("service_type")
+    scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
+    customer_address = payload.get("customer_address")
+    lock_specification = payload.get("lock_specification")
+
+    if not service_type or not scheduled_at or not customer_address:
+        if request.form:
+            flash("Service type, scheduled date/time, and address are required.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "service_type, scheduled_at, and customer_address are required"}), 400
+
+    booking = Booking(
+        customer_id=user.id,
+        service_type=service_type,
+        scheduled_at=scheduled_at,
+        customer_address=customer_address,
+        lock_specification=lock_specification,
+        status="pending",
+    )
+    db.session.add(booking)
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CREATED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "service_type": booking.service_type,
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "status": booking.status,
+        },
+    )
+
+    if request.form:
+        flash("Booking created successfully.")
+        return redirect(url_for("service.index"))
+
+    return jsonify(_booking_to_dict(booking)), 201
+
+
+@service_bp.post("/bookings/<booking_id>/cancel")
+@login_required
+def cancel_booking(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    if booking.status != "pending":
+        if request.form:
+            flash("Only pending bookings can be cancelled.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "Only pending bookings can be cancelled"}), 400
+
+    booking.status = "cancelled"
+    booking.cancelled_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CANCELLED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "status": booking.status,
+            "cancelled_at": booking.cancelled_at.isoformat(),
+        },
+    )
+
+    if request.form:
+        flash("Booking cancelled.")
+        return redirect(url_for("service.index"))
+
+    return jsonify(_booking_to_dict(booking))
+
+
+@service_bp.get("/bookings/<booking_id>/edit")
+@login_required
+def edit_booking(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    return render_template("service/reschedule.html", title="Reschedule Booking", booking=booking)
+
+
+@service_bp.post("/bookings/<booking_id>/reschedule")
+@login_required
+def reschedule_booking_form(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    if booking.status != "pending":
+        flash("Only pending bookings can be rescheduled.")
+        return redirect(url_for("service.index"))
+
+    payload = request.form or request.get_json(silent=True) or {}
+    scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
+    customer_address = payload.get("customer_address")
+
+    if not scheduled_at and not customer_address:
+        flash("Scheduled date/time or new address is required to reschedule.")
+        return redirect(url_for("service.edit_booking", booking_id=booking.id))
+
+    if scheduled_at:
+        booking.scheduled_at = scheduled_at
+    if customer_address:
+        booking.customer_address = customer_address
+
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_RESCHEDULED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "customer_address": booking.customer_address,
+            "status": booking.status,
+        },
+    )
+
+    flash("Booking rescheduled.")
+    return redirect(url_for("service.index"))
+
+
+@service_bp.patch("/bookings/<booking_id>/reschedule")
+@login_required
+def reschedule_booking(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    if booking.status != "pending":
+        return jsonify({"error": "Only pending bookings can be rescheduled"}), 400
+
+    payload = request.get_json(silent=True) or {}
+    scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
+    customer_address = payload.get("customer_address")
+
+    if not scheduled_at and not customer_address:
+        return jsonify({"error": "scheduled_at or customer_address is required to reschedule"}), 400
+
+    if scheduled_at:
+        booking.scheduled_at = scheduled_at
+    if customer_address:
+        booking.customer_address = customer_address
+
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_RESCHEDULED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "customer_address": booking.customer_address,
+            "status": booking.status,
+        },
+    )
+
+    return jsonify(_booking_to_dict(booking))
