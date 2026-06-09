@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Order detail</p>
+    <h1>Order {{ order.id }}</h1>
+    <p class="lead">Status: {{ order.status }}</p>
+
+    <section class="booking-panel">
+        <h2>Summary</h2>
+        <p><strong>Total:</strong> ${{ "%.2f"|format(order.total_amount) }}</p>
+        <p><strong>Shipping address:</strong> {{ order.shipping_address }}</p>
+        <p><strong>Placed:</strong> {{ order.created_at }}</p>
+    </section>
+
+    <section class="booking-panel">
+        <h2>Items</h2>
+        {% if order.items %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Quantity</th>
+                        <th>Unit price</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in order.items %}
+                        <tr>
+                            <td>{{ item.product.name }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td>${{ "%.2f"|format(item.unit_price) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>No items recorded for this order.</p>
+        {% endif %}
+    </section>
+
+    <p><a class="button-secondary" href="{{ url_for('commerce.index') }}">Back to orders</a></p>
+</section>
+{% endblock %}
