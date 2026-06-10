@@ -30,6 +30,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     full_name: Mapped[str | None] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(30))
     address: Mapped[str | None] = mapped_column(Text)
+    availability_preferences: Mapped[str | None] = mapped_column(Text)
     date_of_birth: Mapped[Date | None] = mapped_column(Date)
 
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)

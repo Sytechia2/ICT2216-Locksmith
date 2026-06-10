@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from app.utils.audit import log_audit
 
 
-from flask import Blueprint, current_app, flash, request, redirect, url_for, session, render_template
+from flask import Blueprint, abort, current_app, flash, request, redirect, url_for, session, render_template
 
 
 from app.extensions import db, limiter
@@ -28,6 +28,7 @@ from app.forms import (
 from app.models.user import User, _ph
 from app.security.decorators import login_required
 from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email
+from app.services.availability import DAY_KEYS, get_availability, set_availability
 from app.utils.hibp import is_pwned_password
 
 logger = logging.getLogger(__name__)
@@ -422,6 +423,44 @@ def profile():
         session.clear()
         return redirect(url_for('auth.login'))
     return _render_profile(user)
+
+
+@auth_bp.route('/profile/availability', methods=['GET', 'POST'])
+@login_required
+def availability():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+    if user.role != 'Technician':
+        abort(403)
+
+    requested_user_id = request.args.get('user_id')
+    if requested_user_id and requested_user_id != user.id:
+        abort(404)
+
+    if request.method == 'POST':
+        days = request.form.getlist('days')
+        start_time = request.form.get('start_time') or '09:00'
+        end_time = request.form.get('end_time') or '17:00'
+
+        if start_time >= end_time:
+            flash("Start time must be before end time.")
+            return redirect(url_for('auth.availability'))
+
+        set_availability(user, days, start_time, end_time)
+        db.session.commit()
+        log_audit('AVAILABILITY_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Availability updated.")
+        return redirect(url_for('auth.availability'))
+
+    return render_template(
+        'auth/availability.html',
+        title='Availability',
+        user=user,
+        availability=get_availability(user),
+        day_keys=DAY_KEYS,
+    )
 
 
 @auth_bp.route('/profile/details', methods=['POST'])

@@ -45,6 +45,16 @@
     </aside>
 
     <div class="profile-content">
+        {% if user.role == "Technician" %}
+            <section class="profile-panel">
+                <h2>Technician tools</h2>
+                <div class="action-row">
+                    <a class="button-link" href="{{ url_for('jobs.schedule') }}">View schedule</a>
+                    <a class="button-secondary" href="{{ url_for('auth.availability') }}">Set availability</a>
+                </div>
+            </section>
+        {% endif %}
+
         <section class="profile-panel">
             <h2>Profile details</h2>
             <form method="POST" action="{{ url_for('auth.update_profile_details') }}">

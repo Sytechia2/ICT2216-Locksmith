@@ -7,7 +7,7 @@ from flask import Flask, redirect, render_template, session, url_for
 from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .blueprints import admin_bp, catalogue_bp, commerce_bp, service_bp, support_bp
+from .blueprints import admin_bp, catalogue_bp, commerce_bp, jobs_bp, service_bp, support_bp
 from .controllers.auth_controller import auth_bp
 from .controllers.main_controller import main_bp
 from .errors import register_error_handlers
@@ -79,6 +79,7 @@ def create_app(config_object="config.Config"):
     app.register_blueprint(auth_bp, url_prefix="/auth")
     app.register_blueprint(catalogue_bp)
     app.register_blueprint(commerce_bp)
+    app.register_blueprint(jobs_bp)
     app.register_blueprint(service_bp)
     app.register_blueprint(support_bp)
     app.register_blueprint(admin_bp)
