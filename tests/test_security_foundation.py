@@ -1,3 +1,9 @@
+from datetime import datetime, timezone
+
+from app.extensions import db
+from app.models.user import User
+
+
 def test_week4_blueprints_are_registered(app):
     expected = {"auth", "catalogue", "commerce", "service", "support", "admin"}
 
@@ -7,7 +13,7 @@ def test_week4_blueprints_are_registered(app):
 def test_security_headers_are_added(client):
     response = client.get("/")
 
-    assert response.headers["Content-Security-Policy"] == "default-src 'self'; frame-ancestors 'none'"
+    assert response.headers["Content-Security-Policy"] == "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
@@ -32,10 +38,26 @@ def test_blueprint_index_without_trailing_slash_does_not_redirect(client):
     assert response.get_json() == {"blueprint": "auth"}
 
 
-def test_role_required_rejects_wrong_role(client):
+def test_role_required_rejects_wrong_role(app, client):
+    with app.app_context():
+        user = User(
+            username="security-customer",
+            email="security-customer@example.com",
+            role="customer",
+            is_verified=True,
+        )
+        user.set_password("Password123!")
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+        session_version = user.session_version
+
     with client.session_transaction() as session:
-        session["user_id"] = "00000000-0000-4000-8000-000000000000"
+        session["user_id"] = user_id
         session["role"] = "customer"
+        session["session_version"] = session_version
+        session["created_at"] = datetime.now(timezone.utc).isoformat()
+        session["last_active"] = datetime.now(timezone.utc).isoformat()
 
     response = client.get("/admin/")
 

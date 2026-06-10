@@ -660,7 +660,7 @@ class TestW505Sessions:
         do_login(client)
         with app.app_context():
             before = User.query.filter_by(email="test@example.com").first().session_version
-        client.get("/auth/logout-everywhere", follow_redirects=True)
+        client.post("/auth/logout-everywhere", follow_redirects=True)
         with app.app_context():
             after = User.query.filter_by(email="test@example.com").first().session_version
         assert after == before + 1

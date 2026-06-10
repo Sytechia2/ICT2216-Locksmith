@@ -11,6 +11,7 @@ SAMPLE_PRODUCTS = [
         "slug": "classic-deadbolt",
         "category": "Locks",
         "description": "Reliable deadbolt for residential front doors.",
+        "image_path": "img/products/classic-deadbolt.svg",
         "price": Decimal("129.00"),
         "stock_quantity": 12,
     },
@@ -19,6 +20,7 @@ SAMPLE_PRODUCTS = [
         "slug": "indoor-padlock",
         "category": "Locks",
         "description": "Compact padlock suited for indoor gates and lockers.",
+        "image_path": "img/products/indoor-padlock.svg",
         "price": Decimal("24.90"),
         "stock_quantity": 20,
     },
@@ -27,6 +29,7 @@ SAMPLE_PRODUCTS = [
         "slug": "window-alarm",
         "category": "Accessories",
         "description": "Battery-powered alert for sliding windows and frames.",
+        "image_path": "img/products/window-alarm.svg",
         "price": Decimal("39.00"),
         "stock_quantity": 8,
     },
@@ -35,6 +38,7 @@ SAMPLE_PRODUCTS = [
         "slug": "garage-remote",
         "category": "Accessories",
         "description": "Universal remote replacement for supported garage systems.",
+        "image_path": "img/products/garage-remote.svg",
         "price": Decimal("59.00"),
         "stock_quantity": 5,
     },
@@ -59,6 +63,7 @@ def seed_products():
             product.name = item["name"]
             product.category = item["category"]
             product.description = item["description"]
+            product.image_path = item["image_path"]
             product.price = item["price"]
             product.stock_quantity = item["stock_quantity"]
             product.is_active = True

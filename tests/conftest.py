@@ -15,6 +15,7 @@ class TestConfig:
     SESSION_FILE_DIR = tempfile.mkdtemp()
     SESSION_USE_SIGNER = True
     SESSION_PERMANENT = False
+    RATELIMIT_ENABLED = False
 
 
 @pytest.fixture

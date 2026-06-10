@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Indoor Padlock</title>
+  <desc id="desc">Illustration of a compact indoor padlock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="90" y="80" width="620" height="340" rx="28" fill="#ecfdf5"/>
+  <path d="M315 235v-54c0-53 36-88 85-88s85 35 85 88v54" fill="none" stroke="#64748b" stroke-width="36" stroke-linecap="round"/>
+  <rect x="270" y="218" width="260" height="180" rx="26" fill="#14b8a6"/>
+  <circle cx="400" cy="292" r="28" fill="#0f172a"/>
+  <rect x="388" y="292" width="24" height="56" rx="10" fill="#0f172a"/>
+</svg>
