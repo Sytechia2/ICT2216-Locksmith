@@ -34,6 +34,7 @@ from app.utils.urls import external_url
 
 logger = logging.getLogger(__name__)
 auth_bp = Blueprint('auth', __name__)
+profile_bp = Blueprint('profile', __name__)
 _DUMMY_HASH = _ph.hash("locksmith-dummy-sentinel-do-not-use")
 _MAX_ATTEMPTS       = 5
 _WINDOW_SECONDS     = 15 * 60
@@ -281,6 +282,7 @@ def login():
 
         session['user_id']         = user.id
         session['session_version'] = user.session_version
+        session['role']            = user.role
         session['created_at']      = datetime.now(timezone.utc).isoformat()
         session['last_active']     = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -328,6 +330,7 @@ def setup_totp():
         session.pop('pending_2fa_user_id', None)
         session['user_id'] = user.id
         session['session_version'] = user.session_version
+        session['role'] = user.role
         session['created_at'] = datetime.now(timezone.utc).isoformat()
         session['last_active'] = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -358,6 +361,7 @@ def totp_challenge():
         session.pop('pending_2fa_user_id', None)
         session['user_id'] = user.id
         session['session_version'] = user.session_version
+        session['role'] = user.role
         session['created_at'] = datetime.now(timezone.utc).isoformat()
         session['last_active'] = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -433,6 +437,7 @@ def profile():
     return _render_profile(user)
 
 
+@profile_bp.route('/profile/availability', methods=['GET', 'POST'])
 @auth_bp.route('/profile/availability', methods=['GET', 'POST'])
 @login_required
 def availability():
@@ -454,13 +459,13 @@ def availability():
 
         if start_time >= end_time:
             flash("Start time must be before end time.")
-            return redirect(url_for('auth.availability'))
+            return redirect(url_for('profile.availability'))
 
         set_availability(user, days, start_time, end_time)
         db.session.commit()
         log_audit('AVAILABILITY_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
         flash("Availability updated.")
-        return redirect(url_for('auth.availability'))
+        return redirect(url_for('profile.availability'))
 
     return render_template(
         'auth/availability.html',

@@ -7,7 +7,7 @@
     <p class="lead">Set your preferred working days and hours for automatic job allocation.</p>
 
     <section class="profile-panel">
-        <form method="POST" action="{{ url_for('auth.availability') }}">
+        <form method="POST" action="{{ url_for('profile.availability') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <div class="profile-grid">
                 <div class="form-group">

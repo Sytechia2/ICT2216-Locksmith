@@ -3,27 +3,46 @@
 {% block content %}
 {% if session.get('user_id') %}
 <section class="page-section" id="dashboard">
-    <p class="eyebrow">Customer dashboard</p>
+    <p class="eyebrow">{{ session.get('role', 'Customer') }} dashboard</p>
     <h1>Welcome back</h1>
-    <p class="lead">Manage your locksmith services, orders, bookings, and support requests from one place.</p>
+    {% if session.get('role') == 'Technician' %}
+        <p class="lead">Review assigned jobs, manage your weekly schedule, and update availability from one place.</p>
+    {% else %}
+        <p class="lead">Manage your locksmith services, orders, bookings, and support requests from one place.</p>
+    {% endif %}
 
     <div class="dashboard-grid">
         <a class="dashboard-card" id="profile" href="{{ url_for('auth.profile') }}">
             <span>Profile</span>
             <small>View account details</small>
         </a>
-        <a class="dashboard-card" href="{{ url_for('commerce.index') }}">
-            <span>Orders</span>
-            <small>Review purchase history</small>
-        </a>
-        <a class="dashboard-card" href="{{ url_for('service.index') }}">
-            <span>Bookings</span>
-            <small>Track service visits</small>
-        </a>
-        <a class="dashboard-card" href="{{ url_for('support.index') }}">
-            <span>Tickets</span>
-            <small>Open support requests</small>
-        </a>
+        {% if session.get('role') == 'Technician' %}
+            <a class="dashboard-card" href="{{ url_for('jobs.schedule') }}">
+                <span>Schedule</span>
+                <small>View assigned jobs by week</small>
+            </a>
+            <a class="dashboard-card" href="{{ url_for('profile.availability') }}">
+                <span>Availability</span>
+                <small>Set working days and hours</small>
+            </a>
+            <a class="dashboard-card" href="{{ url_for('service.jobs') }}">
+                <span>Jobs</span>
+                <small>Update job progress</small>
+            </a>
+        {% else %}
+            <a class="dashboard-card" href="{{ url_for('commerce.index') }}">
+                <span>Orders</span>
+                <small>Review purchase history</small>
+            </a>
+            <a class="dashboard-card" href="{{ url_for('service.index') }}">
+                <span>Bookings</span>
+                <small>Track service visits</small>
+            </a>
+            <a class="dashboard-card" href="{{ url_for('support.index') }}">
+                <span>Tickets</span>
+                <small>Open support requests</small>
+            </a>
+        {% endif %}
     </div>
 </section>
 {% else %}
