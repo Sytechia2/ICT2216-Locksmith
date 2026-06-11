@@ -1,15 +1,25 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section">
-    <p class="eyebrow">Technician</p>
-    <h1>Availability</h1>
-    <p class="lead">Set your preferred working days and hours for automatic job allocation.</p>
+<section class="page-section availability-page">
+    <div class="availability-header">
+        <div>
+            <p class="eyebrow">Technician</p>
+            <h1>Availability</h1>
+            <p class="lead">Set preferred working days and hours used by automatic job allocation.</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('jobs.schedule') }}">View schedule</a>
+    </div>
 
-    <section class="profile-panel">
-        <form method="POST" action="{{ url_for('profile.availability') }}">
+    <section class="availability-panel">
+        <div class="availability-summary">
+            <h2>Working preference</h2>
+            <p>New bookings are assigned only when their scheduled time falls inside these preferences. Existing assigned jobs remain visible.</p>
+        </div>
+
+        <form class="availability-form" method="POST" action="{{ url_for('auth.availability') }}">
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="profile-grid">
+            <div class="availability-time-grid">
                 <div class="form-group">
                     <label for="start_time">Start time</label>
                     <input id="start_time" name="start_time" type="time" value="{{ availability.start_time }}" required>
@@ -20,16 +30,19 @@
                 </div>
             </div>
 
-            <div class="profile-grid">
+            <fieldset class="availability-days">
+                <legend>Working days</legend>
                 {% for day in day_keys %}
-                    <label class="catalogue-checkbox">
+                    <label class="availability-day">
                         <input type="checkbox" name="days" value="{{ day }}" {% if day in availability.days %}checked{% endif %}>
                         <span>{{ day|title }}</span>
                     </label>
                 {% endfor %}
-            </div>
+            </fieldset>
 
-            <button type="submit">Save availability</button>
+            <div class="availability-actions">
+                <button class="button-primary" type="submit">Save availability</button>
+            </div>
         </form>
     </section>
 </section>

@@ -863,6 +863,308 @@ main {
     font-size: 0.9rem;
 }
 
+/* Service booking page */
+.booking-page {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.booking-header {
+    align-items: start;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.booking-layout {
+    align-items: start;
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.65fr);
+}
+
+.booking-panel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    padding: 1.5rem;
+}
+
+.booking-form-panel {
+    position: sticky;
+    top: 24px;
+}
+
+.booking-panel h2,
+.booking-empty h3 {
+    margin: 0;
+}
+
+.booking-panel .section-heading p {
+    color: #64748b;
+    margin: 0.35rem 0 0;
+}
+
+.booking-form {
+    display: grid;
+    gap: 0.95rem;
+    margin-top: 1.25rem;
+}
+
+.booking-form .form-group {
+    margin-bottom: 0;
+}
+
+.booking-form label span {
+    color: #64748b;
+    font-weight: 500;
+}
+
+.booking-form input {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font: inherit;
+    min-height: 44px;
+    padding: 0.75rem 0.85rem;
+    width: 100%;
+}
+
+.booking-form input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    outline: none;
+}
+
+.booking-form button {
+    min-height: 44px;
+    width: 100%;
+}
+
+.booking-table-wrap {
+    margin-top: 1.25rem;
+    overflow-x: auto;
+}
+
+.booking-table th {
+    white-space: nowrap;
+}
+
+.booking-table td {
+    vertical-align: middle;
+}
+
+.booking-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.booking-id {
+    color: #64748b;
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 500;
+    margin-top: 0.25rem;
+    max-width: 220px;
+    overflow-wrap: anywhere;
+}
+
+.status-badge {
+    align-items: center;
+    border-radius: 999px;
+    display: inline-flex;
+    font-size: 0.82rem;
+    font-weight: 800;
+    justify-content: center;
+    min-width: 92px;
+    padding: 0.42rem 0.7rem;
+}
+
+.status-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.status-confirmed,
+.status-assigned {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.status-in-progress {
+    background: #ccfbf1;
+    color: #0f766e;
+}
+
+.status-completed {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.status-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+.booking-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.booking-actions form {
+    margin: 0;
+}
+
+.button-danger-small {
+    background: #fff;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    color: #b91c1c;
+    cursor: pointer;
+    font: inherit;
+    font-weight: 700;
+    min-height: 38px;
+    padding: 0.55rem 0.85rem;
+}
+
+.button-danger-small:hover {
+    background: #fef2f2;
+}
+
+.muted {
+    color: #64748b;
+}
+
+.booking-empty {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    color: #475569;
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+}
+
+.booking-empty p {
+    margin: 0.4rem 0 0;
+}
+
+/* Technician availability page */
+.availability-page {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.availability-header {
+    align-items: start;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.availability-panel {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: minmax(220px, 0.7fr) minmax(0, 1.3fr);
+    padding: 1.5rem;
+}
+
+.availability-summary {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.25rem;
+}
+
+.availability-summary h2 {
+    margin: 0 0 0.5rem;
+}
+
+.availability-summary p {
+    color: #475569;
+    line-height: 1.5;
+    margin: 0;
+}
+
+.availability-form {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.availability-time-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.availability-form .form-group {
+    margin-bottom: 0;
+}
+
+.availability-form input[type="time"] {
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font: inherit;
+    min-height: 44px;
+    padding: 0.75rem 0.85rem;
+    width: 100%;
+}
+
+.availability-form input[type="time"]:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    outline: none;
+}
+
+.availability-days {
+    border: none;
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+    margin: 0;
+    padding: 0;
+}
+
+.availability-days legend {
+    color: #334155;
+    font-weight: 800;
+    margin-bottom: 0.75rem;
+}
+
+.availability-day {
+    align-items: center;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    gap: 0.65rem;
+    min-height: 44px;
+    padding: 0.7rem 0.8rem;
+}
+
+.availability-day:has(input:checked) {
+    background: #eff6ff;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+    font-weight: 800;
+}
+
+.availability-day input {
+    accent-color: #2563eb;
+}
+
+.availability-actions {
+    display: flex;
+    justify-content: flex-end;
+}
+
 /* Profile page */
 .profile-shell {
     display: grid;
@@ -1138,5 +1440,46 @@ main {
 
     .cart-summary-panel {
         position: static;
+    }
+
+    .booking-header,
+    .booking-layout,
+    .booking-actions {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .booking-header,
+    .booking-actions {
+        display: flex;
+    }
+
+    .booking-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .booking-form-panel {
+        position: static;
+    }
+
+    .booking-actions .compact-link,
+    .button-danger-small {
+        width: 100%;
+    }
+
+    .availability-header,
+    .availability-panel,
+    .availability-time-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .availability-header {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .availability-actions,
+    .availability-actions .button-primary {
+        width: 100%;
     }
 }
