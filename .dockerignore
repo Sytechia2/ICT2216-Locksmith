@@ -16,6 +16,7 @@ tests
 README.md
 *.log
 .env
+hibp.txt
 instance/
 nginx/certs/*.crt
 nginx/certs/*.key
