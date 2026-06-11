@@ -1,8 +1,9 @@
 from datetime import datetime, timezone
 
 from app.extensions import db
-from app.models import AuditLog, Booking
+from app.models import AuditLog, Booking, Job
 from app.models.user import User
+from app.services.availability import set_availability
 
 
 def _create_user(app, username, email):
@@ -164,3 +165,114 @@ def test_booking_rate_limit_prevents_more_than_ten_bookings_per_day(app, client)
     response = client.post("/service/bookings", json=payload)
     assert response.status_code == 429
     assert response.get_json()["error"] == "Booking rate limit exceeded"
+
+
+def test_booking_auto_assigns_available_technician_and_creates_job(app, client):
+    customer_id, session_version = _create_user(app, "grace", "grace@example.com")
+
+    with app.app_context():
+        available_tech = User(
+            username="tech-available",
+            email="tech.available@example.com",
+            role="Technician",
+            is_verified=True,
+        )
+        available_tech.set_password("password123")
+        set_availability(available_tech, ["wednesday"], "09:00", "17:00")
+
+        busy_tech = User(
+            username="tech-busy",
+            email="tech.busy@example.com",
+            role="Technician",
+            is_verified=True,
+        )
+        busy_tech.set_password("password123")
+        set_availability(busy_tech, ["wednesday"], "09:00", "17:00")
+
+        db.session.add_all([available_tech, busy_tech])
+        db.session.flush()
+
+        busy_booking = Booking(
+            customer_id=customer_id,
+            service_type="Earlier assignment",
+            scheduled_at=datetime.fromisoformat("2026-06-17T10:00:00+00:00"),
+            status="confirmed",
+            customer_address="Busy Street",
+        )
+        db.session.add(busy_booking)
+        db.session.flush()
+        db.session.add(
+            Job(
+                booking_id=busy_booking.id,
+                technician_id=busy_tech.id,
+                status="assigned",
+            )
+        )
+        db.session.commit()
+        available_tech_id = available_tech.id
+
+    _login_user(client, customer_id, session_version)
+    response = client.post(
+        "/service/bookings",
+        json={
+            "service_type": "Locksmith",
+            "scheduled_at": "2026-06-17T10:00:00+00:00",
+            "customer_address": "404 Maple St",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.get_json()
+    assert body["status"] == "confirmed"
+    assert body["assigned_job_id"] is not None
+
+    with app.app_context():
+        booking = db.session.get(Booking, body["id"])
+        assert booking is not None
+        assert booking.status == "confirmed"
+        assert booking.job is not None
+        assert booking.job.technician_id == available_tech_id
+
+        audit = db.session.query(AuditLog).filter_by(
+            action="BOOKING_AUTO_ASSIGNED",
+            target_type="booking",
+            target_id=booking.id,
+        ).one_or_none()
+        assert audit is not None
+
+
+def test_booking_stays_pending_when_no_technician_is_available(app, client):
+    customer_id, session_version = _create_user(app, "heidi", "heidi@example.com")
+
+    with app.app_context():
+        unavailable_tech = User(
+            username="tech-unavailable",
+            email="tech.unavailable@example.com",
+            role="Technician",
+            is_verified=True,
+        )
+        unavailable_tech.set_password("password123")
+        set_availability(unavailable_tech, ["thursday"], "09:00", "17:00")
+        db.session.add(unavailable_tech)
+        db.session.commit()
+
+    _login_user(client, customer_id, session_version)
+    response = client.post(
+        "/service/bookings",
+        json={
+            "service_type": "Locksmith",
+            "scheduled_at": "2026-06-17T10:00:00+00:00",
+            "customer_address": "505 Walnut St",
+        },
+    )
+
+    assert response.status_code == 201
+    body = response.get_json()
+    assert body["status"] == "pending"
+    assert body["assigned_job_id"] is None
+
+    with app.app_context():
+        booking = db.session.get(Booking, body["id"])
+        assert booking is not None
+        assert booking.status == "pending"
+        assert booking.job is None

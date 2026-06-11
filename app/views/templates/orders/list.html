@@ -1,38 +1,48 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section">
-    <p class="eyebrow">Orders</p>
-    <h1>Order history</h1>
-    <p class="lead">Review your previous locksmith product orders.</p>
+<section class="page-section commerce-shell">
+    <div class="commerce-hero">
+        <p class="eyebrow">Orders</p>
+        <h1>Order history</h1>
+        <p class="lead">Review your previous locksmith product orders.</p>
+    </div>
 
     {% if orders %}
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Order</th>
-                    <th>Status</th>
-                    <th>Total</th>
-                    <th>Placed</th>
-                    <th>Action</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for order in orders %}
-                    <tr>
-                        <td>{{ order.id }}</td>
-                        <td>{{ order.status }}</td>
-                        <td>${{ "%.2f"|format(order.total_amount) }}</td>
-                        <td>{{ order.created_at }}</td>
-                        <td>
-                            <a class="button-secondary" href="{{ url_for('commerce.detail', order_id=order.id) }}">View details</a>
-                        </td>
-                    </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+        <div class="order-history-grid">
+            {% for order in orders %}
+                <article class="order-history-card">
+                    <div class="order-history-header">
+                        <div>
+                            <p class="order-history-label">Order ID</p>
+                            <h2>{{ order.id }}</h2>
+                        </div>
+                        <span class="order-status-badge">{{ order.status|replace('_', ' ')|title }}</span>
+                    </div>
+
+                    <dl class="order-history-meta">
+                        <div>
+                            <dt>Total</dt>
+                            <dd>${{ "%.2f"|format(order.total_amount) }}</dd>
+                        </div>
+                        <div>
+                            <dt>Placed</dt>
+                            <dd>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") if order.created_at else "Unknown" }}</dd>
+                        </div>
+                    </dl>
+
+                    <div class="order-history-actions">
+                        <a class="button-secondary" href="{{ url_for('commerce.detail', order_id=order.id) }}">View details</a>
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
     {% else %}
-        <p>You have no orders yet.</p>
+        <section class="cart-empty-state">
+            <h2>You have no orders yet.</h2>
+            <p>Place an order from the catalogue and it will show up here.</p>
+            <a class="button-primary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
+        </section>
     {% endif %}
 </section>
 {% endblock %}

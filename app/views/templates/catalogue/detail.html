@@ -27,6 +27,17 @@
             <h2>Description</h2>
             <p>{{ product.description or "No description available." }}</p>
         </div>
+
+        {% if product.stock_quantity > 0 %}
+            <form class="product-purchase-form" method="post" action="{{ url_for('commerce.add_to_cart', product_id=product.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="product-purchase-field">
+                    <label for="quantity">Quantity</label>
+                    <input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1">
+                </div>
+                <button class="button-primary product-add-button" type="submit">Add to cart</button>
+            </form>
+        {% endif %}
     </div>
 </article>
 {% endblock %}

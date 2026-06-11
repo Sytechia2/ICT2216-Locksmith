@@ -25,6 +25,11 @@ def create_app(config_object="config.Config"):
     app.config.from_object(config_object)
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 
+    if app.config.get("SESSION_TYPE") == "filesystem":
+        if app.config.get("TESTING"):
+            app.config["SESSION_FILE_DIR"] = os.path.join(app.instance_path, "test_flask_session")
+        os.makedirs(app.config["SESSION_FILE_DIR"], exist_ok=True)
+
     csrf.init_app(app)
     db.init_app(app)
     migrate.init_app(app, db)

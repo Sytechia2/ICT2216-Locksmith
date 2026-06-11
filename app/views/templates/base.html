@@ -14,10 +14,12 @@
                 <a href="{{ url_for('main.index') }}">Home</a>
             <!-- <a href="{{ url_for('catalogue.index') }}">Products</a> -->
                 <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
+                <a href="{{ url_for('commerce.cart') }}">Cart</a>
             {% if session.get('user_id') %}
                 {% if g.role == 'Technician' %}
                 <a href="{{ url_for('service.jobs') }}">Jobs</a>
                 {% endif %}
+                <a href="{{ url_for('commerce.index') }}">Orders</a>
                 <a href="{{ url_for('auth.profile') }}">Profile</a>
                 <!-- <a href="{{ url_for('main.index') }}#dashboard">Dashboard</a> -->
                 <!-- <a href="{{ url_for('main.index') }}#profile">Profile</a> -->
@@ -45,5 +47,6 @@
     <footer class="site-footer">
         <p>&copy; 2026 Teo Locksmith</p>
     </footer>
+    {% block scripts %}{% endblock %}
 </body>
 </html>
