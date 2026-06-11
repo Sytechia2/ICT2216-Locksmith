@@ -9,6 +9,7 @@ from ..models import Booking, Job
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
+from ..services.availability import auto_allocate_technician_for
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
 
@@ -28,6 +29,7 @@ def _current_user():
 
 
 def _booking_to_dict(booking: Booking) -> dict:
+    assigned_job_id = booking.job.id if booking.job else None
     return {
         "id": booking.id,
         "customer_id": booking.customer_id,
@@ -36,6 +38,7 @@ def _booking_to_dict(booking: Booking) -> dict:
         "status": booking.status,
         "customer_address": booking.customer_address,
         "lock_specification": booking.lock_specification,
+        "assigned_job_id": assigned_job_id,
         "cancelled_at": booking.cancelled_at.isoformat() if booking.cancelled_at else None,
         "created_at": booking.created_at.isoformat() if booking.created_at else None,
         "updated_at": booking.updated_at.isoformat() if booking.updated_at else None,
@@ -142,6 +145,17 @@ def create_booking():
         status="pending",
     )
     db.session.add(booking)
+    assigned_technician = auto_allocate_technician_for(scheduled_at)
+    assigned_job = None
+    if assigned_technician is not None:
+        booking.status = "confirmed"
+        db.session.flush()
+        assigned_job = Job(
+            booking_id=booking.id,
+            technician_id=assigned_technician.id,
+            status="assigned",
+        )
+        db.session.add(assigned_job)
     db.session.commit()
 
     audit_log(
@@ -157,6 +171,21 @@ def create_booking():
             "status": booking.status,
         },
     )
+
+    if assigned_job is not None:
+        audit_log(
+            actor_id=user.id,
+            action="BOOKING_AUTO_ASSIGNED",
+            target_type="booking",
+            target_id=booking.id,
+            source_ip=request.remote_addr,
+            user_agent=request.user_agent.string,
+            details={
+                "job_id": assigned_job.id,
+                "booking_status": booking.status,
+                "scheduled_at": booking.scheduled_at.isoformat(),
+            },
+        )
 
     if request.form:
         flash("Booking created successfully.")

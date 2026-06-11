@@ -1,9 +1,10 @@
 import json
 from datetime import time
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.extensions import db
+from app.models.service import Booking, Job
 from app.models.user import User
 
 DAY_KEYS = (
@@ -21,6 +22,8 @@ DEFAULT_AVAILABILITY = {
     "start_time": "09:00",
     "end_time": "17:00",
 }
+
+ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 
 
 def get_availability(user: User) -> dict:
@@ -75,3 +78,46 @@ def available_technicians_for(scheduled_at):
         )
     ).all()
     return [tech for tech in technicians if is_user_available_for(tech, scheduled_at)]
+
+
+def auto_allocate_technician_for(scheduled_at):
+    candidates = available_technicians_for(scheduled_at)
+    if not candidates:
+        return None
+
+    candidate_ids = [tech.id for tech in candidates]
+
+    conflicting_ids = {
+        technician_id
+        for technician_id in db.session.scalars(
+            select(Job.technician_id)
+            .join(Job.booking)
+            .where(
+                Job.technician_id.in_(candidate_ids),
+                Job.status.in_(ACTIVE_JOB_STATUSES),
+                Booking.scheduled_at == scheduled_at,
+            )
+        )
+    }
+    available_candidates = [tech for tech in candidates if tech.id not in conflicting_ids]
+    if not available_candidates:
+        return None
+
+    workload_rows = db.session.execute(
+        select(Job.technician_id, func.count(Job.id))
+        .where(
+            Job.technician_id.in_([tech.id for tech in available_candidates]),
+            Job.status.in_(ACTIVE_JOB_STATUSES),
+        )
+        .group_by(Job.technician_id)
+    ).all()
+    workload_by_technician = {technician_id: count for technician_id, count in workload_rows}
+
+    available_candidates.sort(
+        key=lambda tech: (
+            workload_by_technician.get(tech.id, 0),
+            tech.created_at.isoformat() if tech.created_at else "",
+            tech.id,
+        )
+    )
+    return available_candidates[0]
