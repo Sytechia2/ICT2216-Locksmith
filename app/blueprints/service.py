@@ -2,14 +2,16 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
-from sqlalchemy import select
+from sqlalchemy import select, func
 
 from ..extensions import db
 from ..models import Booking, Job
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
-from ..services.availability import auto_allocate_technician_for
+from ..services.availability import auto_allocate_technician_for, available_technicians_for
+
+from app.utils.telegram import send_telegram_alert, escape_markdown
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
 
@@ -407,3 +409,99 @@ def update_job_status(job_id):
 
     flash("Job status updated.")
     return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+# ==========================================
+# W6-05: EMERGENCY LOCKOUT REQUEST 🚨
+# ==========================================
+@service_bp.post("/emergency-lockout")
+@login_required
+def emergency_lockout():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    now = datetime.now(timezone.utc)
+    
+    # Query your team's availability engine to count working technicians right now
+    working_techs = available_technicians_for(now)
+    working_tech_ids = [t.id for t in working_techs]
+
+    if not working_tech_ids:
+        standby_count = 0
+    else:
+        # Cross-reference busy technicians with an active job status assignment
+        busy_tech_count = db.session.scalar(
+            select(func.count(Job.technician_id.distinct()))
+            .where(Job.technician_id.in_(working_tech_ids))
+            .where(Job.status.in_(ACTIVE_JOB_STATUSES))
+        ) or 0
+        standby_count = max(0, len(working_tech_ids) - busy_tech_count)
+
+    # Strict compliance: Block dispatch requests if capacity limit fails (FR-21)
+    if standby_count < 3:
+        if request.form:
+            flash("Emergency capacity threshold reached. Please contact landline operations.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "Emergency dispatch capacity reached"}), 400
+
+    payload = request.form or request.get_json(silent=True) or {}
+    customer_address = payload.get("customer_address")
+    lock_specification = payload.get("lock_specification", "Not Provided")
+
+    if not customer_address:
+        if request.form:
+            flash("A verifiable address is required for emergency dispatch.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "customer_address is required"}), 400
+
+    booking = Booking(
+        customer_id=user.id,
+        service_type="Emergency Lockout",
+        scheduled_at=now,
+        status="urgent",
+        customer_address=customer_address,
+        lock_specification=lock_specification,
+    )
+    db.session.add(booking)
+    
+    # Auto-allocate the emergency job card using your team's assignment function
+    assigned_technician = auto_allocate_technician_for(now)
+    if assigned_technician is not None:
+        db.session.flush()
+        assigned_job = Job(
+            booking_id=booking.id,
+            technician_id=assigned_technician.id,
+            status="assigned",
+        )
+        db.session.add(assigned_job)
+    db.session.commit()
+
+    # Data Minimization Boundary Check: Never leak addresses or specification attributes over Telegram lines
+    raw_message = (
+        f"**URGENT EMERGENCY LOCKOUT REQUEST DISPATCHED**\n\n"
+        f"**Booking ID:** {booking.id}\n"
+        f"**Customer ID Reference:** {user.username}\n\n"
+        f"Log into the corporate portal to securely view tracking addresses."
+    )
+    escaped_message = escape_markdown(raw_message)
+    send_telegram_alert(escaped_message)
+
+    audit_log(
+        actor_id=user.id,
+        action="EMERGENCY_DISPATCH",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        details={
+            "target_customer": user.username,
+            "timestamp": now.isoformat()
+        },
+        user_agent=request.user_agent.string if request.user_agent else None
+    )
+
+    if request.form:
+        flash("Emergency checkout confirmed. A dynamic dispatch order has been sent to a standby unit.")
+        return redirect(url_for("service.index"))
+
+    return jsonify(_booking_to_dict(booking)), 201

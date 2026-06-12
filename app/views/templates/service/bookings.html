@@ -11,11 +11,22 @@
         <a class="button-secondary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
     </div>
 
+    {% with messages = get_flashed_messages() %}
+        {% if messages %}
+            <div class="flash-messages" style="margin-bottom: 2rem; padding: 1rem; background-color: #e3f2fd; border-left: 4px solid #2196f3; border-radius: 4px;">
+                {% for message in messages %}
+                    <p style="margin: 0; color: #0d47a1; font-weight: 500;">{{ message }}</p>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
     <div class="booking-layout">
+        
         <section class="booking-panel booking-form-panel">
             <div class="section-heading">
                 <div>
-                    <h2>Request a new booking</h2>
+                    <h2>Request a standard booking</h2>
                     <p>Submitted bookings are assigned automatically when an eligible technician is available.</p>
                 </div>
             </div>
@@ -42,10 +53,38 @@
             </form>
         </section>
 
+        <section class="booking-panel booking-form-panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Urgent Emergency Lockout</h2>
+                    <p>Immediate dispatch request. This system dynamically scans for localized backup response units instantly.</p>
+                </div>
+            </div>
+
+            <form class="booking-form" method="POST" action="{{ url_for('service.emergency_lockout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                
+                <div class="form-group">
+                    <label for="emergency_address">Emergency Location Address</label>
+                    <input id="emergency_address" name="customer_address" type="text" placeholder="Enter your current locked-out address location" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="emergency_lock">Lock Vulnerability Status <span>Optional</span></label>
+                    <input id="emergency_lock" name="lock_specification" type="text" placeholder="e.g., Snapped key in deadbolt, keypad malfunction">
+                </div>
+                
+                <button class="button-primary" type="submit">Dispatch Emergency Unit Now</button>
+            </form>
+        </section>
+
+    </div>
+
+    <div style="margin-top: 3rem;">
         <section class="booking-panel booking-list-panel">
             <div class="section-heading">
                 <div>
-                    <h2>Your bookings</h2>
+                    <h2>Your booking history ledger</h2>
                     <p>{{ bookings|length }} booking{% if bookings|length != 1 %}s{% endif %} on record</p>
                 </div>
             </div>
@@ -56,9 +95,9 @@
                         <thead>
                             <tr>
                                 <th>Service</th>
-                                <th>Scheduled</th>
-                                <th>Address</th>
-                                <th>Status</th>
+                                <th>Scheduled / Triggered Time</th>
+                                <th>Address Space</th>
+                                <th>Status Code</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -67,7 +106,7 @@
                                 <tr>
                                     <td>
                                         <strong>{{ booking.service_type }}</strong>
-                                        <span class="booking-id">Booking {{ booking.id }}</span>
+                                        <span class="booking-id">ID: {{ booking.id }}</span>
                                     </td>
                                     <td>{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
                                     <td>{{ booking.customer_address }}</td>
@@ -96,8 +135,8 @@
                 </div>
             {% else %}
                 <div class="booking-empty">
-                    <h3>No service bookings yet.</h3>
-                    <p>Create your first booking with the request form.</p>
+                    <h3>No service bookings found.</h3>
+                    <p>Create your first configuration using the entry fields above.</p>
                 </div>
             {% endif %}
         </section>
