@@ -1,12 +1,355 @@
-from flask import Blueprint
+from decimal import Decimal
+from uuid import UUID
 
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from sqlalchemy import select
+
+from ..extensions import db
+from ..models import Order, OrderItem, Product
+from ..models.user import User
 from ..security.decorators import login_required
+from ..services import audit_log
 
-commerce_bp = Blueprint("commerce", __name__, url_prefix="/commerce")
+commerce_bp = Blueprint("commerce", __name__)
+_CART_SESSION_KEY = "cart"
 
 
-@commerce_bp.get("")
-@commerce_bp.get("/")
+def _wants_json_response():
+    return request.is_json or request.accept_mimetypes.best == "application/json"
+
+
+def _current_user():
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    return db.session.get(User, user_id)
+
+
+def _get_cart():
+    cart = session.get(_CART_SESSION_KEY)
+    if not isinstance(cart, dict):
+        cart = {}
+        session[_CART_SESSION_KEY] = cart
+    return cart
+
+
+def _save_cart(cart):
+    session[_CART_SESSION_KEY] = cart
+    session.modified = True
+
+
+def _load_cart_items():
+    cart = _get_cart()
+    product_ids = []
+    quantities = {}
+    for product_id, quantity in cart.items():
+        try:
+            UUID(product_id)
+        except ValueError:
+            continue
+        try:
+            parsed_quantity = int(quantity)
+        except (TypeError, ValueError):
+            continue
+        if parsed_quantity <= 0:
+            continue
+        product_ids.append(product_id)
+        quantities[product_id] = parsed_quantity
+
+    if not product_ids:
+        return [], Decimal("0.00")
+
+    products = db.session.scalars(
+        select(Product)
+        .where(
+            Product.id.in_(product_ids),
+            Product.is_active.is_(True),
+        )
+        .order_by(Product.name.asc())
+    ).all()
+
+    cart_items = []
+    total = Decimal("0.00")
+    for product in products:
+        quantity = quantities.get(product.id)
+        if quantity is None:
+            continue
+        line_total = Decimal(product.price) * quantity
+        total += line_total
+        cart_items.append(
+            {
+                "product": product,
+                "quantity": quantity,
+                "line_total": line_total,
+            }
+        )
+
+    return cart_items, total
+
+
+def _clear_cart():
+    session.pop(_CART_SESSION_KEY, None)
+    session.modified = True
+
+
+def _cart_response(status_code=200):
+    cart_items, total = _load_cart_items()
+    payload = {
+        "items": [
+            {
+                "product_id": item["product"].id,
+                "name": item["product"].name,
+                "quantity": item["quantity"],
+                "unit_price": f"{Decimal(item['product'].price):.2f}",
+                "line_total": f"{item['line_total']:.2f}",
+                "stock_quantity": item["product"].stock_quantity,
+            }
+            for item in cart_items
+        ],
+        "total_amount": f"{total:.2f}",
+    }
+    if _wants_json_response():
+        return jsonify(payload), status_code
+
+    user = _current_user()
+    return (
+        render_template(
+            "orders/cart.html",
+            title="Shopping Cart",
+            cart_items=cart_items,
+            total_amount=total,
+            default_shipping_address=user.address if user else "",
+        ),
+        status_code,
+    )
+
+
+def _parse_quantity(value):
+    try:
+        quantity = int(value)
+    except (TypeError, ValueError):
+        return None
+    return quantity if quantity > 0 else None
+
+
+def _parse_product_id(product_id: str):
+    try:
+        UUID(product_id)
+    except ValueError:
+        abort(404)
+
+
+@commerce_bp.get("/commerce")
+@commerce_bp.get("/commerce/")
+@commerce_bp.get("/orders")
+@commerce_bp.get("/orders/")
 @login_required
 def index():
-    return {"blueprint": "commerce"}
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    orders = db.session.scalars(
+        select(Order)
+        .where(Order.customer_id == user.id)
+        .order_by(Order.created_at.desc())
+    ).all()
+
+    return render_template("orders/list.html", title="Order History", orders=orders)
+
+
+@commerce_bp.get("/orders/<order_id>")
+@login_required
+def detail(order_id: str):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    try:
+        UUID(order_id)
+    except ValueError:
+        abort(404)
+
+    order = db.session.scalar(
+        select(Order).where(
+            Order.id == order_id,
+            Order.customer_id == user.id,
+        )
+    )
+    if order is None:
+        abort(404)
+
+    return render_template("orders/detail.html", title=f"Order {order.id}", order=order)
+
+
+@commerce_bp.get("/cart")
+@commerce_bp.get("/cart/")
+def cart():
+    return _cart_response()
+
+
+@commerce_bp.post("/cart/items/<product_id>")
+def add_to_cart(product_id: str):
+    _parse_product_id(product_id)
+    payload = request.get_json(silent=True) or request.form
+    quantity = _parse_quantity(payload.get("quantity", 1))
+    if quantity is None:
+        if _wants_json_response():
+            return jsonify({"error": "Quantity must be a positive integer"}), 400
+        flash("Quantity must be a positive integer.")
+        return redirect(url_for("catalogue.detail", product_id=product_id))
+
+    product = db.session.get(Product, product_id)
+    if product is None or not product.is_active:
+        abort(404)
+    if product.stock_quantity < quantity:
+        if _wants_json_response():
+            return jsonify({"error": "Requested quantity exceeds available stock"}), 400
+        flash("Requested quantity exceeds available stock.")
+        return redirect(url_for("catalogue.detail", product_id=product_id))
+
+    cart = _get_cart()
+    updated_quantity = quantity + int(cart.get(product_id, 0))
+    if updated_quantity > product.stock_quantity:
+        if _wants_json_response():
+            return jsonify({"error": "Requested quantity exceeds available stock"}), 400
+        flash("Requested quantity exceeds available stock.")
+        return redirect(url_for("catalogue.detail", product_id=product_id))
+
+    cart[product_id] = updated_quantity
+    _save_cart(cart)
+
+    if _wants_json_response():
+        return _cart_response(200)
+
+    flash(f"Added {product.name} to your cart.")
+    return redirect(url_for("commerce.cart"))
+
+
+@commerce_bp.post("/cart/items/<product_id>/update")
+def update_cart_item(product_id: str):
+    _parse_product_id(product_id)
+    payload = request.get_json(silent=True) or request.form
+    quantity = _parse_quantity(payload.get("quantity"))
+    if quantity is None:
+        if _wants_json_response():
+            return jsonify({"error": "Quantity must be a positive integer"}), 400
+        flash("Quantity must be a positive integer.")
+        return redirect(url_for("commerce.cart"))
+
+    product = db.session.get(Product, product_id)
+    if product is None or not product.is_active:
+        abort(404)
+    if quantity > product.stock_quantity:
+        if _wants_json_response():
+            return jsonify({"error": "Requested quantity exceeds available stock"}), 400
+        flash("Requested quantity exceeds available stock.")
+        return redirect(url_for("commerce.cart"))
+
+    cart = _get_cart()
+    if product_id not in cart:
+        abort(404)
+    cart[product_id] = quantity
+    _save_cart(cart)
+
+    if _wants_json_response():
+        return _cart_response(200)
+
+    flash("Cart updated.")
+    return redirect(url_for("commerce.cart"))
+
+
+@commerce_bp.post("/cart/items/<product_id>/remove")
+def remove_cart_item(product_id: str):
+    _parse_product_id(product_id)
+    cart = _get_cart()
+    cart.pop(product_id, None)
+    _save_cart(cart)
+
+    if _wants_json_response():
+        return _cart_response(200)
+
+    flash("Item removed from cart.")
+    return redirect(url_for("commerce.cart"))
+
+
+@commerce_bp.post("/checkout")
+@login_required
+def checkout():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    payload = request.get_json(silent=True) or request.form
+    shipping_address = (payload.get("shipping_address") or user.address or "").strip()
+    if not shipping_address:
+        if _wants_json_response():
+            return jsonify({"error": "Shipping address is required"}), 400
+        flash("Shipping address is required.")
+        return redirect(url_for("commerce.cart"))
+
+    cart_items, total = _load_cart_items()
+    if not cart_items:
+        if _wants_json_response():
+            return jsonify({"error": "Cart is empty"}), 400
+        flash("Your cart is empty.")
+        return redirect(url_for("commerce.cart"))
+
+    for item in cart_items:
+        product = item["product"]
+        quantity = item["quantity"]
+        if product.stock_quantity < quantity:
+            if _wants_json_response():
+                return jsonify({"error": f"Insufficient stock for {product.name}"}), 400
+            flash(f"Insufficient stock for {product.name}.")
+            return redirect(url_for("commerce.cart"))
+
+    order = Order(
+        customer_id=user.id,
+        status="paid",
+        shipping_address=shipping_address,
+        total_amount=total,
+    )
+    db.session.add(order)
+    db.session.flush()
+
+    for item in cart_items:
+        product = item["product"]
+        quantity = item["quantity"]
+        product.stock_quantity -= quantity
+        db.session.add(
+            OrderItem(
+                order_id=order.id,
+                product_id=product.id,
+                quantity=quantity,
+                unit_price=product.price,
+            )
+        )
+
+    db.session.commit()
+    _clear_cart()
+
+    audit_log(
+        actor_id=user.id,
+        action="ORDER_CREATED",
+        target_type="order",
+        target_id=order.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "item_count": sum(item["quantity"] for item in cart_items),
+            "product_ids": [item["product"].id for item in cart_items],
+            "total_amount": f"{Decimal(order.total_amount):.2f}",
+        },
+    )
+
+    return_payload = {
+        "order_id": order.id,
+        "status": order.status,
+        "total_amount": f"{Decimal(order.total_amount):.2f}",
+    }
+    if _wants_json_response():
+        return jsonify(return_payload), 201
+
+    flash("Checkout completed successfully.")
+    return redirect(url_for("commerce.detail", order_id=order.id))

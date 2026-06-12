@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 from app.utils.audit import log_audit
 
 
-from flask import Blueprint, current_app, flash, request, redirect, url_for, session, render_template
+from flask import Blueprint, abort, current_app, flash, request, redirect, url_for, session, render_template
 
 
 from app.extensions import db, limiter
@@ -28,11 +28,13 @@ from app.forms import (
 from app.models.user import User, _ph
 from app.security.decorators import login_required
 from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email
+from app.services.availability import DAY_KEYS, get_availability, set_availability
 from app.utils.hibp import is_pwned_password
 from app.utils.urls import external_url
 
 logger = logging.getLogger(__name__)
 auth_bp = Blueprint('auth', __name__)
+profile_bp = Blueprint('profile', __name__)
 _DUMMY_HASH = _ph.hash("locksmith-dummy-sentinel-do-not-use")
 _MAX_ATTEMPTS       = 5
 _WINDOW_SECONDS     = 15 * 60
@@ -280,6 +282,7 @@ def login():
 
         session['user_id']         = user.id
         session['session_version'] = user.session_version
+        session['role']            = user.role
         session['created_at']      = datetime.now(timezone.utc).isoformat()
         session['last_active']     = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -327,6 +330,7 @@ def setup_totp():
         session.pop('pending_2fa_user_id', None)
         session['user_id'] = user.id
         session['session_version'] = user.session_version
+        session['role'] = user.role
         session['created_at'] = datetime.now(timezone.utc).isoformat()
         session['last_active'] = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -357,6 +361,7 @@ def totp_challenge():
         session.pop('pending_2fa_user_id', None)
         session['user_id'] = user.id
         session['session_version'] = user.session_version
+        session['role'] = user.role
         session['created_at'] = datetime.now(timezone.utc).isoformat()
         session['last_active'] = datetime.now(timezone.utc).isoformat()
         return redirect(url_for('main.index'))
@@ -430,6 +435,45 @@ def profile():
         session.clear()
         return redirect(url_for('auth.login'))
     return _render_profile(user)
+
+
+@profile_bp.route('/profile/availability', methods=['GET', 'POST'])
+@auth_bp.route('/profile/availability', methods=['GET', 'POST'])
+@login_required
+def availability():
+    user = _current_user()
+    if not user:
+        session.clear()
+        return redirect(url_for('auth.login'))
+    if user.role != 'Technician':
+        abort(403)
+
+    requested_user_id = request.args.get('user_id')
+    if requested_user_id and requested_user_id != user.id:
+        abort(404)
+
+    if request.method == 'POST':
+        days = request.form.getlist('days')
+        start_time = request.form.get('start_time') or '09:00'
+        end_time = request.form.get('end_time') or '17:00'
+
+        if start_time >= end_time:
+            flash("Start time must be before end time.")
+            return redirect(url_for('profile.availability'))
+
+        set_availability(user, days, start_time, end_time)
+        db.session.commit()
+        log_audit('AVAILABILITY_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
+        flash("Availability updated.")
+        return redirect(url_for('profile.availability'))
+
+    return render_template(
+        'auth/availability.html',
+        title='Availability',
+        user=user,
+        availability=get_availability(user),
+        day_keys=DAY_KEYS,
+    )
 
 
 @auth_bp.route('/profile/details', methods=['POST'])

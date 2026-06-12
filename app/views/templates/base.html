@@ -12,17 +12,30 @@
             <a class="brand" href="{{ url_for('main.index') }}">Teo Locksmith</a>
             <div class="nav-links">
                 <a href="{{ url_for('main.index') }}">Home</a>
-            <!-- <a href="{{ url_for('catalogue.index') }}">Products</a> -->
+            {% if not session.get('user_id') %}
                 <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
-            {% if session.get('user_id') %}
-                <a href="{{ url_for('auth.profile') }}">Profile</a>
-                <!-- <a href="{{ url_for('main.index') }}#dashboard">Dashboard</a> -->
-                <!-- <a href="{{ url_for('main.index') }}#profile">Profile</a> -->
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
-            {% else %}
                 <a href="{{ url_for('auth.login') }}">Login</a>
                 <a href="{{ url_for('auth.register') }}">Register</a>
                 <a href="{{ url_for('auth.forgot_password') }}">Reset Password</a>
+            {% elif g.role == 'Customer' %}
+                <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
+                <a href="{{ url_for('commerce.cart') }}">Cart</a>
+                <a href="{{ url_for('commerce.index') }}">Orders</a>
+                <a href="{{ url_for('service.index') }}">Bookings</a>
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            {% elif g.role == 'Technician' %}
+                <a href="{{ url_for('service.jobs') }}">Jobs</a>
+                <a href="{{ url_for('jobs.schedule') }}">Schedule</a>
+                <a href="{{ url_for('auth.availability') }}">Availability</a>
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            {% elif g.role == 'Admin' %}
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
+            {% else %}
+                <a href="{{ url_for('auth.profile') }}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}">Logout</a>
             {% endif %}
             </div>
         </nav>
@@ -42,5 +55,6 @@
     <footer class="site-footer">
         <p>&copy; 2026 Teo Locksmith</p>
     </footer>
+    {% block scripts %}{% endblock %}
 </body>
 </html>

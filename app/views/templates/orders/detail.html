@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section commerce-shell">
+    <div class="commerce-hero">
+        <p class="eyebrow">Order detail</p>
+        <h1>Order {{ order.id }}</h1>
+        <p class="lead">Review the products, payment-safe summary, and delivery address for this order.</p>
+    </div>
+
+    <div class="order-detail-layout">
+        <section class="cart-panel">
+            <div class="section-heading">
+                <h2>Items</h2>
+                <span class="order-status-badge">{{ order.status|replace('_', ' ')|title }}</span>
+            </div>
+
+            {% if order.items %}
+                <div class="order-detail-items">
+                    {% for item in order.items %}
+                        <article class="cart-item-card order-detail-item-card">
+                            <div class="cart-item-media">
+                                {% if item.product.image_path %}
+                                    <img class="cart-item-image" src="{{ url_for('static', filename=item.product.image_path) }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <div class="cart-item-image cart-item-image-placeholder" aria-hidden="true">No image</div>
+                                {% endif %}
+                            </div>
+                            <div class="cart-item-body">
+                                <p class="product-category">{{ item.product.category }}</p>
+                                <h3>{{ item.product.name }}</h3>
+                                <dl class="order-history-meta">
+                                    <div>
+                                        <dt>Quantity</dt>
+                                        <dd>{{ item.quantity }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Unit price</dt>
+                                        <dd>${{ "%.2f"|format(item.unit_price) }}</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No items recorded for this order.</p>
+            {% endif %}
+        </section>
+
+        <aside class="cart-panel cart-summary-panel">
+            <h2>Summary</h2>
+            <dl class="order-history-meta order-summary-meta">
+                <div>
+                    <dt>Total</dt>
+                    <dd>${{ "%.2f"|format(order.total_amount) }}</dd>
+                </div>
+                <div>
+                    <dt>Placed</dt>
+                    <dd>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") if order.created_at else "Unknown" }}</dd>
+                </div>
+                <div class="order-summary-address">
+                    <dt>Shipping address</dt>
+                    <dd>{{ order.shipping_address }}</dd>
+                </div>
+            </dl>
+
+            <a class="button-secondary" href="{{ url_for('commerce.index') }}">Back to orders</a>
+        </aside>
+    </div>
+</section>
+{% endblock %}

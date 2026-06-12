@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section availability-page">
+    <div class="availability-header">
+        <div>
+            <p class="eyebrow">Technician</p>
+            <h1>Availability</h1>
+            <p class="lead">Set preferred working days and hours used by automatic job allocation.</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('jobs.schedule') }}">View schedule</a>
+    </div>
+
+    <section class="availability-panel">
+        <div class="availability-summary">
+            <h2>Working preference</h2>
+            <p>New bookings are assigned only when their scheduled time falls inside these preferences. Existing assigned jobs remain visible.</p>
+        </div>
+
+        <form class="availability-form" method="POST" action="{{ url_for('auth.availability') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="availability-time-grid">
+                <div class="form-group">
+                    <label for="start_time">Start time</label>
+                    <input id="start_time" name="start_time" type="time" value="{{ availability.start_time }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="end_time">End time</label>
+                    <input id="end_time" name="end_time" type="time" value="{{ availability.end_time }}" required>
+                </div>
+            </div>
+
+            <fieldset class="availability-days">
+                <legend>Working days</legend>
+                {% for day in day_keys %}
+                    <label class="availability-day">
+                        <input type="checkbox" name="days" value="{{ day }}" {% if day in availability.days %}checked{% endif %}>
+                        <span>{{ day|title }}</span>
+                    </label>
+                {% endfor %}
+            </fieldset>
+
+            <div class="availability-actions">
+                <button class="button-primary" type="submit">Save availability</button>
+            </div>
+        </form>
+    </section>
+</section>
+{% endblock %}

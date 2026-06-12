@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="service-page">
+    <div class="catalogue-hero">
+        <p class="catalogue-kicker">Job {{ job.id }}</p>
+        <h1>{{ job.booking.service_type }}</h1>
+        <p>Scheduled for {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</p>
+    </div>
+
+    <section class="catalogue-filters" aria-label="Job details">
+        <div class="catalogue-filter-field">
+            <label>Status</label>
+            <p>{{ job.status|replace("_", " ")|title }}</p>
+        </div>
+        <div class="catalogue-filter-field">
+            <label>Booking ID</label>
+            <p>{{ job.booking.id }}</p>
+        </div>
+        <div class="catalogue-filter-field">
+            <label>Started</label>
+            <p>{{ job.started_at.strftime("%d %b %Y, %H:%M") if job.started_at else "Not started" }}</p>
+        </div>
+        <div class="catalogue-filter-field">
+            <label>Completed</label>
+            <p>{{ job.completed_at.strftime("%d %b %Y, %H:%M") if job.completed_at else "Not completed" }}</p>
+        </div>
+    </section>
+
+    {% if allowed_next_statuses %}
+        <form class="catalogue-filters" method="post" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="catalogue-filter-field">
+                <label for="status">Update status</label>
+                <select id="status" name="status" required>
+                    {% for status in allowed_next_statuses %}
+                        <option value="{{ status }}">{{ status|replace("_", " ")|title }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="catalogue-actions">
+                <button type="submit">Update</button>
+                <a href="{{ url_for('service.jobs') }}">Back to jobs</a>
+            </div>
+        </form>
+    {% else %}
+        <div class="catalogue-empty">
+            <h2>No status updates available.</h2>
+            <p>This job is already in a terminal state.</p>
+            <a class="product-link" href="{{ url_for('service.jobs') }}">Back to jobs</a>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

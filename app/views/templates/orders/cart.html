@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section commerce-shell">
+    <div class="commerce-hero">
+        <p class="eyebrow">Commerce</p>
+        <h1>Shopping cart</h1>
+        <p class="lead">Review your locksmith products before checkout.</p>
+    </div>
+
+    {% if cart_items %}
+        <div class="cart-layout">
+            <section class="cart-panel">
+                <div class="section-heading">
+                    <h2>Items in your cart</h2>
+                    <a class="button-secondary compact-link" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
+                </div>
+
+                <div class="cart-items">
+                    {% for item in cart_items %}
+                        <article class="cart-item-card">
+                            <div class="cart-item-media">
+                                {% if item.product.image_path %}
+                                    <img class="cart-item-image" src="{{ url_for('static', filename=item.product.image_path) }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <div class="cart-item-image cart-item-image-placeholder" aria-hidden="true">No image</div>
+                                {% endif %}
+                            </div>
+
+                            <div class="cart-item-body">
+                                <div class="cart-item-header">
+                                    <div>
+                                        <p class="product-category">{{ item.product.category }}</p>
+                                        <h3><a href="{{ url_for('catalogue.detail', product_id=item.product.id) }}">{{ item.product.name }}</a></h3>
+                                    </div>
+                                    <form method="post" action="{{ url_for('commerce.remove_cart_item', product_id=item.product.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="button-secondary compact-button" type="submit">Remove</button>
+                                    </form>
+                                </div>
+
+                                <p class="cart-item-description">{{ item.product.description or "No description available." }}</p>
+
+                                <div class="cart-item-footer">
+                                    <form class="cart-quantity-form" method="post" action="{{ url_for('commerce.update_cart_item', product_id=item.product.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <div class="cart-stepper" data-stepper>
+                                            <button class="cart-stepper-button" type="button" data-step="-1" aria-label="Decrease quantity">-</button>
+                                            <input
+                                                class="cart-quantity-input"
+                                                type="number"
+                                                name="quantity"
+                                                min="1"
+                                                max="{{ item.product.stock_quantity }}"
+                                                value="{{ item.quantity }}"
+                                                data-quantity-input
+                                            >
+                                            <button class="cart-stepper-button" type="button" data-step="1" aria-label="Increase quantity">+</button>
+                                        </div>
+                                        <span class="cart-stock-note">{{ item.product.stock_quantity }} available</span>
+                                    </form>
+
+                                    <dl class="cart-price-meta">
+                                        <div>
+                                            <dt>Unit price</dt>
+                                            <dd>${{ "%.2f"|format(item.product.price) }}</dd>
+                                        </div>
+                                        <div>
+                                            <dt>Line total</dt>
+                                            <dd>${{ "%.2f"|format(item.line_total) }}</dd>
+                                        </div>
+                                    </dl>
+                                </div>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <section class="cart-panel cart-summary-panel">
+                <h2>Checkout</h2>
+                <p class="cart-total"><strong>Total</strong> <span>${{ "%.2f"|format(total_amount) }}</span></p>
+
+                <form method="post" action="{{ url_for('commerce.checkout') }}" data-checkout-form>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="checkout-form-grid">
+                        <label for="shipping_address">Shipping address</label>
+                        <textarea id="shipping_address" name="shipping_address" rows="3" required>{{ default_shipping_address }}</textarea>
+
+                        <label for="payment_name">Name on card</label>
+                        <input id="payment_name" name="payment_name" type="text" autocomplete="off" placeholder="Any input accepted for sandbox demo">
+
+                        <label for="card_number">Card number</label>
+                        <input id="card_number" name="card_number" type="text" inputmode="numeric" autocomplete="off" placeholder="1234 5678 9012 3456" data-card-number>
+
+                        <div class="checkout-inline-fields">
+                            <div>
+                                <label for="expiry_month">Expiry month</label>
+                                <input id="expiry_month" name="expiry_month" type="text" maxlength="2" autocomplete="off" placeholder="MM" data-expiry-month>
+                            </div>
+                            <div>
+                                <label for="expiry_year">Expiry year</label>
+                                <input id="expiry_year" name="expiry_year" type="text" maxlength="4" autocomplete="off" placeholder="YYYY" data-expiry-year>
+                            </div>
+                            <div>
+                                <label for="cvv">CVV</label>
+                                <input id="cvv" name="cvv" type="password" maxlength="4" autocomplete="off" placeholder="123">
+                            </div>
+                        </div>
+                        <p class="checkout-help">Sandbox checkout: payment inputs are formatted for demo UX and are not stored.</p>
+                        <p class="checkout-validation-message" data-expiry-feedback aria-live="polite"></p>
+                    </div>
+                    <button class="button-primary" type="submit">Place order</button>
+                </form>
+
+                {% if not session.get('user_id') %}
+                    <p class="checkout-login-note">Please log in before checkout.</p>
+                {% endif %}
+            </section>
+        </div>
+    {% else %}
+        <section class="cart-empty-state">
+            <h2>Your cart is empty.</h2>
+            <p>Add a few products from the catalogue to continue with checkout.</p>
+            <a class="button-primary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/commerce.js') }}"></script>
+{% endblock %}

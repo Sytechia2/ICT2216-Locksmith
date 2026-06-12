@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Technician</p>
+    <h1>Weekly schedule</h1>
+    <p class="lead">{{ start_date }} to {{ end_date }}</p>
+
+    <form class="catalogue-filters" method="get" action="{{ url_for('jobs.schedule') }}">
+        <div class="catalogue-filter-field">
+            <label for="start">Start date</label>
+            <input id="start" name="start" type="date" value="{{ start_date }}">
+        </div>
+        <div class="catalogue-filter-field">
+            <label for="end">End date</label>
+            <input id="end" name="end" type="date" value="{{ end_date }}">
+        </div>
+        <div class="catalogue-filter-field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="">All statuses</option>
+                {% for status in ["assigned", "in_progress", "completed", "cancelled"] %}
+                    <option value="{{ status }}" {% if selected_status == status %}selected{% endif %}>{{ status }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="catalogue-actions">
+            <button type="submit">Apply</button>
+        </div>
+    </form>
+
+    {% if jobs %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Scheduled</th>
+                    <th>Service</th>
+                    <th>Address</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for job in jobs %}
+                    <tr>
+                        <td>{{ job.booking.scheduled_at }}</td>
+                        <td>{{ job.booking.service_type }}</td>
+                        <td>{{ job.booking.customer_address }}</td>
+                        <td>{{ job.status }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No jobs found for this range.</p>
+    {% endif %}
+</section>
+{% endblock %}
