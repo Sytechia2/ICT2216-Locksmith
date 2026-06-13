@@ -61,6 +61,7 @@ def _load_cart_items():
     cart_items = []
     total = Decimal("0.00")
 
+    # 1. Load standard catalogue hardware items from database
     if product_ids:
         products = db.session.scalars(
             select(Product)
@@ -85,30 +86,39 @@ def _load_cart_items():
                 }
             )
 
-    # Fetch the corresponding address data from the active booking hold entry
-    pending_booking_id = session.get("pending_emergency_booking_id")
-    if pending_booking_id:
-        booking = db.session.get(Booking, pending_booking_id)
-        emergency_address = booking.customer_address if booking else "Not Provided"
+    # 2. Dynamically load ALL unique pending emergency bookings for this authenticated session user
+    user = _current_user()
+    if user:
+        pending_emergencies = db.session.scalars(
+            select(Booking)
+            .where(
+                Booking.customer_id == user.id,
+                Booking.status == "pending_payment",
+                Booking.service_type == "Emergency Lockout"
+            )
+            .order_by(Booking.created_at.asc())
+        ).all()
 
-        class VirtualEmergencyProduct:
-            id = "emergency_deposit"
-            name = "Emergency Priority Dispatch Fee"
-            description = emergency_address  # Explicitly assigns the destination address here
-            price = Decimal("5.00")
-            stock_quantity = 1  # Capped at 1 to natively lock out interface adjustments
-            is_active = True
+        for booking in pending_emergencies:
+            class VirtualEmergencyProduct:
+                def __init__(self, b):
+                    self.id = f"emergency_{b.id}"  # Unique descriptor key pairing
+                    self.name = "Emergency Priority Dispatch Fee"
+                    self.description = b.customer_address  # Maps specific address to descriptions text field
+                    self.price = Decimal("5.00")
+                    self.stock_quantity = 1  # Native interface lock
+                    self.is_active = True
 
-        virtual_product = VirtualEmergencyProduct()
-        line_total = Decimal("5.00")
-        total += line_total
-        cart_items.append(
-            {
-                "product": virtual_product,
-                "quantity": 1,
-                "line_total": line_total,
-            }
-        )
+            virtual_product = VirtualEmergencyProduct(booking)
+            line_total = Decimal("5.00")
+            total += line_total
+            cart_items.append(
+                {
+                    "product": virtual_product,
+                    "quantity": 1,
+                    "line_total": line_total,
+                }
+            )
 
     return cart_items, total
 
@@ -216,7 +226,7 @@ def cart():
 
 @commerce_bp.post("/cart/items/<product_id>")
 def add_to_cart(product_id: str):
-    if product_id == "emergency_deposit":
+    if product_id.startswith("emergency_"):
         if _wants_json_response():
             return jsonify({"error": "Additional emergency requests must be submitted through the service portal."}), 400
         flash("Additional emergency requests must be submitted through the service portal.")
@@ -260,7 +270,7 @@ def add_to_cart(product_id: str):
 
 @commerce_bp.post("/cart/items/<product_id>/update")
 def update_cart_item(product_id: str):
-    if product_id == "emergency_deposit":
+    if product_id.startswith("emergency_"):
         if _wants_json_response():
             return jsonify({"error": "Quantity settings for emergency dispatches cannot be altered."}), 400
         flash("Quantity settings for emergency dispatches cannot be altered.")
@@ -299,14 +309,22 @@ def update_cart_item(product_id: str):
 
 @commerce_bp.post("/cart/items/<product_id>/remove")
 def remove_cart_item(product_id: str):
-    if product_id == "emergency_deposit":
-        pending_id = session.pop("pending_emergency_booking_id", None)
-        if pending_id:
-            booking = db.session.get(Booking, pending_id)
-            if booking and booking.status == "pending_payment":
-                booking.status = "cancelled"
-                booking.cancelled_at = datetime.now(timezone.utc)
-        db.session.commit()
+    if product_id.startswith("emergency_"):
+        try:
+            target_booking_id = product_id.replace("emergency_", "")
+            UUID(target_booking_id)
+        except ValueError:
+            abort(404)
+
+        booking = db.session.get(Booking, target_booking_id)
+        user = _current_user()
+        
+        # Security Boundary: Only allow removal if it matches the current user's session
+        if booking and user and booking.customer_id == user.id and booking.status == "pending_payment":
+            booking.status = "cancelled"
+            booking.cancelled_at = datetime.now(timezone.utc)
+            db.session.commit()
+
         if _wants_json_response():
             return _cart_response(200)
         flash("Emergency dispatch request removed.")
@@ -349,7 +367,7 @@ def checkout():
     for item in cart_items:
         product = item["product"]
         quantity = item["quantity"]
-        if product.id == "emergency_deposit":
+        if product.id.startswith("emergency_"):
             continue
         if product.stock_quantity < quantity:
             if _wants_json_response():
@@ -369,7 +387,7 @@ def checkout():
     for item in cart_items:
         product = item["product"]
         quantity = item["quantity"]
-        if product.id == "emergency_deposit":
+        if product.id.startswith("emergency_"):
             continue
             
         product.stock_quantity -= quantity
@@ -384,10 +402,18 @@ def checkout():
 
     db.session.commit()
 
-    pending_booking_id = session.get("pending_emergency_booking_id")
-    if pending_booking_id:
-        activate_emergency_booking(pending_booking_id)
-        session.pop("pending_emergency_booking_id", None)
+    # Financial Trigger Gate: Fetch and activate ALL outstanding emergency entries for this specific user
+    pending_emergencies = db.session.scalars(
+        select(Booking)
+        .where(
+            Booking.customer_id == user.id,
+            Booking.status == "pending_payment",
+            Booking.service_type == "Emergency Lockout"
+        )
+    ).all()
+
+    for emergency_booking in pending_emergencies:
+        activate_emergency_booking(emergency_booking.id)
 
     _clear_cart()
 
@@ -400,7 +426,7 @@ def checkout():
         user_agent=request.user_agent.string,
         details={
             "item_count": sum(item["quantity"] for item in cart_items),
-            "product_ids": [item["product"].id for item in cart_items if item["product"].id != "emergency_deposit"],
+            "product_ids": [item["product"].id for item in cart_items if not item["product"].id.startswith("emergency_")],
             "total_amount": f"{Decimal(order.total_amount):.2f}",
         },
     )

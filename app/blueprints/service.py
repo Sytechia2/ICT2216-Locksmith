@@ -516,6 +516,7 @@ def emergency_lockout():
             return redirect(url_for("service.index"))
         return jsonify({"error": "customer_address is required"}), 400
 
+    # The record is saved directly to the DB as 'pending_payment'
     booking = Booking(
         customer_id=user.id,
         service_type="Emergency Lockout",
@@ -527,18 +528,5 @@ def emergency_lockout():
     db.session.add(booking)
     db.session.commit()
 
-    session["pending_emergency_booking_id"] = str(booking.id)
-    
-    if "cart" not in session:
-        session["cart"] = {}
-        
-    session["cart"]["emergency_deposit"] = {
-        "name": "Emergency Lockout Priority Dispatch Fee",
-        "price": 5.00,
-        "quantity": 1,
-        "booking_id": str(booking.id)
-    }
-    session.modified = True
-
-    flash("Emergency dispatch deposit fee added to your checkout session. Complete payment to alert operators.")
+    flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))

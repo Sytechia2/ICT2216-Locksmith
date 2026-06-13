@@ -1482,4 +1482,25 @@ main {
     .availability-actions .button-primary {
         width: 100%;
     }
+} /* <--- This brace completely closes the mobile media query block */
+
+/* Specific layout rule to force exactly 4 columns for technician jobs */
+.jobs-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1rem !important;
+}
+
+/* Responsiveness adjustments for medium viewports/tablets */
+@media (max-width: 1024px) {
+    .jobs-grid {
+        grid-template-columns: repeat(2, 1fr) !important;
+    }
+}
+
+/* Responsiveness adjustments for mobile viewports */
+@media (max-width: 640px) {
+    .jobs-grid {
+        grid-template-columns: 1fr !important;
+    }
 }
