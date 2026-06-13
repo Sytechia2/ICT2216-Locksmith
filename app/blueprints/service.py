@@ -251,6 +251,104 @@ def cancel_booking(booking_id):
     return jsonify(_booking_to_dict(booking))
 
 
+@service_bp.get("/bookings/<booking_id>/edit")
+@login_required
+def edit_booking(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    return render_template("service/reschedule.html", title="Reschedule Booking", booking=booking)
+
+
+@service_bp.post("/bookings/<booking_id>/reschedule")
+@login_required
+def reschedule_booking_form(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    if booking.status != "pending":
+        flash("Only pending bookings can be rescheduled.")
+        return redirect(url_for("service.index"))
+
+    payload = request.form or request.get_json(silent=True) or {}
+    scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
+    customer_address = payload.get("customer_address")
+
+    if not scheduled_at and not customer_address:
+        flash("Scheduled date/time or new address is required to reschedule.")
+        return redirect(url_for("service.edit_booking", booking_id=booking.id))
+
+    if scheduled_at:
+        booking.scheduled_at = scheduled_at
+    if customer_address:
+        booking.customer_address = customer_address
+
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_RESCHEDULED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "customer_address": booking.customer_address,
+            "status": booking.status,
+        },
+    )
+
+    flash("Booking rescheduled.")
+    return redirect(url_for("service.index"))
+
+
+@service_bp.patch("/bookings/<booking_id>/reschedule")
+@login_required
+def reschedule_booking(booking_id):
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    booking = _get_booking_or_403(booking_id, user)
+    if booking.status != "pending":
+        return jsonify({"error": "Only pending bookings can be rescheduled"}), 400
+
+    payload = request.get_json(silent=True) or {}
+    scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
+    customer_address = payload.get("customer_address")
+
+    if not scheduled_at and not customer_address:
+        return jsonify({"error": "scheduled_at or customer_address is required to reschedule"}), 400
+
+    if scheduled_at:
+        booking.scheduled_at = scheduled_at
+    if customer_address:
+        booking.customer_address = customer_address
+
+    db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_RESCHEDULED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "customer_address": booking.customer_address,
+            "status": booking.status,
+        },
+    )
+
+    return jsonify(_booking_to_dict(booking))
+
+
 @service_bp.get("/jobs")
 @role_required("Technician")
 def jobs():
@@ -502,7 +600,7 @@ def emergency_lockout():
 
     if standby_count < 3:
         if request.form:
-            flash("Emergency capacity threshold reached. Please contact landline operations.")
+            flash("All our emergency technicians are currently dispatched. For immediate help, please call our 24/7 hotline at +65 6123 4567.")
             return redirect(url_for("service.index"))
         return jsonify({"error": "Emergency dispatch capacity reached"}), 400
 

@@ -4,13 +4,13 @@
 <section class="service-page">
     <div class="catalogue-hero">
         <p class="catalogue-kicker">Technician</p>
-        <h1>Assigned Jobs</h1>
-        <p>Review active service jobs and update job progress.</p>
+        <h1>My Jobs</h1>
+        <p>View and manage your assigned service jobs.</p>
     </div>
 
     <form class="catalogue-filters" method="get" action="{{ url_for('service.jobs') }}">
         <div class="catalogue-filter-field">
-            <label for="status">Status</label>
+            <label for="status">Filter by status</label>
             <select id="status" name="status">
                 <option value="">Active jobs</option>
                 <option value="assigned" {% if selected_status == "assigned" %}selected{% endif %}>Assigned</option>
@@ -19,59 +19,38 @@
                 <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option>
             </select>
         </div>
-
         <div class="catalogue-actions">
             <button type="submit">Apply</button>
             <a href="{{ url_for('service.jobs') }}">Reset</a>
         </div>
     </form>
 
-    <div class="product-grid">
+    <div class="jobs-grid">
         {% for job in jobs %}
-            <div class="product-card" style="height: 100%; padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; box-sizing: border-box;">
-                
-                <div style="display: flex; flex-direction: column; gap: 0.4rem;">
-                    
-                    <div>
-                        <span class="status-badge status-{{ job.status|replace('_', '-') }}" style="font-size: 0.72rem; padding: 0.25rem 0.6rem; min-width: auto; margin: 0; text-transform: uppercase; font-weight: 800;">
-                            {{ job.status|replace('_', ' ') }}
-                        </span>
-                    </div>
-
-                    <h2 style="margin: 0.2rem 0 0 0; font-size: 1.35rem; font-weight: 700; color: #102a43; line-height: 1.2;">
+            <div class="product-card" style="padding: 1.25rem; display: flex; flex-direction: column; justify-content: space-between; gap: 1rem; box-sizing: border-box;">
+                <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+                    <span class="status-badge status-{{ job.status|replace('_', '-') }}" style="width: fit-content;">
+                        {{ job.status|replace('_', ' ')|title }}
+                    </span>
+                    <h2 style="margin: 0.15rem 0 0; font-size: 1.05rem; font-weight: 700; color: #102a43; line-height: 1.3;">
                         {{ job.booking.service_type }}
                     </h2>
-
-                    <p style="margin: 0; font-size: 0.88rem; color: #52606d; font-weight: 500;">
-                        Scheduled for {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}
+                    <p style="margin: 0; font-size: 0.85rem; color: #334e68;">
+                        {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}
                     </p>
-
-                    <div style="margin-top: 0.4rem; border-top: 1px solid rgba(148, 163, 184, 0.16); padding-top: 0.5rem; display: flex; flex-direction: column; gap: 0.3rem;">
-                        
-                        <div style="display: flex; align-items: flex-start; gap: 0.3rem; font-size: 0.78rem; line-height: 1.4; margin: 0;">
-                            <strong style="color: #334e68; flex-shrink: 0;">Booking:</strong>
-                            <span style="color: #64748b; word-break: break-all;">{{ job.booking.id }}</span>
-                        </div>
-                        
-                        <div style="display: flex; align-items: flex-start; gap: 0.3rem; font-size: 0.78rem; line-height: 1.4; margin: 0;">
-                            <strong style="color: #334e68; flex-shrink: 0;">Job:</strong>
-                            <span style="color: #64748b; word-break: break-all;">{{ job.id }}</span>
-                        </div>
-                        
-                    </div>
+                    <p style="margin: 0; font-size: 0.82rem; color: #64748b; line-height: 1.4;">
+                        {{ job.booking.customer_address }}
+                    </p>
                 </div>
-
-                <div style="margin-top: 0.25rem;">
-                    <a class="button-primary" href="{{ url_for('service.job_detail', job_id=job.id) }}" style="width: 100%; text-align: center; box-sizing: border-box; display: block; padding: 11px 16px; font-size: 14px; font-weight: 700;">
-                        View job
-                    </a>
-                </div>
-
+                <a class="button-primary" href="{{ url_for('service.job_detail', job_id=job.id) }}"
+                   style="text-align: center; display: block; padding: 10px 16px; font-size: 14px; font-weight: 700; border-radius: 10px;">
+                    View details
+                </a>
             </div>
         {% else %}
-            <div class="catalogue-empty">
+            <div class="catalogue-empty" style="grid-column: 1 / -1;">
                 <h2>No jobs found.</h2>
-                <p>Change the status filter or check back after new assignments.</p>
+                <p>Try a different status filter, or check back after new assignments.</p>
             </div>
         {% endfor %}
     </div>

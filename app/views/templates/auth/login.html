@@ -1,14 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
 
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for msg in messages %}
-            <div class="flash-message">{{ msg }}</div>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
-
 <div class="auth-container">
     <form class="auth-card" method="POST" action="{{ url_for('auth.login') }}">
         {{ form.hidden_tag() }}

@@ -6,6 +6,7 @@ import base64
 import pyotp
 import qrcode
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlparse
 from app.utils.audit import log_audit
 
 
@@ -285,6 +286,10 @@ def login():
         session['role']            = user.role
         session['created_at']      = datetime.now(timezone.utc).isoformat()
         session['last_active']     = datetime.now(timezone.utc).isoformat()
+        next_url = request.args.get('next') or request.form.get('next', '')
+        parsed = urlparse(next_url)
+        if next_url and not parsed.netloc and not parsed.scheme:
+            return redirect(next_url)
         return redirect(url_for('main.index'))
 
     return render_template('auth/login.html', form=form)

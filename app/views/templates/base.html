@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ title or "Teo Locksmith" }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_head %}{% endblock %}
 </head>
 <body>
     <header>
@@ -31,6 +32,7 @@
                 <a href="{{ url_for('auth.profile') }}">Profile</a>
                 <a href="{{ url_for('auth.logout') }}">Logout</a>
             {% elif g.role == 'Admin' %}
+                <a href="{{ url_for('admin.pending_bookings') }}">Assign Jobs</a>
                 <a href="{{ url_for('auth.profile') }}">Profile</a>
                 <a href="{{ url_for('auth.logout') }}">Logout</a>
             {% else %}

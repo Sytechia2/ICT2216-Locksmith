@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Assign pending jobs</h1>
+            <p class="lead">{{ bookings|length }} booking{{ 's' if bookings|length != 1 }} waiting for a technician.</p>
+        </div>
+    </div>
+
+    {% if bookings %}
+        <div class="booking-panel" style="margin-top: 1.5rem;">
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Scheduled</th>
+                            <th>Address</th>
+                            <th>Assign to</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                            <tr>
+                                <td>
+                                    <strong>{{ booking.service_type }}</strong>
+                                    <span class="booking-id">{{ booking.id }}</span>
+                                </td>
+                                <td>{{ booking.customer.username }}</td>
+                                <td style="white-space: nowrap;">{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                <td>{{ booking.customer_address }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('admin.assign_booking', booking_id=booking.id) }}"
+                                          style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="technician_id" required
+                                                style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem 0.75rem; font: inherit; background: #fff; min-width: 160px;">
+                                            <option value="" disabled selected>Select technician&hellip;</option>
+                                            {% for tech in technicians %}
+                                                <option value="{{ tech.id }}">{{ tech.username }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="button-primary" style="padding: 0.5rem 1rem; font-size: 0.9rem; border-radius: 8px; white-space: nowrap;">
+                                            Assign
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="booking-panel" style="margin-top: 1.5rem;">
+            <div class="booking-empty">
+                <h3>No pending bookings.</h3>
+                <p>All bookings have been assigned or there are no new requests.</p>
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

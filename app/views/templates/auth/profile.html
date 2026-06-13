@@ -3,14 +3,6 @@
 
 <link rel="stylesheet" href="{{ url_for('static', filename='css/intlTelInput.css') }}">
 
-{% with messages = get_flashed_messages() %}
-    {% if messages %}
-        {% for msg in messages %}
-            <div class="flash-message profile-flash">{{ msg }}</div>
-        {% endfor %}
-    {% endif %}
-{% endwith %}
-
 <section class="profile-shell">
     <aside class="profile-summary">
         <div>

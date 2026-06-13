@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, jsonify, redirect, render_template, request, url_for
 
 from ..extensions import db
 from ..models.user import User
@@ -9,7 +9,7 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
-    return render_template("index.html", title="Home")
+    return redirect(url_for("catalogue.index"))
 
 
 @main_bp.route("/healthz")
