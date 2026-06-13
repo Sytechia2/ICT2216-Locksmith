@@ -1,8 +1,12 @@
+import os
+import uuid
 from datetime import datetime, timezone
 from uuid import UUID
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
-from sqlalchemy import select, func
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory
+from sqlalchemy import select, func, text
+from werkzeug.utils import secure_filename
+from PIL import Image
 
 from ..extensions import db
 from ..models import Booking, Job
@@ -17,6 +21,12 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
+ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
+
+# Directory path entirely outside the application source tree
+UPLOAD_DIR = "/var/locksmith_uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 def _current_user():
@@ -80,17 +90,29 @@ def _ensure_emergency_pool_user():
     return pool_user
 
 
+def _verify_magic_bytes(file_stream, extension: str) -> bool:
+    """Reads file signatures directly from the binary stream to ensure validation conformity."""
+    header = file_stream.read(12)
+    file_stream.seek(0)
+    ext = extension.lower()
+    
+    if ext in {"jpg", "jpeg"}:
+        return header.startswith(b"\xff\xd8\xff")
+    if ext == "png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext == "webp":
+        return header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+    return False
+
+
 def activate_emergency_booking(booking_id):
-    """Called externally by the commerce checkout completion processor once payment is verified."""
     booking = db.session.get(Booking, booking_id)
     if not booking or booking.status != "pending_payment":
         return False
 
-    # Upgrade the state tracking configuration
     booking.status = "urgent"
     pool_user = _ensure_emergency_pool_user()
 
-    # Generate the job record card inside the open pool channel
     assigned_job = Job(
         booking_id=booking.id,
         technician_id=pool_user.id,
@@ -99,7 +121,6 @@ def activate_emergency_booking(booking_id):
     db.session.add(assigned_job)
     db.session.commit()
 
-    # Broadcast secure notification channels
     customer_user = db.session.get(User, booking.customer_id)
     customer_username = customer_user.username if customer_user else "Unknown"
 
@@ -113,6 +134,16 @@ def activate_emergency_booking(booking_id):
     escaped_message = escape_markdown(raw_message)
     send_telegram_alert(escaped_message)
     return True
+
+
+@service_bp.before_app_request
+def ensure_database_columns():
+    """Injects the required text column column dynamically to maintain local schema alignment."""
+    try:
+        db.session.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS completion_image VARCHAR(255);"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 @service_bp.get("")
@@ -227,7 +258,6 @@ def jobs():
     user_id = session["user_id"]
     pool_user = _ensure_emergency_pool_user()
 
-    # Query items assigned directly to technician OR items in the pool that are verified as urgent (paid)
     stmt = (
         select(Job)
         .join(Job.booking)
@@ -260,7 +290,7 @@ def jobs():
 
 
 @service_bp.get("/jobs/<job_id>")
-@role_required("Technician")
+@login_required
 def job_detail(job_id):
     try:
         UUID(job_id)
@@ -271,16 +301,51 @@ def job_detail(job_id):
     if job is None:
         abort(404)
 
+    user = _current_user()
+    if not user or user.role not in ("Technician", "Admin"):
+        abort(403)
+
     pool_user = _ensure_emergency_pool_user()
 
-    if job.technician_id != session["user_id"] and job.technician_id != pool_user.id:
-        abort(403)
-
-    # Protect against accessing unactivated data instances
-    if job.technician_id == pool_user.id and job.booking.status != "urgent":
-        abort(403)
+    # If the user is a Technician, enforce traditional assignment boundaries
+    if user.role == "Technician":
+        if job.technician_id != user.id and job.technician_id != pool_user.id:
+            abort(403)
+        if job.technician_id == pool_user.id and job.booking.status != "urgent":
+            abort(403)
+            
+    # If the user is an Admin, the ownership checks are bypassed for auditing
 
     return render_template("service/job_detail.html", title=f"Job {job.id}", job=job)
+
+@service_bp.get("/jobs/<job_id>/photo")
+@login_required
+def serve_photo(job_id):
+    """Secure access channel serving stored verification photos strictly to authorized stakeholders."""
+    try:
+        UUID(job_id)
+    except ValueError:
+        abort(404)
+
+    job = db.session.get(Job, job_id)
+    if job is None:
+        abort(404)
+
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    # Admins bypass stakeholder limits for management oversight compliance
+    if user.role != "Admin":
+        # Enforce clear boundary paths for standard accounts: only the customer or assigned worker
+        if job.technician_id != user.id and job.booking.customer_id != user.id:
+            abort(403)
+
+    completion_image = getattr(job, "completion_image", None)
+    if not completion_image:
+        abort(404)
+
+    return send_from_directory(UPLOAD_DIR, completion_image)
 
 
 @service_bp.post("/jobs/<job_id>/claim")
@@ -336,9 +401,61 @@ def update_job_status(job_id):
 
     elif job.status == "in_progress":
         if status_action == "completed":
+            if "proof_photo" not in request.files:
+                flash("You must submit a verification photo to mark this job as complete.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
+            uploaded_file = request.files["proof_photo"]
+            if not uploaded_file or uploaded_file.filename == "":
+                flash("You must choose a valid verification image file.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
+            filename = secure_filename(uploaded_file.filename)
+            file_ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+            if file_ext not in ALLOWED_EXTENSIONS:
+                flash("Invalid format extension. Permitted types are: JPG, JPEG, PNG, WEBP.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
+            uploaded_file.seek(0, os.SEEK_END)
+            file_length = uploaded_file.tell()
+            uploaded_file.seek(0)
+            if file_length > MAX_FILE_SIZE:
+                flash("File size limit violation. The maximum permitted image capacity is 5 MB.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
+            if not _verify_magic_bytes(uploaded_file, file_ext):
+                flash("File validation error: Binary magic signature does not match file extension.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
+            try:
+                image_processor = Image.open(uploaded_file)
+                width, height = image_processor.size
+                
+                if width > 4000 or height > 4000:
+                    flash("Image resolution limit violation. Maximum image dimensions are 4000x4000 pixels.")
+                    return redirect(url_for("service.job_detail", job_id=job.id))
+
+                # Safe conversion: If saving an alpha transparency PNG as a JPEG, flatten layers to RGB
+                if file_ext in {"jpg", "jpeg"} and image_processor.mode in {"RGBA", "LA"}:
+                    image_processor = image_processor.convert("RGB")
+
+                clean_filename = f"{uuid.uuid4()}.{file_ext}"
+                secure_destination = os.path.join(UPLOAD_DIR, clean_filename)
+
+                # Fix format selection: Explicit uppercase parameter forces clean re-encoding
+                save_format = "JPEG" if file_ext in {"jpg", "jpeg"} else file_ext.upper()
+                image_processor.save(secure_destination, format=save_format)
+                
+                job.completion_image = clean_filename
+
+            except Exception as e:
+                print(f"UPLOAD CRASH DIAGNOSTIC: {str(e)}", flush=True)
+                flash(f"File validation exception: {str(e)}")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
             job.status = "completed"
             job.completed_at = now
-            flash("Job completion verified.")
+            flash("Job verification photo processed. Assignment marked as completed.")
         else:
             abort(400)
     else:
@@ -399,7 +516,6 @@ def emergency_lockout():
             return redirect(url_for("service.index"))
         return jsonify({"error": "customer_address is required"}), 400
 
-    # Create the record in a custom hold status pending financial authorization
     booking = Booking(
         customer_id=user.id,
         service_type="Emergency Lockout",
@@ -411,10 +527,8 @@ def emergency_lockout():
     db.session.add(booking)
     db.session.commit()
 
-    # Inject the order entry into the active session checkout cart system
     session["pending_emergency_booking_id"] = str(booking.id)
     
-    # Initialize cart tracking list if not present
     if "cart" not in session:
         session["cart"] = {}
         
@@ -427,6 +541,4 @@ def emergency_lockout():
     session.modified = True
 
     flash("Emergency dispatch deposit fee added to your checkout session. Complete payment to alert operators.")
-    
-    # Reroute directly into your application's unified e-commerce layout
-    return redirect(url_for("commerce.cart") if "commerce" in session else "/cart")
+    return redirect(url_for("commerce.cart"))

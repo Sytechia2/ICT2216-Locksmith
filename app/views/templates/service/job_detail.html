@@ -49,6 +49,15 @@
                 <input type="text" value="{{ job.id }}" readonly style="font-family: monospace; background-color: #f8fafc;">
             </div>
 
+            {% if job.status == "completed" and job.completion_image %}
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label>Verification Proof of Completion</label>
+                    <div style="margin-top: 0.5rem;">
+                        <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion verification file record" style="max-width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.24); box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+                    </div>
+                </div>
+            {% endif %}
+
             <div class="catalogue-actions" style="margin-top: 2.5rem;">
                 {% if job.technician.username == "emergency_pool" %}
                     <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}" style="margin: 0; display: inline;">
@@ -62,10 +71,17 @@
                         <button type="submit">Accept Job</button>
                     </form>
                 {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
-                    <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" style="margin: 0; display: inline;">
+                    <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data" style="margin: 0; width: 100%; display: block;">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <input type="hidden" name="status" value="completed">
-                        <button type="submit">Mark As Completed</button>
+                        
+                        <div class="form-group" style="margin-bottom: 1.5rem; background: rgba(15, 118, 110, 0.04); border: 1px dashed rgba(15, 118, 110, 0.2); border-radius: 12px; padding: 1.5rem;">
+                            <label for="proof_photo" style="color: #0f766e; font-weight: 700; margin-bottom: 0.5rem; display: block;">Required: Proof of Completion Image</label>
+                            <input type="file" id="proof_photo" name="proof_photo" accept=".jpg,.jpeg,.png,.webp" required style="border: 1px solid #cbd2d9; background: #fff; padding: 0.5rem; border-radius: 8px;">
+                            <small style="color: #52606d; display: block; margin-top: 0.5rem; font-size: 0.85rem;">Allowed extensions: JPG, JPEG, PNG, WEBP (Max 5 MB file size. Image scale limit: 4000x4000 pixels).</small>
+                        </div>
+
+                        <button type="submit" class="button-primary">Upload Photo & Complete Job</button>
                     </form>
                 {% else %}
                     <p style="margin: 0; font-style: italic; color: #52606d; font-size: 0.95rem;">This assignment lifecycle configuration has been finalized or claimed by an alternate response team.</p>
