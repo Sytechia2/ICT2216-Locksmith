@@ -1,42 +1,42 @@
 import hashlib
 import logging
-import os
+
+import requests
 
 logger = logging.getLogger(__name__)
 
-def is_pwned_password(password: str, hibp_path: str) -> bool:
-    if not hibp_path or not os.path.isfile(hibp_path):
-        logger.warning("HIBP breach list not found — skipping check")
-        return False
+_RANGE_URL = "https://api.pwnedpasswords.com/range/{prefix}"
+_TIMEOUT = 5  # seconds
 
-    # HIBP offline password dumps are keyed by SHA-1 hashes by design.
-    target = hashlib.sha1(password.encode('utf-8')).hexdigest().upper()  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
 
-    with open(hibp_path, 'rb') as f:
-        f.seek(0, 2)
-        hi = f.tell()
-        lo = 0
+def is_pwned_password(password: str, api_key: str = "") -> bool:
+    # HIBP Pwned Passwords uses SHA-1 by design (k-anonymity range API).
+    sha1 = hashlib.sha1(password.encode("utf-8")).hexdigest().upper()  # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
+    prefix, suffix = sha1[:5], sha1[5:]
 
-        while lo < hi:
-            mid = (lo + hi) // 2
-            f.seek(mid)
-            if mid > 0:
-                f.readline()  # discard partial line, move to next full line
-            pos = f.tell()
-            raw = f.readline()
-            if not raw:
-                hi = mid
-                continue
+    headers = {"Add-Padding": "true"}
+    if api_key:
+        headers["hibp-api-key"] = api_key
 
-            line_hash = raw[:40].decode('ascii').upper()
+    try:
+        resp = requests.get(
+            _RANGE_URL.format(prefix=prefix),
+            headers=headers,
+            timeout=_TIMEOUT,
+        )
+        resp.raise_for_status()
+    except requests.RequestException as exc:
+        logger.warning("HIBP API request failed — blocking password as a precaution: %s", exc)
+        return True
 
-            if line_hash == target:
-                return True
-            elif line_hash < target:
-                lo = pos + len(raw)
-            else:
-                if hi == mid:
-                    break
-                hi = mid
+
+    for line in resp.text.splitlines():
+        parts = line.split(":")
+        if len(parts) < 2:
+            continue
+        returned_suffix, count = parts[0], parts[1]
+        # Padding entries have count 0 — ignore them.
+        if returned_suffix == suffix and int(count) > 0:
+            return True
 
     return False

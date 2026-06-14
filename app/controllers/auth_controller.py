@@ -120,8 +120,8 @@ def register():
     if form.validate_on_submit():
 
         # HIBP check — reject breached passwords
-        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
-        if is_pwned_password(form.password.data, hibp_path):
+        api_key = current_app.config.get("HIBP_API_KEY", "")
+        if is_pwned_password(form.password.data, api_key):
             form.password.errors.append(
                 "This password has appeared in a data breach. Please choose a different one."
             )
@@ -414,8 +414,8 @@ def reset_password(token):
 
     form = ResetPasswordForm()
     if form.validate_on_submit():
-        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
-        if is_pwned_password(form.password.data, hibp_path):
+        api_key = current_app.config.get("HIBP_API_KEY", "")
+        if is_pwned_password(form.password.data, api_key):
             form.password.errors.append(
                 "This password has appeared in a data breach. Please choose a different one."
             )
@@ -581,8 +581,8 @@ def update_profile_password():
             form.current_password.errors.append("Current password is incorrect.")
             return _render_profile(user, password_form=form), 400
 
-        hibp_path = current_app.config.get("HIBP_LIST_PATH", "")
-        if is_pwned_password(form.password.data, hibp_path):
+        api_key = current_app.config.get("HIBP_API_KEY", "")
+        if is_pwned_password(form.password.data, api_key):
             form.password.errors.append(
                 "This password has appeared in a data breach. Please choose a different one."
             )

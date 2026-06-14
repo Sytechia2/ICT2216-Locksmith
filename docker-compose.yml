@@ -18,7 +18,6 @@ services:
       - "5000"
     volumes:
       - app-data:/app/instance
-      - ${HIBP_HOST_PATH:-/dev/null}:/app/hibp.txt:ro
       - locksmith_photo_vault:/var/locksmith_uploads  # Enforces physical isolation metrics outside /app code paths
     restart: unless-stopped
     healthcheck:
