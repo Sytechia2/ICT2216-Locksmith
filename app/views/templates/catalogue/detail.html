@@ -52,6 +52,13 @@
                 <div><dt>Professional support</dt><dd>Installation service is available.</dd></div>
                 <div><dt>Stock checked</dt><dd>{{ product.stock_quantity }} unit{% if product.stock_quantity != 1 %}s{% endif %} available.</dd></div>
             </dl>
+
+            <div class="shop-help">
+                <span class="shop-help-icon">+</span>
+                <h2>Need installation or repair?</h2>
+                <p>Use the same account to book a locksmith visit for setup, replacement, rekeying, or troubleshooting.</p>
+                <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Book a service</a>
+            </div>
         </div>
     </div>
 </article>

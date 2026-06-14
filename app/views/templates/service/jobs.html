@@ -18,7 +18,6 @@
                 <option value="assigned" {% if selected_status == "assigned" %}selected{% endif %}>Assigned</option>
                 <option value="in_progress" {% if selected_status == "in_progress" %}selected{% endif %}>In progress</option>
                 <option value="completed" {% if selected_status == "completed" %}selected{% endif %}>Completed</option>
-                <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option>
             </select>
         </div>
         <div class="catalogue-actions">
@@ -38,7 +37,7 @@
                     <h2>{{ job.booking.service_type }}</h2>
                     <dl class="job-card-meta">
                         <div><dt>Scheduled</dt><dd>{{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</dd></div>
-                        <div><dt>Service area</dt><dd>Open the job to view customer details.</dd></div>
+                        <div><dt>Next step</dt><dd>{% if job.status == "assigned" %}Accept the assignment and prepare to travel.{% elif job.status == "in_progress" %}Upload proof when the job is completed.{% else %}Review the completion record and move on to the next job.{% endif %}</dd></div>
                     </dl>
                 </div>
                 <a class="button-primary" href="{{ url_for('service.job_detail', job_id=job.id) }}">View job</a>

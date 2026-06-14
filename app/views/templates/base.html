@@ -27,10 +27,12 @@
                 <a href="{{ url_for('main.index') }}">Workspace</a>
                 <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
             {% else %}
-                <a href="{{ url_for('main.index') }}">Shop</a>
+                <a href="{{ url_for('main.index') }}">Home</a>
+                <a href="{{ url_for('catalogue.index') }}">Shop</a>
                 <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Services</a>
                 {% if session.get('user_id') and g.role == 'Customer' %}
                     <a href="{{ url_for('commerce.index') }}">Orders</a>
+                    <a href="{{ url_for('service.index') }}">Bookings</a>
                 {% endif %}
             {% endif %}
             </div>

@@ -74,6 +74,45 @@ def _parse_iso_datetime(value: str):
         return None
 
 
+def _booking_is_customer_editable(booking: Booking) -> bool:
+    if booking.status == "pending":
+        return True
+    if booking.status != "confirmed":
+        return False
+    return booking.job is None or booking.job.status == "assigned"
+
+
+def _sync_booking_assignment(booking: Booking):
+    assigned_technician = auto_allocate_technician_for(
+        booking.scheduled_at,
+        exclude_booking_id=booking.id,
+    )
+    current_job = booking.job
+
+    if assigned_technician is None:
+        booking.status = "pending"
+        if current_job is not None:
+            db.session.delete(current_job)
+        return None
+
+    booking.status = "confirmed"
+    if current_job is None:
+        db.session.add(
+            Job(
+                booking_id=booking.id,
+                technician_id=assigned_technician.id,
+                status="assigned",
+            )
+        )
+    else:
+        current_job.technician_id = assigned_technician.id
+        current_job.status = "assigned"
+        current_job.started_at = None
+        current_job.completed_at = None
+
+    return assigned_technician
+
+
 def _ensure_emergency_pool_user():
     pool_user = User.query.filter_by(username="emergency_pool").first()
     if not pool_user:
@@ -206,18 +245,37 @@ def create_booking():
         status="pending",
     )
     db.session.add(booking)
-    assigned_technician = auto_allocate_technician_for(scheduled_at)
-    assigned_job = None
-    if assigned_technician is not None:
-        booking.status = "confirmed"
-        db.session.flush()
-        assigned_job = Job(
-            booking_id=booking.id,
-            technician_id=assigned_technician.id,
-            status="assigned",
-        )
-        db.session.add(assigned_job)
+    db.session.flush()
+    assigned_technician = _sync_booking_assignment(booking)
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CREATED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "service_type": booking.service_type,
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "status": booking.status,
+        },
+    )
+    if assigned_technician is not None:
+        audit_log(
+            actor_id=user.id,
+            action="BOOKING_AUTO_ASSIGNED",
+            target_type="booking",
+            target_id=booking.id,
+            source_ip=request.remote_addr,
+            user_agent=request.user_agent.string,
+            details={
+                "technician_id": assigned_technician.id,
+                "scheduled_at": booking.scheduled_at.isoformat(),
+                "status": booking.status,
+            },
+        )
 
     if request.form:
         flash("Booking created successfully.")
@@ -234,15 +292,31 @@ def cancel_booking(booking_id):
         abort(401)
 
     booking = _get_booking_or_403(booking_id, user)
-    if booking.status != "pending":
+    if not _booking_is_customer_editable(booking):
         if request.form:
-            flash("Only pending bookings can be cancelled.")
+            flash("Only bookings that have not started can be cancelled.")
             return redirect(url_for("service.index"))
-        return jsonify({"error": "Only pending bookings can be cancelled"}), 400
+        return jsonify({"error": "Only bookings that have not started can be cancelled"}), 400
 
+    if booking.job is not None:
+        db.session.delete(booking.job)
     booking.status = "cancelled"
     booking.cancelled_at = datetime.now(timezone.utc)
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CANCELLED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "service_type": booking.service_type,
+            "scheduled_at": booking.scheduled_at.isoformat(),
+            "status": booking.status,
+        },
+    )
 
     if request.form:
         flash("Booking cancelled.")
@@ -270,8 +344,8 @@ def reschedule_booking_form(booking_id):
         abort(401)
 
     booking = _get_booking_or_403(booking_id, user)
-    if booking.status != "pending":
-        flash("Only pending bookings can be rescheduled.")
+    if not _booking_is_customer_editable(booking):
+        flash("Only bookings that have not started can be rescheduled.")
         return redirect(url_for("service.index"))
 
     payload = request.form or request.get_json(silent=True) or {}
@@ -287,6 +361,7 @@ def reschedule_booking_form(booking_id):
     if customer_address:
         booking.customer_address = customer_address
 
+    assigned_technician = _sync_booking_assignment(booking)
     db.session.commit()
 
     audit_log(
@@ -300,6 +375,7 @@ def reschedule_booking_form(booking_id):
             "scheduled_at": booking.scheduled_at.isoformat(),
             "customer_address": booking.customer_address,
             "status": booking.status,
+            "technician_id": assigned_technician.id if assigned_technician else None,
         },
     )
 
@@ -315,8 +391,8 @@ def reschedule_booking(booking_id):
         abort(401)
 
     booking = _get_booking_or_403(booking_id, user)
-    if booking.status != "pending":
-        return jsonify({"error": "Only pending bookings can be rescheduled"}), 400
+    if not _booking_is_customer_editable(booking):
+        return jsonify({"error": "Only bookings that have not started can be rescheduled"}), 400
 
     payload = request.get_json(silent=True) or {}
     scheduled_at = _parse_iso_datetime(payload.get("scheduled_at"))
@@ -330,6 +406,7 @@ def reschedule_booking(booking_id):
     if customer_address:
         booking.customer_address = customer_address
 
+    assigned_technician = _sync_booking_assignment(booking)
     db.session.commit()
 
     audit_log(
@@ -343,6 +420,7 @@ def reschedule_booking(booking_id):
             "scheduled_at": booking.scheduled_at.isoformat(),
             "customer_address": booking.customer_address,
             "status": booking.status,
+            "technician_id": assigned_technician.id if assigned_technician else None,
         },
     )
 
@@ -408,9 +486,9 @@ def job_detail(job_id):
     # If the user is a Technician, enforce traditional assignment boundaries
     if user.role == "Technician":
         if job.technician_id != user.id and job.technician_id != pool_user.id:
-            abort(403)
+            abort(404)
         if job.technician_id == pool_user.id and job.booking.status != "urgent":
-            abort(403)
+            abort(404)
             
     # If the user is an Admin, the ownership checks are bypassed for auditing
 
@@ -490,7 +568,7 @@ def update_job_status(job_id):
     previous_status = job.status
 
     if job.status == "assigned":
-        if status_action == "accept":
+        if status_action in {"accept", "in_progress"}:
             job.status = "in_progress"
             job.started_at = now
             flash("Job assignment accepted.")

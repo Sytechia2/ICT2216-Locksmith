@@ -1,10 +1,10 @@
-def test_index_redirects_to_product_catalogue(client):
+def test_index_shows_public_home_page(client):
     response = client.get("/")
-    assert response.status_code == 302
-    assert response.headers["Location"].endswith("/products/")
+    assert response.status_code == 200
+    assert b"Shop hardware and book trusted locksmith help" in response.data
 
 
-def test_index_redirects_authenticated_customer_to_product_catalogue(client, app):
+def test_index_shows_authenticated_customer_hub(client, app):
     from datetime import datetime, timezone
 
     from app.extensions import db
@@ -26,8 +26,8 @@ def test_index_redirects_authenticated_customer_to_product_catalogue(client, app
         sess["last_active"] = now
 
     response = client.get("/")
-    assert response.status_code == 302
-    assert response.headers["Location"].endswith("/products/")
+    assert response.status_code == 200
+    assert b"Everything in one place" in response.data
 
 
 def test_list_users_requires_auth(client):

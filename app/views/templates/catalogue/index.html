@@ -8,8 +8,19 @@
             <p class="eyebrow">Shop security</p>
             <h1>Locks and hardware<br>you can rely on.</h1>
         </div>
-        <p>Browse practical security products for doors, windows, keys and connected homes.</p>
+        <p>Browse practical security products for doors, windows, keys and connected homes, then move straight into installation or repair services when you need them.</p>
     </header>
+
+    <section class="catalogue-service-callout booking-panel">
+        <div class="section-title-row">
+            <div>
+                <p class="eyebrow">Need more than a product?</p>
+                <h2>Book a locksmith service</h2>
+            </div>
+            <a class="button-secondary" href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Open services</a>
+        </div>
+        <p>Use the same account to schedule installations, lock repairs, rekeying, lockout help, and on-site access support.</p>
+    </section>
 
     <div class="shop-layout">
         <aside class="shop-sidebar">

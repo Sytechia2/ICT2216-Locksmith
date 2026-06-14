@@ -75,7 +75,7 @@
             <aside class="checkout-panel">
                 <p class="eyebrow">Order summary</p>
                 <div class="checkout-total"><span>Total</span><strong>${{ "%.2f"|format(total_amount) }}</strong></div>
-                <p class="checkout-note">Taxes and service fees are included where applicable.</p>
+                <p class="checkout-note">{% if has_emergency_items %}This sandbox checkout can include retail items and emergency dispatch deposits. Payment inputs are demo-only and are never stored.{% else %}This sandbox checkout is for demo purposes only. Payment inputs are never stored.{% endif %}</p>
                 <hr>
                 <form method="post" action="{{ url_for('commerce.checkout') }}" data-checkout-form>
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

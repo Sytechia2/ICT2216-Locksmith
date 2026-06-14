@@ -13,7 +13,10 @@
             <p class="lead">Keep your contact details current and control how your account is protected.</p>
         </div>
         {% if user.role == "Customer" %}
-            <a class="button-secondary" href="{{ url_for('commerce.index') }}">View orders</a>
+            <div class="catalogue-actions">
+                <a class="button-secondary" href="{{ url_for('commerce.index') }}">View orders</a>
+                <a class="button-secondary" href="{{ url_for('service.index') }}">View bookings</a>
+            </div>
         {% endif %}
     </header>
 

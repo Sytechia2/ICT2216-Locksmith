@@ -130,6 +130,8 @@ def _clear_cart():
 
 def _cart_response(status_code=200):
     cart_items, total = _load_cart_items()
+    has_emergency_items = any(item["product"].id.startswith("emergency_") for item in cart_items)
+    user = _current_user()
     payload = {
         "items": [
             {
@@ -154,7 +156,8 @@ def _cart_response(status_code=200):
             title="Shopping Cart",
             cart_items=cart_items,
             total_amount=total,
-            default_shipping_address="",
+            default_shipping_address=(user.address or "") if user else "",
+            has_emergency_items=has_emergency_items,
         ),
         status_code,
     )

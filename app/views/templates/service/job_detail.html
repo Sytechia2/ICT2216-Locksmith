@@ -45,7 +45,7 @@
                 <p>Accept this assignment when you are ready to begin.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="status" value="accept">
+                    <input type="hidden" name="status" value="in_progress">
                     <button type="submit" class="button-primary full-width">Accept job</button>
                 </form>
             {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
@@ -60,6 +60,8 @@
                     </div>
                     <button type="submit" class="button-primary full-width">Upload and complete job</button>
                 </form>
+            {% elif job.status == "completed" %}
+                <p>This job has been completed. Review the uploaded proof and return to your active queue.</p>
             {% else %}
                 <p>No action is available. This job has been completed or claimed by another technician.</p>
             {% endif %}
