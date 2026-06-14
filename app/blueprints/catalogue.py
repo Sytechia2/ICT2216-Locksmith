@@ -76,8 +76,19 @@ def detail(product_id: str):
     if product is None:
         abort(404)
 
+    related_products = db.session.scalars(
+        _base_product_query()
+        .where(
+            Product.category == product.category,
+            Product.id != product.id,
+        )
+        .order_by(Product.name.asc())
+        .limit(4)
+    ).all()
+
     return render_template(
         "catalogue/detail.html",
         title=product.name,
         product=product,
+        related_products=related_products,
     )

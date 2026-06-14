@@ -2,13 +2,15 @@
 
 {% block content %}
 <section class="service-page">
-    <div class="catalogue-hero">
-        <p class="catalogue-kicker">Technician</p>
-        <h1>Assigned Jobs</h1>
-        <p>Review active service jobs and update job progress.</p>
-    </div>
+    <header class="staff-page-heading">
+        <div>
+            <p class="eyebrow">Technician workspace</p>
+            <h1>Assigned jobs</h1>
+            <p>Review upcoming work and keep each job's progress current.</p>
+        </div>
+    </header>
 
-    <form class="catalogue-filters" method="get" action="{{ url_for('service.jobs') }}">
+    <form class="catalogue-filters staff-filter-bar jobs-filter-bar" method="get" action="{{ url_for('service.jobs') }}">
         <div class="catalogue-filter-field">
             <label for="status">Status</label>
             <select id="status" name="status">
@@ -19,35 +21,32 @@
                 <option value="cancelled" {% if selected_status == "cancelled" %}selected{% endif %}>Cancelled</option>
             </select>
         </div>
-
         <div class="catalogue-actions">
-            <button type="submit">Apply</button>
-            <a href="{{ url_for('service.jobs') }}">Reset</a>
+            <button class="button-primary" type="submit">Apply filter</button>
+            <a class="button-secondary" href="{{ url_for('service.jobs') }}">Reset</a>
         </div>
     </form>
 
-    <div class="product-grid">
+    <div class="jobs-grid">
         {% for job in jobs %}
-            <article class="product-card">
-                <div class="product-card-body">
-                    <p class="product-category">{{ job.status|replace("_", " ")|title }}</p>
+            <article class="job-card">
+                <div class="job-card-top">
+                    <span class="status-badge status-{{ job.status|replace('_', '-') }}">{{ job.status|replace('_', ' ')|title }}</span>
+                    <span class="job-id">#{{ job.id[:8]|upper }}</span>
+                </div>
+                <div class="job-card-body">
                     <h2>{{ job.booking.service_type }}</h2>
-                    <p class="product-description">
-                        Scheduled for {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}
-                    </p>
+                    <dl class="job-card-meta">
+                        <div><dt>Scheduled</dt><dd>{{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</dd></div>
+                        <div><dt>Service area</dt><dd>Open the job to view customer details.</dd></div>
+                    </dl>
                 </div>
-                <div class="product-card-footer">
-                    <div>
-                        <p class="product-stock">Booking {{ job.booking.id }}</p>
-                        <p class="product-stock">Job {{ job.id }}</p>
-                    </div>
-                    <a class="product-link" href="{{ url_for('service.job_detail', job_id=job.id) }}">View job</a>
-                </div>
+                <a class="button-primary" href="{{ url_for('service.job_detail', job_id=job.id) }}">View job</a>
             </article>
         {% else %}
-            <div class="catalogue-empty">
+            <div class="empty-state catalogue-empty">
                 <h2>No jobs found.</h2>
-                <p>Change the status filter or check back after new assignments.</p>
+                <p>Try another status filter or check back after new assignments.</p>
             </div>
         {% endfor %}
     </div>

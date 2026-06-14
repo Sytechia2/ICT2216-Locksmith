@@ -1,12 +1,16 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section">
-    <p class="eyebrow">Technician</p>
-    <h1>Weekly schedule</h1>
-    <p class="lead">{{ start_date }} to {{ end_date }}</p>
+<section class="service-page">
+    <header class="staff-page-heading">
+        <div>
+            <p class="eyebrow">Technician workspace</p>
+            <h1>Weekly schedule</h1>
+            <p>{{ start_date }} to {{ end_date }}</p>
+        </div>
+    </header>
 
-    <form class="catalogue-filters" method="get" action="{{ url_for('jobs.schedule') }}">
+    <form class="catalogue-filters staff-filter-bar schedule-filter-bar" method="get" action="{{ url_for('jobs.schedule') }}">
         <div class="catalogue-filter-field">
             <label for="start">Start date</label>
             <input id="start" name="start" type="date" value="{{ start_date }}">
@@ -25,33 +29,26 @@
             </select>
         </div>
         <div class="catalogue-actions">
-            <button type="submit">Apply</button>
+            <button class="button-primary" type="submit">Apply filters</button>
         </div>
     </form>
 
     {% if jobs %}
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th>Scheduled</th>
-                    <th>Service</th>
-                    <th>Address</th>
-                    <th>Status</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for job in jobs %}
+        <div class="booking-panel staff-table-panel">
+            <table class="data-table">
+                <thead><tr><th>Scheduled</th><th>Service</th><th>Address</th><th>Status</th></tr></thead>
+                <tbody>{% for job in jobs %}
                     <tr>
-                        <td>{{ job.booking.scheduled_at }}</td>
+                        <td class="nowrap">{{ job.booking.scheduled_at.strftime("%Y-%m-%d %H:%M") }}</td>
                         <td>{{ job.booking.service_type }}</td>
                         <td>{{ job.booking.customer_address }}</td>
-                        <td>{{ job.status }}</td>
+                        <td><span class="status-badge status-{{ job.status|replace('_', '-') }}">{{ job.status|replace('_', ' ')|title }}</span></td>
                     </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+                {% endfor %}</tbody>
+            </table>
+        </div>
     {% else %}
-        <p>No jobs found for this range.</p>
+        <div class="empty-state"><h2>No jobs in this range.</h2><p>Adjust the dates or status filter to see other work.</p></div>
     {% endif %}
 </section>
 {% endblock %}

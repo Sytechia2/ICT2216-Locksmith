@@ -1,22 +1,23 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section booking-page">
-    <div class="booking-header">
+<section class="booking-page">
+    <div class="page-heading">
         <div>
-            <p class="eyebrow">Bookings</p>
-            <h1>Service bookings</h1>
-            <p class="lead">Create a new service visit and track booking progress from one page.</p>
+            <p class="eyebrow">Professional help</p>
+            <h1>Book a locksmith</h1>
+            <p class="lead">Choose a scheduled visit or request priority help for an urgent lockout.</p>
         </div>
         <a class="button-secondary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
     </div>
 
-    <div class="booking-layout">
+    <div class="booking-options">
+        
         <section class="booking-panel booking-form-panel">
-            <div class="section-heading">
+            <div class="booking-panel-heading">
                 <div>
-                    <h2>Request a new booking</h2>
-                    <p>Submitted bookings are assigned automatically when an eligible technician is available.</p>
+                    <h2>Schedule a service</h2>
+                    <p>Choose a convenient time for installation, repair, rekeying, or access support.</p>
                 </div>
             </div>
 
@@ -24,7 +25,21 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="service_type">Service type</label>
-                    <input id="service_type" name="service_type" type="text" placeholder="Lock replacement" required>
+                    <select id="service_type" name="service_type" required>
+                        <option value="" disabled selected>Select a service&hellip;</option>
+                        <option value="Lockout Assistance">Lockout Assistance</option>
+                        <option value="Lock Replacement">Lock Replacement</option>
+                        <option value="Lock Installation">Lock Installation</option>
+                        <option value="Lock Repair">Lock Repair</option>
+                        <option value="Lock Rekeying">Lock Rekeying</option>
+                        <option value="Deadbolt Installation">Deadbolt Installation</option>
+                        <option value="Smart Lock Installation">Smart Lock Installation</option>
+                        <option value="Key Duplication">Key Duplication</option>
+                        <option value="Car Lockout">Car Lockout</option>
+                        <option value="Safe Opening">Safe Opening</option>
+                        <option value="Master Key System Setup">Master Key System Setup</option>
+                        <option value="Access Control Installation">Access Control Installation</option>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label for="scheduled_at">Date and time</label>
@@ -42,8 +57,36 @@
             </form>
         </section>
 
+        <section class="booking-panel booking-form-panel emergency-panel">
+            <div class="booking-panel-heading">
+                <div>
+                    <h2>Emergency lockout</h2>
+                    <p>Priority help when you cannot access your home, car, or business. A $5 dispatch deposit applies.</p>
+                </div>
+            </div>
+
+            <form class="booking-form" method="POST" action="{{ url_for('service.emergency_lockout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="emergency_address">Your address</label>
+                    <input id="emergency_address" name="customer_address" type="text" placeholder="e.g. 123 Main St, #04-01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="emergency_lock">Notes <span>Optional</span></label>
+                    <input id="emergency_lock" name="lock_specification" type="text" placeholder="e.g. Snapped key in deadbolt, keypad malfunction">
+                </div>
+
+                <button class="button-dark" type="submit">Request priority dispatch</button>
+            </form>
+        </section>
+
+    </div>
+
+    <div class="booking-history">
         <section class="booking-panel booking-list-panel">
-            <div class="section-heading">
+            <div class="cart-panel-heading">
                 <div>
                     <h2>Your bookings</h2>
                     <p>{{ bookings|length }} booking{% if bookings|length != 1 %}s{% endif %} on record</p>
@@ -67,7 +110,7 @@
                                 <tr>
                                     <td>
                                         <strong>{{ booking.service_type }}</strong>
-                                        <span class="booking-id">Booking {{ booking.id }}</span>
+                                        <span class="booking-id">#{{ booking.id[:8]|upper }}</span>
                                     </td>
                                     <td>{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
                                     <td>{{ booking.customer_address }}</td>
@@ -96,8 +139,8 @@
                 </div>
             {% else %}
                 <div class="booking-empty">
-                    <h3>No service bookings yet.</h3>
-                    <p>Create your first booking with the request form.</p>
+                    <h3>No service bookings found.</h3>
+                    <p>No bookings yet. Use the form above to create one.</p>
                 </div>
             {% endif %}
         </section>

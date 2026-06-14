@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from decimal import Decimal
 from uuid import UUID
 
@@ -5,10 +6,11 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import Order, OrderItem, Product
+from ..models import Order, OrderItem, Product, Booking
 from ..models.user import User
 from ..security.decorators import login_required
 from ..services import audit_log
+from app.blueprints.service import activate_emergency_booking
 
 commerce_bp = Blueprint("commerce", __name__)
 _CART_SESSION_KEY = "cart"
@@ -56,33 +58,67 @@ def _load_cart_items():
         product_ids.append(product_id)
         quantities[product_id] = parsed_quantity
 
-    if not product_ids:
-        return [], Decimal("0.00")
-
-    products = db.session.scalars(
-        select(Product)
-        .where(
-            Product.id.in_(product_ids),
-            Product.is_active.is_(True),
-        )
-        .order_by(Product.name.asc())
-    ).all()
-
     cart_items = []
     total = Decimal("0.00")
-    for product in products:
-        quantity = quantities.get(product.id)
-        if quantity is None:
-            continue
-        line_total = Decimal(product.price) * quantity
-        total += line_total
-        cart_items.append(
-            {
-                "product": product,
-                "quantity": quantity,
-                "line_total": line_total,
-            }
-        )
+
+    # 1. Load standard catalogue hardware items from database
+    if product_ids:
+        products = db.session.scalars(
+            select(Product)
+            .where(
+                Product.id.in_(product_ids),
+                Product.is_active.is_(True),
+            )
+            .order_by(Product.name.asc())
+        ).all()
+
+        for product in products:
+            quantity = quantities.get(product.id)
+            if quantity is None:
+                continue
+            line_total = Decimal(product.price) * quantity
+            total += line_total
+            cart_items.append(
+                {
+                    "product": product,
+                    "quantity": quantity,
+                    "line_total": line_total,
+                }
+            )
+
+    # 2. Dynamically load ALL unique pending emergency bookings for this authenticated session user
+    user = _current_user()
+    if user:
+        pending_emergencies = db.session.scalars(
+            select(Booking)
+            .where(
+                Booking.customer_id == user.id,
+                Booking.status == "pending_payment",
+                Booking.service_type == "Emergency Lockout"
+            )
+            .order_by(Booking.created_at.asc())
+        ).all()
+
+        for booking in pending_emergencies:
+            class VirtualEmergencyProduct:
+                def __init__(self, b):
+                    self.id = f"emergency_{b.id}"  # Unique descriptor key pairing
+                    self.name = "Emergency Priority Dispatch Fee"
+                    self.description = b.customer_address  # Maps specific address to descriptions text field
+                    self.price = Decimal("5.00")
+                    self.stock_quantity = 1  # Native interface lock
+                    self.is_active = True
+
+            virtual_product = VirtualEmergencyProduct(booking)
+            line_total = Decimal("5.00")
+            total += line_total
+            cart_items.append(
+                {
+                    "product": virtual_product,
+                    "quantity": 1,
+                    "line_total": line_total,
+                }
+            )
 
     return cart_items, total
 
@@ -99,6 +135,7 @@ def _cart_response(status_code=200):
             {
                 "product_id": item["product"].id,
                 "name": item["product"].name,
+                "description": getattr(item["product"], "description", ""),
                 "quantity": item["quantity"],
                 "unit_price": f"{Decimal(item['product'].price):.2f}",
                 "line_total": f"{item['line_total']:.2f}",
@@ -111,14 +148,13 @@ def _cart_response(status_code=200):
     if _wants_json_response():
         return jsonify(payload), status_code
 
-    user = _current_user()
     return (
         render_template(
             "orders/cart.html",
             title="Shopping Cart",
             cart_items=cart_items,
             total_amount=total,
-            default_shipping_address=user.address if user else "",
+            default_shipping_address="",
         ),
         status_code,
     )
@@ -190,6 +226,12 @@ def cart():
 
 @commerce_bp.post("/cart/items/<product_id>")
 def add_to_cart(product_id: str):
+    if product_id.startswith("emergency_"):
+        if _wants_json_response():
+            return jsonify({"error": "Additional emergency requests must be submitted through the service portal."}), 400
+        flash("Additional emergency requests must be submitted through the service portal.")
+        return redirect(url_for("service.index"))
+
     _parse_product_id(product_id)
     payload = request.get_json(silent=True) or request.form
     quantity = _parse_quantity(payload.get("quantity", 1))
@@ -228,6 +270,12 @@ def add_to_cart(product_id: str):
 
 @commerce_bp.post("/cart/items/<product_id>/update")
 def update_cart_item(product_id: str):
+    if product_id.startswith("emergency_"):
+        if _wants_json_response():
+            return jsonify({"error": "Quantity settings for emergency dispatches cannot be altered."}), 400
+        flash("Quantity settings for emergency dispatches cannot be altered.")
+        return redirect(url_for("commerce.cart"))
+
     _parse_product_id(product_id)
     payload = request.get_json(silent=True) or request.form
     quantity = _parse_quantity(payload.get("quantity"))
@@ -261,6 +309,27 @@ def update_cart_item(product_id: str):
 
 @commerce_bp.post("/cart/items/<product_id>/remove")
 def remove_cart_item(product_id: str):
+    if product_id.startswith("emergency_"):
+        try:
+            target_booking_id = product_id.replace("emergency_", "")
+            UUID(target_booking_id)
+        except ValueError:
+            abort(404)
+
+        booking = db.session.get(Booking, target_booking_id)
+        user = _current_user()
+        
+        # Security Boundary: Only allow removal if it matches the current user's session
+        if booking and user and booking.customer_id == user.id and booking.status == "pending_payment":
+            booking.status = "cancelled"
+            booking.cancelled_at = datetime.now(timezone.utc)
+            db.session.commit()
+
+        if _wants_json_response():
+            return _cart_response(200)
+        flash("Emergency dispatch request removed.")
+        return redirect(url_for("commerce.cart"))
+
     _parse_product_id(product_id)
     cart = _get_cart()
     cart.pop(product_id, None)
@@ -298,6 +367,8 @@ def checkout():
     for item in cart_items:
         product = item["product"]
         quantity = item["quantity"]
+        if product.id.startswith("emergency_"):
+            continue
         if product.stock_quantity < quantity:
             if _wants_json_response():
                 return jsonify({"error": f"Insufficient stock for {product.name}"}), 400
@@ -316,6 +387,9 @@ def checkout():
     for item in cart_items:
         product = item["product"]
         quantity = item["quantity"]
+        if product.id.startswith("emergency_"):
+            continue
+            
         product.stock_quantity -= quantity
         db.session.add(
             OrderItem(
@@ -327,6 +401,20 @@ def checkout():
         )
 
     db.session.commit()
+
+    # Financial Trigger Gate: Fetch and activate ALL outstanding emergency entries for this specific user
+    pending_emergencies = db.session.scalars(
+        select(Booking)
+        .where(
+            Booking.customer_id == user.id,
+            Booking.status == "pending_payment",
+            Booking.service_type == "Emergency Lockout"
+        )
+    ).all()
+
+    for emergency_booking in pending_emergencies:
+        activate_emergency_booking(emergency_booking.id)
+
     _clear_cart()
 
     audit_log(
@@ -338,7 +426,7 @@ def checkout():
         user_agent=request.user_agent.string,
         details={
             "item_count": sum(item["quantity"] for item in cart_items),
-            "product_ids": [item["product"].id for item in cart_items],
+            "product_ids": [item["product"].id for item in cart_items if not item["product"].id.startswith("emergency_")],
             "total_amount": f"{Decimal(order.total_amount):.2f}",
         },
     )

@@ -1,20 +1,25 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section availability-page">
-    <div class="availability-header">
+<section class="service-page availability-page">
+    <header class="staff-page-heading">
         <div>
-            <p class="eyebrow">Technician</p>
+            <p class="eyebrow">Technician workspace</p>
             <h1>Availability</h1>
-            <p class="lead">Set preferred working days and hours used by automatic job allocation.</p>
+            <p>Set the working window used by automatic job allocation.</p>
         </div>
         <a class="button-secondary" href="{{ url_for('jobs.schedule') }}">View schedule</a>
-    </div>
+    </header>
 
     <section class="availability-panel">
         <div class="availability-summary">
+            <span class="workspace-panel-label">Assignment rules</span>
             <h2>Working preference</h2>
             <p>New bookings are assigned only when their scheduled time falls inside these preferences. Existing assigned jobs remain visible.</p>
+            <dl class="availability-current">
+                <div><dt>Current window</dt><dd>{{ availability.start_time }}-{{ availability.end_time }}</dd></div>
+                <div><dt>Active days</dt><dd>{{ availability.days|length }}</dd></div>
+            </dl>
         </div>
 
         <form class="availability-form" method="POST" action="{{ url_for('auth.availability') }}">

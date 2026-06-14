@@ -1,43 +1,72 @@
 {% extends "base.html" %}
+{% from "_components/product_card.html" import product_card %}
 
 {% block content %}
 <article class="product-detail">
-    <a class="catalogue-back-link" href="{{ url_for('catalogue.index') }}">Back to catalogue</a>
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+        <a href="{{ url_for('main.index') }}">Home</a><span>/</span>
+        <a href="{{ url_for('catalogue.index') }}">Shop</a><span>/</span>
+        <span>{{ product.name }}</span>
+    </nav>
 
-    <div class="product-detail-card">
-        {% if product.image_path %}
-            <img class="product-detail-image" src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
-        {% endif %}
-        <p class="product-category">{{ product.category }}</p>
-        <h1>{{ product.name }}</h1>
-        <p class="product-price">${{ "%.2f"|format(product.price) }}</p>
+    <div class="product-detail-layout">
+        <div class="product-detail-media">
+            {% if product.image_path %}
+                <img src="{{ url_for('static', filename=product.image_path) }}" alt="{{ product.name }}">
+            {% else %}
+                <span class="product-media-placeholder product-detail-placeholder" aria-hidden="true">
+                    <span class="product-keyhole"></span>
+                    <small>{{ product.category }}</small>
+                </span>
+            {% endif %}
+        </div>
 
-        <div class="product-detail-meta">
-            <p><strong>Availability:</strong>
+        <div class="product-detail-copy">
+            <p class="product-category">{{ product.category }}</p>
+            <h1>{{ product.name }}</h1>
+            <p class="product-detail-price">${{ "%.2f"|format(product.price) }}</p>
+            <p class="product-detail-description">{{ product.description or "Professional locksmith hardware for your home or business." }}</p>
+
+            <div class="stock-row">
+                <span class="stock-dot{% if product.stock_quantity <= 0 %} stock-dot-empty{% endif %}"></span>
                 {% if product.stock_quantity > 0 %}
-                    {{ product.stock_quantity }} in stock
+                    In stock and ready to dispatch
                 {% else %}
-                    Out of stock
+                    Currently out of stock
                 {% endif %}
-            </p>
-            <p><strong>Product ID:</strong> {{ product.id }}</p>
-        </div>
+            </div>
 
-        <div class="product-detail-description">
-            <h2>Description</h2>
-            <p>{{ product.description or "No description available." }}</p>
-        </div>
+            {% if product.stock_quantity > 0 %}
+                <form class="product-purchase-form" method="post" action="{{ url_for('commerce.add_to_cart', product_id=product.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="product-purchase-field">
+                        <label for="quantity">Quantity</label>
+                        <input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1">
+                    </div>
+                    <button class="button-primary" type="submit">Add to cart</button>
+                </form>
+            {% endif %}
 
-        {% if product.stock_quantity > 0 %}
-            <form class="product-purchase-form" method="post" action="{{ url_for('commerce.add_to_cart', product_id=product.id) }}">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <div class="product-purchase-field">
-                    <label for="quantity">Quantity</label>
-                    <input id="quantity" type="number" name="quantity" min="1" max="{{ product.stock_quantity }}" value="1">
-                </div>
-                <button class="button-primary product-add-button" type="submit">Add to cart</button>
-            </form>
-        {% endif %}
+            <dl class="product-assurances">
+                <div><dt>Secure checkout</dt><dd>Payment details are never stored.</dd></div>
+                <div><dt>Professional support</dt><dd>Installation service is available.</dd></div>
+                <div><dt>Stock checked</dt><dd>{{ product.stock_quantity }} unit{% if product.stock_quantity != 1 %}s{% endif %} available.</dd></div>
+            </dl>
+        </div>
     </div>
 </article>
+
+{% if related_products %}
+<section class="home-section related-products">
+    <div class="section-title-row">
+        <div><p class="eyebrow">Complete your setup</p><h2>Related products</h2></div>
+        <a class="text-link" href="{{ url_for('catalogue.index', category=product.category) }}">View {{ product.category }}</a>
+    </div>
+    <div class="product-grid featured-grid">
+        {% for related_product in related_products %}
+            {{ product_card(related_product, compact=true) }}
+        {% endfor %}
+    </div>
+</section>
+{% endif %}
 {% endblock %}

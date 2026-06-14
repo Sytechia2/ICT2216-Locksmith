@@ -2,53 +2,68 @@
 
 {% block content %}
 <section class="service-page">
-    <div class="catalogue-hero">
-        <p class="catalogue-kicker">Job {{ job.id }}</p>
-        <h1>{{ job.booking.service_type }}</h1>
-        <p>Scheduled for {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</p>
+    <header class="staff-page-heading">
+        <div>
+            <p class="eyebrow">Job #{{ job.id[:8]|upper }}</p>
+            <h1>{{ job.booking.service_type }}</h1>
+            <div class="staff-heading-meta">
+                <span class="status-badge status-{{ job.status|replace('_', '-') }}">
+                    {% if job.technician.username == "emergency_pool" %}Unclaimed emergency{% else %}{{ job.status|replace("_", " ")|title }}{% endif %}
+                </span>
+                <span>Scheduled {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</span>
+            </div>
+        </div>
+        <a class="button-secondary" href="{{ url_for('service.jobs') }}">&larr; Back to jobs</a>
+    </header>
+
+    <div class="staff-detail-layout">
+        <section class="booking-panel">
+            <h2>Job details</h2>
+            <dl class="detail-list">
+                <div><dt>Address</dt><dd>{{ job.booking.customer_address }}</dd></div>
+                <div><dt>Scheduled for</dt><dd>{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd></div>
+                <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
+            </dl>
+
+            {% if job.status == "completed" and job.completion_image %}
+                <div class="completion-proof">
+                    <p>Completion photo</p>
+                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion photo">
+                </div>
+            {% endif %}
+        </section>
+
+        <aside class="booking-panel job-action-panel">
+            <h2>Next action</h2>
+            {% if job.technician.username == "emergency_pool" %}
+                <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
+                <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="button-primary full-width">Claim emergency job</button>
+                </form>
+            {% elif job.status == "assigned" and job.technician_id == session["user_id"] %}
+                <p>Accept this assignment when you are ready to begin.</p>
+                <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="accept">
+                    <button type="submit" class="button-primary full-width">Accept job</button>
+                </form>
+            {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
+                <p>Upload proof of completion to finish this job.</p>
+                <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="status" value="completed">
+                    <div class="form-group proof-upload">
+                        <label for="proof_photo">Proof of completion <span>*</span></label>
+                        <input type="file" id="proof_photo" name="proof_photo" accept=".jpg,.jpeg,.png,.webp" required>
+                        <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                    </div>
+                    <button type="submit" class="button-primary full-width">Upload and complete job</button>
+                </form>
+            {% else %}
+                <p>No action is available. This job has been completed or claimed by another technician.</p>
+            {% endif %}
+        </aside>
     </div>
-
-    <section class="catalogue-filters" aria-label="Job details">
-        <div class="catalogue-filter-field">
-            <label>Status</label>
-            <p>{{ job.status|replace("_", " ")|title }}</p>
-        </div>
-        <div class="catalogue-filter-field">
-            <label>Booking ID</label>
-            <p>{{ job.booking.id }}</p>
-        </div>
-        <div class="catalogue-filter-field">
-            <label>Started</label>
-            <p>{{ job.started_at.strftime("%d %b %Y, %H:%M") if job.started_at else "Not started" }}</p>
-        </div>
-        <div class="catalogue-filter-field">
-            <label>Completed</label>
-            <p>{{ job.completed_at.strftime("%d %b %Y, %H:%M") if job.completed_at else "Not completed" }}</p>
-        </div>
-    </section>
-
-    {% if allowed_next_statuses %}
-        <form class="catalogue-filters" method="post" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="catalogue-filter-field">
-                <label for="status">Update status</label>
-                <select id="status" name="status" required>
-                    {% for status in allowed_next_statuses %}
-                        <option value="{{ status }}">{{ status|replace("_", " ")|title }}</option>
-                    {% endfor %}
-                </select>
-            </div>
-            <div class="catalogue-actions">
-                <button type="submit">Update</button>
-                <a href="{{ url_for('service.jobs') }}">Back to jobs</a>
-            </div>
-        </form>
-    {% else %}
-        <div class="catalogue-empty">
-            <h2>No status updates available.</h2>
-            <p>This job is already in a terminal state.</p>
-            <a class="product-link" href="{{ url_for('service.jobs') }}">Back to jobs</a>
-        </div>
-    {% endif %}
 </section>
 {% endblock %}

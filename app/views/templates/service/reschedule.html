@@ -1,12 +1,12 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section">
+<section class="page-section narrow-page">
     <p class="eyebrow">Reschedule booking</p>
     <h1>Update your service booking</h1>
     <p class="lead">Change the date/time or address for your pending booking.</p>
 
-    <section class="booking-panel">
+    <section class="booking-panel reschedule-panel">
         <div class="booking-details">
             <p><strong>Service:</strong> {{ booking.service_type }}</p>
             <p><strong>Current scheduled time:</strong> {{ booking.scheduled_at }}</p>
@@ -23,7 +23,7 @@
                 <label for="customer_address">New address</label>
                 <input id="customer_address" name="customer_address" type="text" value="{{ booking.customer_address }}">
             </div>
-            <button type="submit">Save changes</button>
+            <button class="button-primary" type="submit">Save changes</button>
             <a class="button-secondary" href="{{ url_for('service.index') }}">Back to bookings</a>
         </form>
     </section>

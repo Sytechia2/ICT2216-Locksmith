@@ -1,41 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Two-Factor Authentication – Locksmith</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-</head>
-<body>
-    {% with messages = get_flashed_messages() %}
-        {% if messages %}
-            {% for message in messages %}
-                <div class="flash-message">{{ message }}</div>
-            {% endfor %}
-        {% endif %}
-    {% endwith %}
-
-    <div class="auth-container">
-        <div class="auth-card">
-            <h2>Two-Factor Authentication</h2>
-            <p style="text-align:center; color:#555; font-size:14px; margin-bottom:20px;">
-                Enter the 6-digit code from your authenticator app.
-            </p>
-
-            <form method="POST" novalidate>
-                {{ form.hidden_tag() }}
-
-                <div class="form-group">
-                    {{ form.token.label }}
-                    {{ form.token(placeholder="000000", autocomplete="one-time-code", inputmode="numeric") }}
-                    {% for error in form.token.errors %}
-                        <span class="error">{{ error }}</span>
-                    {% endfor %}
-                </div>
-
-                <button type="submit">Verify</button>
-            </form>
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-page auth-page-security">
+    <div class="auth-intro">
+        <p class="eyebrow">Identity verification</p>
+        <h1>One more security check.</h1>
+        <p>Staff and protected customer accounts require a current authenticator code before access is granted.</p>
+        <div class="auth-security-visual" aria-hidden="true">
+            <span class="auth-shield"></span>
+            <strong>6-digit code</strong>
         </div>
     </div>
-</body>
-</html>
+    <div class="auth-card">
+        <div class="auth-card-heading">
+            <p class="eyebrow">Two-factor authentication</p>
+            <h2>Verify your identity</h2>
+            <p>Enter the six-digit code shown in your authenticator application.</p>
+        </div>
+        <form method="POST" novalidate>
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+                {{ form.token.label }}
+                {{ form.token(placeholder="000000", autocomplete="one-time-code", inputmode="numeric", class="auth-code-input") }}
+                {% for error in form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+            <button class="button-primary auth-submit" type="submit">Verify and continue</button>
+        </form>
+        <p class="auth-help">Open the authenticator app linked to this account. Codes refresh approximately every 30 seconds.</p>
+    </div>
+</section>
+{% endblock %}
