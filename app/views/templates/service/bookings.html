@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 
 {% block content %}
-<section class="page-section booking-page">
-    <div class="booking-header">
+<section class="booking-page">
+    <div class="page-heading">
         <div>
-            <p class="eyebrow">Bookings</p>
-            <h1>Service bookings</h1>
-            <p class="lead">Create a new service visit and track booking progress from one page.</p>
+            <p class="eyebrow">Professional help</p>
+            <h1>Book a locksmith</h1>
+            <p class="lead">Choose a scheduled visit or request priority help for an urgent lockout.</p>
         </div>
         <a class="button-secondary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
     </div>
 
-    <div class="booking-layout">
+    <div class="booking-options">
         
         <section class="booking-panel booking-form-panel">
-            <div class="section-heading">
+            <div class="booking-panel-heading">
                 <div>
-                    <h2>Request a standard booking</h2>
-                    <p>Submitted bookings are assigned automatically when an eligible technician is available.</p>
+                    <h2>Schedule a service</h2>
+                    <p>Choose a convenient time for installation, repair, rekeying, or access support.</p>
                 </div>
             </div>
 
@@ -25,8 +25,7 @@
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="form-group">
                     <label for="service_type">Service type</label>
-                    <select id="service_type" name="service_type" required
-                            style="border: 1px solid #cbd5e1; border-radius: 8px; box-sizing: border-box; font: inherit; min-height: 44px; padding: 0.75rem 0.85rem; width: 100%; background: #fff;">
+                    <select id="service_type" name="service_type" required>
                         <option value="" disabled selected>Select a service&hellip;</option>
                         <option value="Lockout Assistance">Lockout Assistance</option>
                         <option value="Lock Replacement">Lock Replacement</option>
@@ -58,11 +57,11 @@
             </form>
         </section>
 
-        <section class="booking-panel booking-form-panel">
-            <div class="section-heading">
+        <section class="booking-panel booking-form-panel emergency-panel">
+            <div class="booking-panel-heading">
                 <div>
-                    <h2>Emergency Lockout</h2>
-                    <p>For urgent lockouts only. A $5 deposit is charged at checkout before a technician is dispatched.</p>
+                    <h2>Emergency lockout</h2>
+                    <p>Priority help when you cannot access your home, car, or business. A $5 dispatch deposit applies.</p>
                 </div>
             </div>
 
@@ -79,15 +78,15 @@
                     <input id="emergency_lock" name="lock_specification" type="text" placeholder="e.g. Snapped key in deadbolt, keypad malfunction">
                 </div>
 
-                <button class="button-primary" type="submit">Request emergency dispatch</button>
+                <button class="button-dark" type="submit">Request priority dispatch</button>
             </form>
         </section>
 
     </div>
 
-    <div style="margin-top: 3rem;">
+    <div class="booking-history">
         <section class="booking-panel booking-list-panel">
-            <div class="section-heading">
+            <div class="cart-panel-heading">
                 <div>
                     <h2>Your bookings</h2>
                     <p>{{ bookings|length }} booking{% if bookings|length != 1 %}s{% endif %} on record</p>
@@ -111,7 +110,7 @@
                                 <tr>
                                     <td>
                                         <strong>{{ booking.service_type }}</strong>
-                                        <span class="booking-id">ID: {{ booking.id }}</span>
+                                        <span class="booking-id">#{{ booking.id[:8]|upper }}</span>
                                     </td>
                                     <td>{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
                                     <td>{{ booking.customer_address }}</td>

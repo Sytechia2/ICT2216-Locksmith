@@ -1,4 +1,4 @@
-from flask import Blueprint, jsonify, redirect, render_template, request, url_for
+from flask import Blueprint, g, jsonify, redirect, render_template, request, url_for
 
 from ..extensions import db
 from ..models.user import User
@@ -9,6 +9,8 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
+    if g.role in {"Admin", "Technician"}:
+        return render_template("index.html", title=f"{g.role} Workspace")
     return redirect(url_for("catalogue.index"))
 
 

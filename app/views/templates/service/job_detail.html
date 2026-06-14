@@ -2,107 +2,68 @@
 
 {% block content %}
 <section class="service-page">
-    <div class="catalogue-hero">
-        <p class="catalogue-kicker">Technician</p>
-        <h1>{{ job.booking.service_type }}</h1>
-        <div style="display: flex; align-items: center; gap: 0.75rem; margin-top: 0.5rem; flex-wrap: wrap;">
-            <span class="status-badge status-{{ job.status|replace('_', '-') }}">
-                {% if job.technician.username == "emergency_pool" %}
-                    Unclaimed &mdash; Emergency
-                {% else %}
-                    {{ job.status|replace("_", " ")|title }}
-                {% endif %}
-            </span>
-            <span style="color: #52606d; font-size: 0.9rem;">
-                Scheduled: {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}
-            </span>
+    <header class="staff-page-heading">
+        <div>
+            <p class="eyebrow">Job #{{ job.id[:8]|upper }}</p>
+            <h1>{{ job.booking.service_type }}</h1>
+            <div class="staff-heading-meta">
+                <span class="status-badge status-{{ job.status|replace('_', '-') }}">
+                    {% if job.technician.username == "emergency_pool" %}Unclaimed emergency{% else %}{{ job.status|replace("_", " ")|title }}{% endif %}
+                </span>
+                <span>Scheduled {{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</span>
+            </div>
         </div>
-    </div>
+        <a class="button-secondary" href="{{ url_for('service.jobs') }}">&larr; Back to jobs</a>
+    </header>
 
-    <div class="booking-layout" style="margin-top: 1.5rem;">
-
-        <!-- Left: job details -->
-        <div class="booking-panel">
-            <h2 style="margin: 0 0 1.25rem; font-size: 1.15rem;">Job details</h2>
-
-            <dl style="display: grid; gap: 1.1rem; margin: 0;">
-                <div>
-                    <dt style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem;">Address</dt>
-                    <dd style="margin: 0; color: #111827; font-size: 0.95rem; line-height: 1.5;">{{ job.booking.customer_address }}</dd>
-                </div>
-                <div>
-                    <dt style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem;">Scheduled for</dt>
-                    <dd style="margin: 0; color: #111827; font-size: 0.95rem;">{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd>
-                </div>
-                <div>
-                    <dt style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 0.3rem;">Notes from customer</dt>
-                    <dd style="margin: 0; color: #111827; font-size: 0.95rem; line-height: 1.5;">
-                        {{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}
-                    </dd>
-                </div>
+    <div class="staff-detail-layout">
+        <section class="booking-panel">
+            <h2>Job details</h2>
+            <dl class="detail-list">
+                <div><dt>Address</dt><dd>{{ job.booking.customer_address }}</dd></div>
+                <div><dt>Scheduled for</dt><dd>{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd></div>
+                <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
             </dl>
 
             {% if job.status == "completed" and job.completion_image %}
-                <div style="margin-top: 1.5rem; border-top: 1px solid #e2e8f0; padding-top: 1.25rem;">
-                    <p style="font-size: 0.78rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 0.75rem;">Completion photo</p>
-                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion photo"
-                         style="max-width: 100%; height: auto; border-radius: 12px; border: 1px solid rgba(148,163,184,0.24); box-shadow: 0 4px 12px rgba(0,0,0,0.04);">
+                <div class="completion-proof">
+                    <p>Completion photo</p>
+                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion photo">
                 </div>
             {% endif %}
-        </div>
+        </section>
 
-        <!-- Right: actions -->
-        <div class="booking-panel">
-            <h2 style="margin: 0 0 1rem; font-size: 1.15rem;">Actions</h2>
-
+        <aside class="booking-panel job-action-panel">
+            <h2>Next action</h2>
             {% if job.technician.username == "emergency_pool" %}
-                <p style="color: #52606d; font-size: 0.95rem; margin: 0 0 1.25rem;">
-                    This is an unclaimed emergency job. Claim it to take ownership and start the job.
-                </p>
+                <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
                 <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="button-primary" style="width: 100%;">Claim emergency job</button>
+                    <button type="submit" class="button-primary full-width">Claim emergency job</button>
                 </form>
-
             {% elif job.status == "assigned" and job.technician_id == session["user_id"] %}
-                <p style="color: #52606d; font-size: 0.95rem; margin: 0 0 1.25rem;">
-                    Accept this job to mark it as in progress.
-                </p>
+                <p>Accept this assignment when you are ready to begin.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="accept">
-                    <button type="submit" class="button-primary" style="width: 100%;">Accept job</button>
+                    <button type="submit" class="button-primary full-width">Accept job</button>
                 </form>
-
             {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
-                <p style="color: #52606d; font-size: 0.95rem; margin: 0 0 1.25rem;">
-                    Upload a photo as proof of completion to mark this job as done.
-                </p>
+                <p>Upload proof of completion to finish this job.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="completed">
-                    <div class="form-group" style="margin-bottom: 1.25rem;">
-                        <label for="proof_photo" style="font-weight: 600; margin-bottom: 0.4rem; display: block;">
-                            Proof of completion <span style="color: #dc2626;">*</span>
-                        </label>
-                        <input type="file" id="proof_photo" name="proof_photo" accept=".jpg,.jpeg,.png,.webp" required
-                               style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.5rem; background: #fff; width: 100%; box-sizing: border-box;">
-                        <small style="color: #64748b; display: block; margin-top: 0.4rem;">JPG, PNG or WEBP &middot; max 5 MB &middot; max 4000&times;4000 px</small>
+                    <div class="form-group proof-upload">
+                        <label for="proof_photo">Proof of completion <span>*</span></label>
+                        <input type="file" id="proof_photo" name="proof_photo" accept=".jpg,.jpeg,.png,.webp" required>
+                        <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
                     </div>
-                    <button type="submit" class="button-primary" style="width: 100%;">Upload photo &amp; complete job</button>
+                    <button type="submit" class="button-primary full-width">Upload and complete job</button>
                 </form>
-
             {% else %}
-                <p style="color: #64748b; font-size: 0.95rem; margin: 0;">
-                    No actions available. This job has already been completed or claimed by another technician.
-                </p>
+                <p>No action is available. This job has been completed or claimed by another technician.</p>
             {% endif %}
-        </div>
-
-    </div>
-
-    <div style="margin-top: 1.5rem;">
-        <a class="button-secondary" href="{{ url_for('service.jobs') }}">Back to jobs</a>
+        </aside>
     </div>
 </section>
 {% endblock %}

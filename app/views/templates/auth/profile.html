@@ -1,208 +1,262 @@
 {% extends "base.html" %}
-{% block content %}
 
+{% block extra_head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/intlTelInput.css') }}">
+{% endblock %}
 
-<section class="profile-shell">
-    <aside class="profile-summary">
+{% block content %}
+<section class="account-page">
+    <header class="page-heading account-heading">
         <div>
-            <p class="profile-kicker">Account</p>
-            <h1>{{ user.first_name or user.username }}</h1>
-            <p class="profile-email">{{ user.email }}</p>
+            <p class="eyebrow">Your account</p>
+            <h1>Profile &amp; security</h1>
+            <p class="lead">Keep your contact details current and control how your account is protected.</p>
         </div>
+        {% if user.role == "Customer" %}
+            <a class="button-secondary" href="{{ url_for('commerce.index') }}">View orders</a>
+        {% endif %}
+    </header>
 
-        <dl class="profile-status-list">
-            <div>
-                <dt>Role</dt>
-                <dd>{{ user.role }}</dd>
+    <div class="profile-shell">
+        <aside class="profile-summary">
+            <div class="profile-identity">
+                <span class="profile-avatar" aria-hidden="true">{{ (user.first_name or user.username)[0]|upper }}</span>
+                <div>
+                    <p class="profile-kicker">Signed in as</p>
+                    <h2>{{ user.first_name or user.username }}{% if user.last_name %} {{ user.last_name }}{% endif %}</h2>
+                    <p class="profile-email">{{ user.email }}</p>
+                </div>
             </div>
-            <div>
-                <dt>Status</dt>
-                <dd>{{ "Active" if user.is_active else "Inactive" }}</dd>
-            </div>
-            <div>
-                <dt>Email</dt>
-                <dd>{{ "Verified" if user.is_verified else "Unverified" }}</dd>
-            </div>
-            <div>
-                <dt>2FA</dt>
-                <dd>{{ "Enabled" if user.totp_enabled else "Disabled" }}</dd>
-            </div>
-        </dl>
 
-        <form method="POST" action="{{ url_for('auth.logout_everywhere') }}">
-            {{ delete_form.csrf_token }}
-            <button class="secondary-button" type="submit">Logout everywhere</button>
-        </form>
-    </aside>
+            <dl class="profile-status-list">
+                <div><dt>Account role</dt><dd>{{ user.role }}</dd></div>
+                <div><dt>Account status</dt><dd><span class="profile-status-dot"></span>{{ "Active" if user.is_active else "Inactive" }}</dd></div>
+                <div><dt>Email address</dt><dd>{{ "Verified" if user.is_verified else "Unverified" }}</dd></div>
+                <div><dt>Two-factor auth</dt><dd>{{ "Enabled" if user.totp_enabled else "Disabled" }}</dd></div>
+            </dl>
 
-    <div class="profile-content">
-        {% if user.role == "Technician" %}
-            <section class="profile-panel">
-                <h2>Technician tools</h2>
-                <div class="action-row">
-                    <a class="button-link" href="{{ url_for('jobs.schedule') }}">View schedule</a>
-                    <a class="button-secondary" href="{{ url_for('auth.availability') }}">Set availability</a>
+            <nav class="profile-section-nav" aria-label="Profile sections">
+                <a href="#personal-details">Personal details</a>
+                <a href="#account-security">Account security</a>
+                <a href="#two-factor-auth">Two-factor authentication</a>
+            </nav>
+
+            {% if user.role == "Technician" %}
+                <div class="profile-tools">
+                    <p class="profile-kicker">Technician tools</p>
+                    <a href="{{ url_for('jobs.schedule') }}">View schedule <span>&rarr;</span></a>
+                    <a href="{{ url_for('auth.availability') }}">Set availability <span>&rarr;</span></a>
+                </div>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('auth.logout_everywhere') }}">
+                {{ delete_form.csrf_token }}
+                <button class="secondary-button" type="submit">Log out on all devices</button>
+            </form>
+        </aside>
+
+        <div class="profile-content">
+            <section class="profile-panel profile-intro-panel" id="personal-details">
+                <div class="profile-panel-heading">
+                    <div>
+                        <p class="profile-section-number">01</p>
+                        <h2>Profile details</h2>
+                    </div>
+                    <p>Information used for service bookings, deliveries, and account communication.</p>
+                </div>
+                <form method="POST" action="{{ url_for('auth.update_profile_details') }}">
+                    {{ details_form.hidden_tag() }}
+                    <div class="profile-grid">
+                        <div class="form-group">
+                            {{ details_form.first_name.label }}
+                            {{ details_form.first_name(placeholder="First name") }}
+                            {% for error in details_form.first_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ details_form.last_name.label }}
+                            {{ details_form.last_name(placeholder="Last name") }}
+                            {% for error in details_form.last_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ details_form.phone.label }}
+                            {{ details_form.phone(id="phone", placeholder="Phone number") }}
+                            {% for error in details_form.phone.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        </div>
+                        <div class="form-group">
+                            {{ details_form.date_of_birth.label }}
+                            {{ details_form.date_of_birth() }}
+                            {% for error in details_form.date_of_birth.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        {{ details_form.address.label }}
+                        {{ details_form.address(placeholder="Address") }}
+                        {% for error in details_form.address.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                    </div>
+                    <div class="profile-confirm-row">
+                        <div class="form-group">
+                            {{ details_form.current_password.label }}
+                            {{ details_form.current_password(placeholder="Confirm current password") }}
+                            {% for error in details_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        </div>
+                        <button class="button-primary" type="submit">Save details</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="profile-security-group" id="account-security">
+                <div class="profile-group-heading">
+                    <p class="profile-section-number">02</p>
+                    <div><h2>Account security</h2><p>Update your sign-in email or password. Both changes require your current password.</p></div>
+                </div>
+
+                <div class="profile-security-grid">
+                    <section class="profile-panel">
+                        <div class="profile-panel-heading compact">
+                            <div><h2>Email address</h2></div>
+                            <p>A new address must be verified before it becomes trusted.</p>
+                        </div>
+                        <form method="POST" action="{{ url_for('auth.update_profile_email') }}">
+                            {{ email_form.hidden_tag() }}
+                            <div class="form-group">
+                                {{ email_form.email.label }}
+                                {{ email_form.email(placeholder="new.email@example.com") }}
+                                {% for error in email_form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="form-group">
+                                {{ email_form.current_password.label }}
+                                {{ email_form.current_password(placeholder="Confirm current password") }}
+                                {% for error in email_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <button class="button-secondary" type="submit">Change email</button>
+                        </form>
+                    </section>
+
+                    <section class="profile-panel">
+                        <div class="profile-panel-heading compact">
+                            <div><h2>Password</h2></div>
+                            <p>Use at least 12 characters and avoid reusing another account password.</p>
+                        </div>
+                        <form method="POST" action="{{ url_for('auth.update_profile_password') }}">
+                            {{ password_form.hidden_tag() }}
+                            <div class="form-group">
+                                {{ password_form.current_password.label }}
+                                {{ password_form.current_password(placeholder="Current password") }}
+                                {% for error in password_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <div class="profile-grid">
+                                <div class="form-group">
+                                    {{ password_form.password.label }}
+                                    {{ password_form.password(placeholder="At least 12 characters") }}
+                                    {% for error in password_form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                </div>
+                                <div class="form-group">
+                                    {{ password_form.confirm_password.label }}
+                                    {{ password_form.confirm_password(placeholder="Confirm new password") }}
+                                    {% for error in password_form.confirm_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <button class="button-secondary" type="submit">Change password</button>
+                        </form>
+                    </section>
                 </div>
             </section>
-        {% endif %}
 
-        <section class="profile-panel">
-            <h2>Profile details</h2>
-            <form method="POST" action="{{ url_for('auth.update_profile_details') }}">
-                {{ details_form.hidden_tag() }}
-                <div class="profile-grid">
-                    <div class="form-group">
-                        {{ details_form.first_name.label }}
-                        {{ details_form.first_name(placeholder="First name") }}
-                        {% for error in details_form.first_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            <section class="profile-panel profile-2fa-panel" id="two-factor-auth">
+                <div class="profile-panel-heading">
+                    <div>
+                        <p class="profile-section-number">03</p>
+                        <h2>Two-factor authentication</h2>
                     </div>
-                    <div class="form-group">
-                        {{ details_form.last_name.label }}
-                        {{ details_form.last_name(placeholder="Last name") }}
-                        {% for error in details_form.last_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <div class="form-group">
-                        {{ details_form.phone.label }}
-                        {{ details_form.phone(id="phone", placeholder="Phone number") }}
-                        {% for error in details_form.phone.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <div class="form-group">
-                        {{ details_form.date_of_birth.label }}
-                        {{ details_form.date_of_birth() }}
-                        {% for error in details_form.date_of_birth.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
+                    <span class="security-state{% if user.totp_enabled %} security-state-active{% endif %}">
+                        {{ "Enabled" if user.totp_enabled else "Not enabled" }}
+                    </span>
                 </div>
-                <div class="form-group">
-                    {{ details_form.address.label }}
-                    {{ details_form.address(placeholder="Address") }}
-                    {% for error in details_form.address.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                </div>
-                <div class="form-group">
-                    {{ details_form.current_password.label }}
-                    {{ details_form.current_password(placeholder="Confirm current password") }}
-                    {% for error in details_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                </div>
-                <button type="submit">Save details</button>
-            </form>
-        </section>
 
-        <section class="profile-panel">
-            <h2>Email change</h2>
-            <form method="POST" action="{{ url_for('auth.update_profile_email') }}">
-                {{ email_form.hidden_tag() }}
-                <div class="profile-grid">
-                    <div class="form-group">
-                        {{ email_form.email.label }}
-                        {{ email_form.email(placeholder="new.email@example.com") }}
-                        {% for error in email_form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                {% if qr_b64 %}
+                    <div class="totp-setup">
+                        <img src="data:image/png;base64,{{ qr_b64 }}" alt="Authenticator QR code">
+                        <div>
+                            <p>Scan this QR code with your authenticator application.</p>
+                            <p>Manual secret: <code>{{ totp_secret }}</code></p>
+                        </div>
                     </div>
-                    <div class="form-group">
-                        {{ email_form.current_password.label }}
-                        {{ email_form.current_password(placeholder="Confirm current password") }}
-                        {% for error in email_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                    <form method="POST" action="{{ url_for('auth.profile_setup_totp') }}">
+                        {{ totp_form.hidden_tag() }}
+                        <div class="profile-confirm-row">
+                            <div class="form-group">
+                                {{ totp_form.token.label }}
+                                {{ totp_form.token(placeholder="123456") }}
+                                {% for error in totp_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                            </div>
+                            <button class="button-primary" type="submit">Enable 2FA</button>
+                        </div>
+                    </form>
+                {% elif not user.totp_enabled %}
+                    <div class="security-callout">
+                        <div><strong>Add another layer of protection.</strong><p>An authenticator code helps protect your account if your password is exposed.</p></div>
+                        <a class="button-primary" href="{{ url_for('auth.profile_setup_totp') }}">Set up 2FA</a>
                     </div>
-                </div>
-                <button type="submit">Change email</button>
-            </form>
-        </section>
-
-        <section class="profile-panel">
-            <h2>Password change</h2>
-            <form method="POST" action="{{ url_for('auth.update_profile_password') }}">
-                {{ password_form.hidden_tag() }}
-                <div class="profile-grid">
-                    <div class="form-group">
-                        {{ password_form.current_password.label }}
-                        {{ password_form.current_password(placeholder="Current password") }}
-                        {% for error in password_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <div class="form-group">
-                        {{ password_form.password.label }}
-                        {{ password_form.password(placeholder="At least 12 characters") }}
-                        {% for error in password_form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <div class="form-group">
-                        {{ password_form.confirm_password.label }}
-                        {{ password_form.confirm_password(placeholder="Confirm new password") }}
-                        {% for error in password_form.confirm_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                </div>
-                <button type="submit">Change password</button>
-            </form>
-        </section>
-
-        <section class="profile-panel">
-            <h2>Two-factor authentication</h2>
-            {% if qr_b64 %}
-                <div class="totp-setup">
-                    <img src="data:image/png;base64,{{ qr_b64 }}" alt="Authenticator QR code">
-                    <p>Secret: <code>{{ totp_secret }}</code></p>
-                </div>
-                <form method="POST" action="{{ url_for('auth.profile_setup_totp') }}">
-                    {{ totp_form.hidden_tag() }}
-                    <div class="form-group">
-                        {{ totp_form.token.label }}
-                        {{ totp_form.token(placeholder="123456") }}
-                        {% for error in totp_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                    </div>
-                    <button type="submit">Enable 2FA</button>
-                </form>
-            {% elif not user.totp_enabled %}
-                <a class="button-link" href="{{ url_for('auth.profile_setup_totp') }}">Set up 2FA</a>
-            {% else %}
-                <p class="profile-note">Two-factor authentication is enabled.</p>
-            {% endif %}
-
-            {% if user.totp_enabled %}
-                {% if user.role in ("Admin", "Technician") %}
-                    <p class="profile-note">2FA is mandatory for this account role.</p>
                 {% else %}
-                    <form method="POST" action="{{ url_for('auth.profile_disable_totp') }}">
-                        {{ totp_disable_form.hidden_tag() }}
+                    <p class="profile-note">Two-factor authentication is protecting this account.</p>
+                {% endif %}
+
+                {% if user.totp_enabled %}
+                    {% if user.role in ("Admin", "Technician") %}
+                        <p class="profile-note">Two-factor authentication is mandatory for this account role.</p>
+                    {% else %}
+                        <form class="profile-disable-form" method="POST" action="{{ url_for('auth.profile_disable_totp') }}">
+                            {{ totp_disable_form.hidden_tag() }}
+                            <div class="profile-grid">
+                                <div class="form-group">
+                                    {{ totp_disable_form.current_password.label }}
+                                    {{ totp_disable_form.current_password(placeholder="Current password") }}
+                                    {% for error in totp_disable_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                </div>
+                                <div class="form-group">
+                                    {{ totp_disable_form.token.label }}
+                                    {{ totp_disable_form.token(placeholder="123456") }}
+                                    {% for error in totp_disable_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                </div>
+                            </div>
+                            <button class="button-secondary" type="submit">Disable 2FA</button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+            </section>
+
+            <section class="profile-panel danger-panel">
+                <div class="profile-panel-heading compact">
+                    <div><h2>Delete account</h2></div>
+                    <p>Permanently anonymises your personal information and disables access.</p>
+                </div>
+                <form method="POST" action="{{ url_for('auth.delete_profile_account') }}">
+                    {{ delete_form.hidden_tag() }}
+                    <div class="profile-delete-row">
                         <div class="profile-grid">
                             <div class="form-group">
-                                {{ totp_disable_form.current_password.label }}
-                                {{ totp_disable_form.current_password(placeholder="Current password") }}
-                                {% for error in totp_disable_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                {{ delete_form.current_password.label }}
+                                {{ delete_form.current_password(placeholder="Current password") }}
+                                {% for error in delete_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
                             </div>
-                            <div class="form-group">
-                                {{ totp_disable_form.token.label }}
-                                {{ totp_disable_form.token(placeholder="123456") }}
-                                {% for error in totp_disable_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                            </div>
+                            {% if user.totp_enabled %}
+                                <div class="form-group">
+                                    {{ delete_form.token.label }}
+                                    {{ delete_form.token(placeholder="123456") }}
+                                    {% for error in delete_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                                </div>
+                            {% endif %}
                         </div>
-                        <button class="secondary-button" type="submit">Disable 2FA</button>
-                    </form>
-                {% endif %}
-            {% endif %}
-        </section>
-
-        <section class="profile-panel danger-panel">
-            <h2>Delete account</h2>
-            <form method="POST" action="{{ url_for('auth.delete_profile_account') }}">
-                {{ delete_form.hidden_tag() }}
-                <div class="profile-grid">
-                    <div class="form-group">
-                        {{ delete_form.current_password.label }}
-                        {{ delete_form.current_password(placeholder="Current password") }}
-                        {% for error in delete_form.current_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+                        <button class="danger-button" type="submit">Delete account</button>
                     </div>
-                    {% if user.totp_enabled %}
-                        <div class="form-group">
-                            {{ delete_form.token.label }}
-                            {{ delete_form.token(placeholder="123456") }}
-                            {% for error in delete_form.token.errors %}<span class="error">{{ error }}</span>{% endfor %}
-                        </div>
-                    {% endif %}
-                </div>
-                <button class="danger-button" type="submit">Delete account</button>
-            </form>
-        </section>
+                </form>
+            </section>
+        </div>
     </div>
 </section>
+{% endblock %}
 
+{% block scripts %}
 <script src="{{ url_for('static', filename='js/intlTelInputWithUtils.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/register.js') }}"></script>
-
 {% endblock %}

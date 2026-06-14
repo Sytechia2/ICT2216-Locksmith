@@ -3,46 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#173f35">
+    <meta name="description" content="Shop reliable security hardware and manage professional locksmith services with Teo Locksmith.">
     <title>{{ title or "Teo Locksmith" }}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
     {% block extra_head %}{% endblock %}
 </head>
-<body>
-    <header>
+<body class="{% if g.role in ['Admin', 'Technician'] %}staff-surface role-{{ g.role|lower }}{% else %}storefront-surface{% endif %}{% if request.blueprint == 'auth' and not session.get('user_id') %} auth-surface{% endif %}">
+    <header class="site-header">
         <nav class="site-nav" aria-label="Primary navigation">
-            <a class="brand" href="{{ url_for('main.index') }}">Teo Locksmith</a>
+            <a class="brand" href="{{ url_for('main.index') }}" aria-label="Teo Locksmith home">
+                <span class="brand-mark" aria-hidden="true"><span></span></span>
+                <span class="brand-copy">TEO <small>LOCKSMITH</small></span>
+            </a>
+
             <div class="nav-links">
-                <a href="{{ url_for('main.index') }}">Home</a>
-            {% if not session.get('user_id') %}
-                <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
-                <a href="{{ url_for('auth.login') }}">Login</a>
-                <a href="{{ url_for('auth.register') }}">Register</a>
-                <a href="{{ url_for('auth.forgot_password') }}">Reset Password</a>
-            {% elif g.role == 'Customer' %}
-                <a href="{{ url_for('catalogue.index') }}">Catalogue</a>
-                <a href="{{ url_for('commerce.cart') }}">Cart</a>
-                <a href="{{ url_for('commerce.index') }}">Orders</a>
-                <a href="{{ url_for('service.index') }}">Bookings</a>
-                <a href="{{ url_for('auth.profile') }}">Profile</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
-            {% elif g.role == 'Technician' %}
+            {% if g.role == 'Technician' %}
+                <a href="{{ url_for('main.index') }}">Workspace</a>
                 <a href="{{ url_for('service.jobs') }}">Jobs</a>
                 <a href="{{ url_for('jobs.schedule') }}">Schedule</a>
                 <a href="{{ url_for('auth.availability') }}">Availability</a>
-                <a href="{{ url_for('auth.profile') }}">Profile</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
             {% elif g.role == 'Admin' %}
-                <a href="{{ url_for('admin.pending_bookings') }}">Assign Jobs</a>
-                <a href="{{ url_for('auth.profile') }}">Profile</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <a href="{{ url_for('main.index') }}">Workspace</a>
+                <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
             {% else %}
-                <a href="{{ url_for('auth.profile') }}">Profile</a>
-                <a href="{{ url_for('auth.logout') }}">Logout</a>
+                <a href="{{ url_for('main.index') }}">Shop</a>
+                <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Services</a>
+                {% if session.get('user_id') and g.role == 'Customer' %}
+                    <a href="{{ url_for('commerce.index') }}">Orders</a>
+                {% endif %}
             {% endif %}
             </div>
+
+            <div class="nav-actions">
+                {% if g.role not in ['Admin', 'Technician'] %}
+                    <a class="cart-link" href="{{ url_for('commerce.cart') }}" aria-label="Shopping cart with {{ cart_count }} items">
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/>
+                        </svg>
+                        <span class="cart-count">{{ cart_count }}</span>
+                    </a>
+                {% endif %}
+
+                <details class="account-menu">
+                    <summary>
+                        <span class="account-avatar" aria-hidden="true">
+                            <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0"/></svg>
+                        </span>
+                        <span class="account-label">
+                            {% if g.role in ['Admin', 'Technician'] %}{{ g.role }} account{% elif session.get('user_id') %}Account{% else %}Sign in{% endif %}
+                        </span>
+                    </summary>
+                    <div class="account-dropdown">
+                    {% if not session.get('user_id') %}
+                        <a href="{{ url_for('auth.login') }}">Login</a>
+                        <a href="{{ url_for('auth.register') }}">Register</a>
+                        <a href="{{ url_for('auth.forgot_password') }}">Reset password</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.profile') }}">Profile</a>
+                        {% if g.role == 'Customer' %}
+                            <a href="{{ url_for('commerce.index') }}">Orders</a>
+                            <a href="{{ url_for('service.index') }}">Bookings</a>
+                        {% endif %}
+                        <a href="{{ url_for('auth.logout') }}">Logout</a>
+                    {% endif %}
+                    </div>
+                </details>
+            </div>
         </nav>
+        {% if g.role in ['Admin', 'Technician'] %}
+            <div class="workspace-bar">
+                <div class="workspace-bar-inner">
+                    <div class="workspace-identity">
+                        <span class="workspace-role-mark" aria-hidden="true">{{ g.role[0] }}</span>
+                        <div>
+                            <strong>{{ g.role }} workspace</strong>
+                            <span>{% if g.role == 'Technician' %}Field operations and assigned service work{% else %}Operations control and job assignment{% endif %}</span>
+                        </div>
+                    </div>
+                    <span class="workspace-mode">Staff access</span>
+                </div>
+            </div>
+        {% endif %}
     </header>
-    <main>
+
+    <main class="site-main">
         {% with messages = get_flashed_messages() %}
             {% if messages %}
                 <section class="flash-stack" aria-live="polite">
@@ -54,8 +99,26 @@
         {% endwith %}
         {% block content %}{% endblock %}
     </main>
+
     <footer class="site-footer">
-        <p>&copy; 2026 Teo Locksmith</p>
+        <div class="footer-grid">
+            <div>
+                <a class="brand footer-brand" href="{{ url_for('main.index') }}">
+                    <span class="brand-mark" aria-hidden="true"><span></span></span>
+                    <span class="brand-copy">TEO <small>LOCKSMITH</small></span>
+                </a>
+                <p>Reliable security hardware and locksmith service for homes and businesses.</p>
+            </div>
+            <div>
+                <h2>Visit</h2>
+                <p>Mon-Sat, 8:00 am-7:00 pm<br>Singapore</p>
+            </div>
+            <div>
+                <h2>Need help now?</h2>
+                <p><a href="tel:+6561234567">+65 6123 4567</a><br>Emergency dispatch available</p>
+            </div>
+        </div>
+        <p class="footer-legal">&copy; 2026 Teo Locksmith. Built for secure, straightforward service.</p>
     </footer>
     {% block scripts %}{% endblock %}
 </body>

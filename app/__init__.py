@@ -94,6 +94,20 @@ def create_app(config_object="config.Config"):
     app.register_blueprint(support_bp)
     app.register_blueprint(admin_bp)
 
+    @app.context_processor
+    def storefront_context():
+        cart = session.get("cart")
+        cart_count = 0
+        if isinstance(cart, dict):
+            for quantity in cart.values():
+                try:
+                    parsed_quantity = int(quantity)
+                except (TypeError, ValueError):
+                    continue
+                if parsed_quantity > 0:
+                    cart_count += parsed_quantity
+        return {"cart_count": cart_count}
+
     @app.errorhandler(429)
     def too_many_requests(e):
         return render_template("errors/429.html"), 429

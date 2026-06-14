@@ -1,13 +1,10 @@
-def test_index_renders(client):
+def test_index_redirects_to_product_catalogue(client):
     response = client.get("/")
-    assert response.status_code == 200
-    assert b"Teo Locksmith" in response.data
-    assert b"Browse Catalogue" in response.data
-    assert b"Login" in response.data
-    assert b"Register" in response.data
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/products/")
 
 
-def test_index_renders_customer_dashboard_for_authenticated_user(client, app):
+def test_index_redirects_authenticated_customer_to_product_catalogue(client, app):
     from datetime import datetime, timezone
 
     from app.extensions import db
@@ -29,13 +26,8 @@ def test_index_renders_customer_dashboard_for_authenticated_user(client, app):
         sess["last_active"] = now
 
     response = client.get("/")
-    assert response.status_code == 200
-    assert b"Customer dashboard" in response.data
-    assert b"Profile" in response.data
-    assert b"Orders" in response.data
-    assert b"Bookings" in response.data
-    assert b"Tickets" in response.data
-    assert b"Logout" in response.data
+    assert response.status_code == 302
+    assert response.headers["Location"].endswith("/products/")
 
 
 def test_list_users_requires_auth(client):
