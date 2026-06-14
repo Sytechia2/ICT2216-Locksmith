@@ -26,7 +26,7 @@ def is_pwned_password(password: str, api_key: str = "") -> bool:
         )
         resp.raise_for_status()
     except requests.RequestException as exc:
-        logger.warning("HIBP API request failed — blocking password as a precaution: %s", exc)
+        logger.warning("HIBP API request failed (%s) — blocking password as a precaution", type(exc).__name__)
         return True
 
 
