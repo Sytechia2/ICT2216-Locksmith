@@ -25,12 +25,8 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
 
 # Directory path entirely outside the application source tree
-UPLOAD_DIR = os.environ.get("UPLOAD_DIR", "/var/locksmith_uploads")
-try:
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-except PermissionError:
-    import logging
-    logging.getLogger(__name__).warning("Upload directory %s not writable — file uploads unavailable", UPLOAD_DIR)
+UPLOAD_DIR = "/var/locksmith_uploads"
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 
