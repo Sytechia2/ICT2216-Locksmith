@@ -84,7 +84,7 @@ def _ensure_emergency_pool_user():
             is_active=True,
             is_verified=True
         )
-        pool_user.set_password("SystemPoolSecurePass123!")
+        pool_user.set_password(os.urandom(32).hex())
         db.session.add(pool_user)
         db.session.flush()
     return pool_user
@@ -133,6 +133,21 @@ def activate_emergency_booking(booking_id):
     )
     escaped_message = escape_markdown(raw_message)
     send_telegram_alert(escaped_message)
+
+    audit_log(
+        actor_id=booking.customer_id,
+        action="EMERGENCY_DISPATCH_ACTIVATED",
+        target_type="Booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr if request else "127.0.0.1",
+        user_agent=request.headers.get("User-Agent") if request else "System/Internal",
+        details={
+            "service_type": booking.service_type,
+            "status": booking.status,
+            "assigned_job_id": assigned_job.id,
+            "technician_pool_id": pool_user.id
+        }
+    )
     return True
 
 
@@ -249,6 +264,22 @@ def create_booking():
         db.session.add(assigned_job)
     db.session.commit()
 
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CREATED",
+        target_type="Booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent") or "Unknown",
+        details={
+            "service_type": booking.service_type,
+            "customer_address": booking.customer_address,
+            "scheduled_at": booking.scheduled_at.isoformat() if booking.scheduled_at else None,
+            "status": booking.status,
+            "assigned_job_id": assigned_job.id if assigned_job else None
+        }
+    )
+
     if request.form:
         flash("Booking created successfully.")
         return redirect(url_for("service.index"))
@@ -273,6 +304,19 @@ def cancel_booking(booking_id):
     booking.status = "cancelled"
     booking.cancelled_at = datetime.now(timezone.utc)
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CANCELLED",
+        target_type="Booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent") or "Unknown",
+        details={
+            "status": booking.status,
+            "cancelled_at": booking.cancelled_at.isoformat()
+        }
+    )
 
     if request.form:
         flash("Booking cancelled.")
@@ -607,26 +651,8 @@ def emergency_lockout():
     if not user:
         abort(401)
 
-    now = datetime.now(timezone.utc)
-    working_techs = available_technicians_for(now)
-    working_tech_ids = [t.id for t in working_techs]
-
-    if not working_tech_ids:
-        standby_count = 0
-    else:
-        busy_tech_count = db.session.scalar(
-            select(func.count(Job.technician_id.distinct()))
-            .where(Job.technician_id.in_(working_tech_ids))
-            .where(Job.status.in_(ACTIVE_JOB_STATUSES))
-        ) or 0
-        standby_count = max(0, len(working_tech_ids) - busy_tech_count)
-
-    if standby_count < 3:
-        if request.form:
-            flash("All our emergency technicians are currently dispatched. For immediate help, please call our 24/7 hotline at +65 6123 4567.")
-            return redirect(url_for("service.index"))
-        return jsonify({"error": "Emergency dispatch capacity reached"}), 400
-
+    # REMEDIATION: Removed old technical team lookup and standby capacity constraints.
+    # Dispatches emergency transactions directly to the platform pool database queue.
     payload = request.form or request.get_json(silent=True) or {}
     customer_address = payload.get("customer_address")
     lock_specification = payload.get("lock_specification", "Not Provided")
@@ -640,13 +666,27 @@ def emergency_lockout():
     booking = Booking(
         customer_id=user.id,
         service_type="Emergency Lockout",
-        scheduled_at=now,
+        scheduled_at=datetime.now(timezone.utc),
         status="pending_payment",
         customer_address=customer_address,
         lock_specification=lock_specification,
     )
     db.session.add(booking)
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="BOOKING_CREATED",
+        target_type="Booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent") or "Unknown",
+        details={
+            "service_type": booking.service_type,
+            "status": booking.status,
+            "customer_address": booking.customer_address
+        }
+    )
 
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))

@@ -3025,13 +3025,15 @@ main {
 .emergency-media {
     display: grid;
     place-items: center;
-    width: 100%;
-    height: 100%;
+    width: 100px;
+    height: 100px;
+    aspect-ratio: 1 / 1;
     background: #f4d9c3;
     color: #8c3b2c;
     font-size: 18px;
     font-weight: 900;
     letter-spacing: 0.08em;
+    border-radius: var(--radius-md);
 }
 
 .urgent-badge {
@@ -4942,6 +4944,12 @@ main {
 
     .staff-dashboard-grid .dashboard-card {
         min-height: 200px;
+    }
+
+    .emergency-media {
+        width: 78px;
+        height: 78px;
+        font-size: 14px;
     }
 }
 
