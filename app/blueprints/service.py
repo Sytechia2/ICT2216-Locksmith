@@ -154,8 +154,38 @@ def index():
     if not user:
         abort(401)
 
-    bookings = Booking.query.filter_by(customer_id=user.id).order_by(Booking.created_at.desc()).all()
-    return render_template("service/bookings.html", title="Bookings", bookings=bookings)
+    try:
+        current_page = int(request.args.get('page', 1))
+    except (ValueError, TypeError):
+        current_page = 1
+
+    per_page = 10
+
+    # 1. Base query and total page window threshold math
+    stmt_base = select(Booking).where(Booking.customer_id == user.id).order_by(Booking.created_at.desc())
+    total_bookings = db.session.scalar(select(func.count()).select_from(stmt_base.subquery())) or 0
+    total_pages = max(1, (total_bookings + per_page - 1) // per_page)
+
+    # 2. Compute a sliding window of up to 5 page numbers max
+    start_page = max(1, current_page - 2)
+    end_page = min(total_pages, start_page + 4)
+    if end_page - start_page < 4:
+        start_page = max(1, end_page - 4)
+    page_range = list(range(start_page, end_page + 1))
+
+    # 3. Slice dataset records
+    stmt_sliced = stmt_base.offset((current_page - 1) * per_page).limit(per_page)
+    bookings = db.session.scalars(stmt_sliced).all()
+
+    return render_template(
+        "service/bookings.html", 
+        title="Bookings", 
+        bookings=bookings,
+        current_page=current_page,
+        total_pages=total_pages,
+        total_bookings=total_bookings,
+        page_range=page_range
+    )
 
 
 @service_bp.get("/bookings")
@@ -405,21 +435,18 @@ def job_detail(job_id):
 
     pool_user = _ensure_emergency_pool_user()
 
-    # If the user is a Technician, enforce traditional assignment boundaries
     if user.role == "Technician":
         if job.technician_id != user.id and job.technician_id != pool_user.id:
             abort(403)
         if job.technician_id == pool_user.id and job.booking.status != "urgent":
             abort(403)
-            
-    # If the user is an Admin, the ownership checks are bypassed for auditing
 
     return render_template("service/job_detail.html", title=f"Job {job.id}", job=job)
+
 
 @service_bp.get("/jobs/<job_id>/photo")
 @login_required
 def serve_photo(job_id):
-    """Secure access channel serving stored verification photos strictly to authorized stakeholders."""
     try:
         UUID(job_id)
     except ValueError:
@@ -433,9 +460,7 @@ def serve_photo(job_id):
     if not user:
         abort(401)
 
-    # Admins bypass stakeholder limits for management oversight compliance
     if user.role != "Admin":
-        # Enforce clear boundary paths for standard accounts: only the customer or assigned worker
         if job.technician_id != user.id and job.booking.customer_id != user.id:
             abort(403)
 
@@ -533,14 +558,12 @@ def update_job_status(job_id):
                     flash("Image resolution limit violation. Maximum image dimensions are 4000x4000 pixels.")
                     return redirect(url_for("service.job_detail", job_id=job.id))
 
-                # Safe conversion: If saving an alpha transparency PNG as a JPEG, flatten layers to RGB
                 if file_ext in {"jpg", "jpeg"} and image_processor.mode in {"RGBA", "LA"}:
                     image_processor = image_processor.convert("RGB")
 
                 clean_filename = f"{uuid.uuid4()}.{file_ext}"
                 secure_destination = os.path.join(UPLOAD_DIR, clean_filename)
 
-                # Fix format selection: Explicit uppercase parameter forces clean re-encoding
                 save_format = "JPEG" if file_ext in {"jpg", "jpeg"} else file_ext.upper()
                 image_processor.save(secure_destination, format=save_format)
                 
@@ -614,7 +637,6 @@ def emergency_lockout():
             return redirect(url_for("service.index"))
         return jsonify({"error": "customer_address is required"}), 400
 
-    # The record is saved directly to the DB as 'pending_payment'
     booking = Booking(
         customer_id=user.id,
         service_type="Emergency Lockout",
@@ -628,3 +650,60 @@ def emergency_lockout():
 
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))
+
+
+@service_bp.get("/schedule")
+@role_required("Technician")
+def schedule():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    start_date = request.args.get('start', '').strip()
+    end_date = request.args.get('end', '').strip()
+    status = request.args.get('status', '').strip()
+    
+    try:
+        current_page = int(request.args.get('page', 1))
+    except (ValueError, TypeError):
+        current_page = 1
+
+    per_page = 10
+
+    stmt = select(Job).join(Job.booking).order_by(Booking.scheduled_at.asc())
+    
+    if start_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) >= start_date)
+    if end_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) <= end_date)
+    if status:
+        stmt = stmt.where(Job.status == status)
+
+    total_jobs = db.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    total_pages = max(1, (total_jobs + per_page - 1) // per_page)
+    
+    stmt = stmt.offset((current_page - 1) * per_page).limit(per_page)
+    jobs = db.session.scalars(stmt).all()
+
+    is_ajax = request.args.get('ajax') == '1' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+    if is_ajax:
+        return render_template(
+            "service/service.html", 
+            jobs=jobs, 
+            current_page=current_page, 
+            total_pages=total_pages,
+            start_date=start_date,
+            end_date=end_date,
+            selected_status=status
+        )
+
+    return render_template(
+        "service/service.html", 
+        jobs=jobs, 
+        current_page=current_page, 
+        total_pages=total_pages,
+        start_date=start_date,
+        end_date=end_date,
+        selected_status=status
+    )

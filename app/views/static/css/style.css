@@ -4944,3 +4944,10 @@ main {
         min-height: 200px;
     }
 }
+
+/* Styles the active page anchor to match the other buttons' dimensions while flipping the colors */
+.pagination a.current-page {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+}
