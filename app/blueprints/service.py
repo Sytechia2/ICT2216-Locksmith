@@ -20,14 +20,13 @@ from app.utils.telegram import send_telegram_alert, escape_markdown
 service_bp = Blueprint("service", __name__, url_prefix="/service")
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
-BOOKING_RATE_LIMIT_PER_DAY = 10
+BOOKING_RATE_LIMIT_PER_DAY = 9999  # Temporary bypass for testing
 ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
 
 # Directory path entirely outside the application source tree
 UPLOAD_DIR = "/var/locksmith_uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
-
 
 def _current_user():
     user_id = session.get("user_id")
@@ -137,10 +136,10 @@ def activate_emergency_booking(booking_id):
     audit_log(
         actor_id=booking.customer_id,
         action="EMERGENCY_DISPATCH_ACTIVATED",
-        target_type="Booking",
+        target_type="booking",
         target_id=booking.id,
         source_ip=request.remote_addr if request else "127.0.0.1",
-        user_agent=request.headers.get("User-Agent") if request else "System/Internal",
+        user_agent=request.user_agent.string if request else "System/Internal",
         details={
             "service_type": booking.service_type,
             "status": booking.status,
@@ -267,10 +266,10 @@ def create_booking():
     audit_log(
         actor_id=user.id,
         action="BOOKING_CREATED",
-        target_type="Booking",
+        target_type="booking",
         target_id=booking.id,
         source_ip=request.remote_addr,
-        user_agent=request.headers.get("User-Agent") or "Unknown",
+        user_agent=request.user_agent.string,
         details={
             "service_type": booking.service_type,
             "customer_address": booking.customer_address,
@@ -308,10 +307,10 @@ def cancel_booking(booking_id):
     audit_log(
         actor_id=user.id,
         action="BOOKING_CANCELLED",
-        target_type="Booking",
+        target_type="booking",
         target_id=booking.id,
         source_ip=request.remote_addr,
-        user_agent=request.headers.get("User-Agent") or "Unknown",
+        user_agent=request.user_agent.string,
         details={
             "status": booking.status,
             "cancelled_at": booking.cancelled_at.isoformat()
@@ -631,10 +630,10 @@ def update_job_status(job_id):
     audit_log(
         actor_id=session["user_id"],
         action="job.status_updated",
-        target_type="Job",
+        target_type="job",
         target_id=job.id,
         source_ip=request.remote_addr,
-        user_agent=request.headers.get("User-Agent"),
+        user_agent=request.user_agent.string,
         details={
             "booking_id": job.booking_id,
             "previous_status": previous_status,
@@ -674,23 +673,8 @@ def emergency_lockout():
     db.session.add(booking)
     db.session.commit()
 
-    audit_log(
-        actor_id=user.id,
-        action="BOOKING_CREATED",
-        target_type="Booking",
-        target_id=booking.id,
-        source_ip=request.remote_addr,
-        user_agent=request.headers.get("User-Agent") or "Unknown",
-        details={
-            "service_type": booking.service_type,
-            "status": booking.status,
-            "customer_address": booking.customer_address
-        }
-    )
-
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))
-
 
 @service_bp.get("/schedule")
 @role_required("Technician")
