@@ -130,6 +130,7 @@ def activate_emergency_booking(booking_id):
         f"Deposit Payment status: Paid verified ($5.00)\n\n"
         f"Log into the corporate portal to securely view tracking addresses."
     )
+    
     escaped_message = escape_markdown(raw_message)
     send_telegram_alert(escaped_message)
 

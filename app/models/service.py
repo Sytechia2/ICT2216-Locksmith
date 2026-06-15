@@ -12,6 +12,7 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     )
 
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
+    order_id: Mapped[str | None] = mapped_column(String(36), index=True)
     service_type: Mapped[str] = mapped_column(String(80), nullable=False)
     scheduled_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)

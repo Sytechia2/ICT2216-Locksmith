@@ -3,7 +3,7 @@ from decimal import Decimal
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
-from sqlalchemy import select
+from sqlalchemy import select, text
 
 from ..extensions import db
 from ..models import Order, OrderItem, Product, Booking
@@ -14,6 +14,15 @@ from app.blueprints.service import activate_emergency_booking
 
 commerce_bp = Blueprint("commerce", __name__)
 _CART_SESSION_KEY = "cart"
+
+@commerce_bp.before_app_request
+def ensure_booking_order_column():
+    """Safely injects the order_id column for emergency tracking without requiring a full DB rebuild."""
+    try:
+        db.session.execute(text("ALTER TABLE bookings ADD COLUMN order_id VARCHAR(36);"))
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
 
 
 def _wants_json_response():
@@ -104,7 +113,7 @@ def _load_cart_items():
                 def __init__(self, b):
                     self.id = f"emergency_{b.id}"  # Unique descriptor key pairing
                     self.name = "Emergency Priority Dispatch Fee"
-                    self.description = b.customer_address  # Maps specific address to descriptions text field
+                    self.description = f"Location: {b.customer_address} | Spec: {b.lock_specification or 'Not Provided'}"
                     self.price = Decimal("5.00")
                     self.stock_quantity = 1  # Native interface lock
                     self.is_active = True
@@ -215,7 +224,11 @@ def detail(order_id: str):
     if order is None:
         abort(404)
 
-    return render_template("orders/detail.html", title=f"Order {order.id}", order=order)
+    emergencies = db.session.scalars(
+        select(Booking).where(Booking.order_id == order.id)
+    ).all()
+
+    return render_template("orders/detail.html", title=f"Order {order.id}", order=order, emergencies=emergencies)
 
 
 @commerce_bp.get("/cart")
@@ -413,6 +426,7 @@ def checkout():
     ).all()
 
     for emergency_booking in pending_emergencies:
+        emergency_booking.order_id = order.id
         activate_emergency_booking(emergency_booking.id)
 
     _clear_cart()
