@@ -28,6 +28,13 @@ def test_hsts_is_added_for_https(client):
 def test_login_required_rejects_anonymous_user(client):
     response = client.get("/commerce/")
 
+    assert response.status_code == 302
+    assert "/auth/login" in response.headers["Location"]
+
+
+def test_login_required_rejects_anonymous_json_user(client):
+    response = client.get("/commerce/", headers={"Accept": "application/json"})
+
     assert response.status_code == 401
 
 
@@ -59,6 +66,6 @@ def test_role_required_rejects_wrong_role(app, client):
         session["created_at"] = datetime.now(timezone.utc).isoformat()
         session["last_active"] = datetime.now(timezone.utc).isoformat()
 
-    response = client.get("/admin/")
+    response = client.get("/admin/bookings")
 
     assert response.status_code == 403

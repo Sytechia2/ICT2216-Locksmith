@@ -6,7 +6,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import Order, OrderItem, Product, Booking
+from ..models import InventoryMovement, Order, OrderItem, Product, Booking
 from ..models.user import User
 from ..security.decorators import login_required
 from ..services import audit_log
@@ -130,6 +130,8 @@ def _clear_cart():
 
 def _cart_response(status_code=200):
     cart_items, total = _load_cart_items()
+    has_emergency_items = any(item["product"].id.startswith("emergency_") for item in cart_items)
+    user = _current_user()
     payload = {
         "items": [
             {
@@ -154,7 +156,8 @@ def _cart_response(status_code=200):
             title="Shopping Cart",
             cart_items=cart_items,
             total_amount=total,
-            default_shipping_address="",
+            default_shipping_address=(user.address or "") if user else "",
+            has_emergency_items=has_emergency_items,
         ),
         status_code,
     )
@@ -220,11 +223,13 @@ def detail(order_id: str):
 
 @commerce_bp.get("/cart")
 @commerce_bp.get("/cart/")
+@login_required
 def cart():
     return _cart_response()
 
 
 @commerce_bp.post("/cart/items/<product_id>")
+@login_required
 def add_to_cart(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -269,6 +274,7 @@ def add_to_cart(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/update")
+@login_required
 def update_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -308,6 +314,7 @@ def update_cart_item(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/remove")
+@login_required
 def remove_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         try:
@@ -397,6 +404,15 @@ def checkout():
                 product_id=product.id,
                 quantity=quantity,
                 unit_price=product.price,
+            )
+        )
+        db.session.add(
+            InventoryMovement(
+                product_id=product.id,
+                quantity_delta=-quantity,
+                reason="order_checkout",
+                actor_id=user.id,
+                notes=f"Checkout order {order.id}",
             )
         )
 

@@ -1,19 +1,22 @@
 {% extends "base.html" %}
 {% block content %}
+{% set role = g.role if g.role is defined else None %}
+
+{% if role in ["Admin", "Technician"] %}
 <section class="page-section staff-dashboard">
     <div class="staff-dashboard-hero">
         <div>
-            <p class="eyebrow">{{ g.role }} workspace</p>
-            <h1>{% if g.role == 'Technician' %}Field operations{% else %}Operations control{% endif %}</h1>
-            <p class="lead">{% if g.role == 'Technician' %}Review assignments, manage your schedule, and keep availability accurate.{% else %}Review incoming work and assign each booking to the right technician.{% endif %}</p>
+            <p class="eyebrow">{{ role }} workspace</p>
+            <h1>{% if role == "Technician" %}Field operations{% else %}Operations control{% endif %}</h1>
+            <p class="lead">{% if role == "Technician" %}Review assignments, manage your schedule, and keep availability accurate.{% else %}Review incoming work and assign each booking to the right technician.{% endif %}</p>
         </div>
         <div class="staff-dashboard-status">
-            <span class="workspace-role-mark">{{ g.role[0] }}</span>
-            <div><small>Signed in workspace</small><strong>{{ g.role }}</strong></div>
+            <span class="workspace-role-mark">{{ role[0] }}</span>
+            <div><small>Signed in workspace</small><strong>{{ role }}</strong></div>
         </div>
     </div>
     <div class="dashboard-grid staff-dashboard-grid">
-        {% if g.role == 'Technician' %}
+        {% if role == "Technician" %}
             <a class="dashboard-card dashboard-card-primary" href="{{ url_for('service.jobs') }}"><b>01</b><span>Assigned jobs</span><small>Review details and update job progress</small><em>Open jobs &rarr;</em></a>
             <a class="dashboard-card" href="{{ url_for('jobs.schedule') }}"><b>02</b><span>Weekly schedule</span><small>See appointments across your selected date range</small><em>View schedule &rarr;</em></a>
             <a class="dashboard-card" href="{{ url_for('auth.availability') }}"><b>03</b><span>Availability</span><small>Set working days and assignment hours</small><em>Update hours &rarr;</em></a>
@@ -24,4 +27,45 @@
         {% endif %}
     </div>
 </section>
+{% elif session.get('user_id') %}
+<section class="page-section staff-dashboard">
+    <div class="staff-dashboard-hero">
+        <div>
+            <p class="eyebrow">Customer account</p>
+            <h1>Everything in one place</h1>
+            <p class="lead">Shop products, book locksmith services, and keep track of every order and appointment from the same account.</p>
+        </div>
+        <div class="staff-dashboard-status">
+            <span class="workspace-role-mark">C</span>
+            <div><small>Signed in workspace</small><strong>Customer</strong></div>
+        </div>
+    </div>
+    <div class="dashboard-grid staff-dashboard-grid">
+        <a class="dashboard-card dashboard-card-primary" href="{{ url_for('catalogue.index') }}"><b>01</b><span>Shop products</span><small>Browse locks, accessories, and security hardware</small><em>Open catalogue &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('service.index') }}"><b>02</b><span>Book a service</span><small>Arrange installations, repairs, rekeying, and urgent assistance</small><em>Open bookings &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('commerce.index') }}"><b>03</b><span>Order history</span><small>Review past purchases and checkout summaries</small><em>View orders &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('auth.profile') }}"><b>04</b><span>Profile &amp; security</span><small>Update contact details and security settings</small><em>Open profile &rarr;</em></a>
+    </div>
+</section>
+{% else %}
+<section class="page-section staff-dashboard">
+    <div class="staff-dashboard-hero">
+        <div>
+            <p class="eyebrow">Neighbourhood security</p>
+            <h1>Shop hardware and book trusted locksmith help</h1>
+            <p class="lead">Teo Locksmith combines retail orders and on-site service booking in one secure platform for homes, offices, and urgent lockouts.</p>
+        </div>
+        <div class="staff-dashboard-status">
+            <span class="workspace-role-mark">T</span>
+            <div><small>Single account flow</small><strong>Products + Services</strong></div>
+        </div>
+    </div>
+    <div class="dashboard-grid staff-dashboard-grid">
+        <a class="dashboard-card dashboard-card-primary" href="{{ url_for('catalogue.index') }}"><b>01</b><span>Browse products</span><small>Compare locks, accessories, and installation-ready hardware</small><em>Open catalogue &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('auth.login', next=url_for('service.index')) }}"><b>02</b><span>Book a locksmith</span><small>Schedule installations, repairs, lockout help, and access support</small><em>Sign in to book &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('auth.register') }}"><b>03</b><span>Create account</span><small>Use one account for shopping, bookings, and future order history</small><em>Register &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('auth.login') }}"><b>04</b><span>Sign in</span><small>Return to your orders, bookings, and account settings</small><em>Open login &rarr;</em></a>
+    </div>
+</section>
+{% endif %}
 {% endblock %}

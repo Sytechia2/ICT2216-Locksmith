@@ -19,3 +19,5 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
     order_items: Mapped[list["OrderItem"]] = relationship(back_populates="product")
     reviews: Mapped[list["Review"]] = relationship(back_populates="product")
+    inventory_request_items: Mapped[list["InventoryRequestItem"]] = relationship(back_populates="product")
+    inventory_movements: Mapped[list["InventoryMovement"]] = relationship(back_populates="product")

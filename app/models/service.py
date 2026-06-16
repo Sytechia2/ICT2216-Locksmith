@@ -51,9 +51,12 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     status: Mapped[str] = mapped_column(String(30), default="assigned", nullable=False, index=True)
     started_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
     completed_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
+    completion_image: Mapped[str | None] = mapped_column(String(255))
 
     booking: Mapped[Booking] = relationship(back_populates="job")
     technician: Mapped["User"] = relationship(
         back_populates="assigned_jobs",
         foreign_keys=[technician_id],
     )
+    inventory_requests: Mapped[list["InventoryRequest"]] = relationship(back_populates="job")
+    inventory_movements: Mapped[list["InventoryMovement"]] = relationship(back_populates="job")

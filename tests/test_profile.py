@@ -78,7 +78,8 @@ def login_session(client, app, user_id):
 
 def test_profile_requires_login(client):
     resp = client.get("/auth/profile")
-    assert resp.status_code == 401
+    assert resp.status_code == 302
+    assert "/auth/login" in resp.headers["Location"]
 
 
 def test_profile_page_shows_account_security(client, app):

@@ -80,36 +80,50 @@ def available_technicians_for(scheduled_at):
     return [tech for tech in technicians if is_user_available_for(tech, scheduled_at)]
 
 
-def auto_allocate_technician_for(scheduled_at):
+def auto_allocate_technician_for(scheduled_at, exclude_booking_id: str | None = None):
     candidates = available_technicians_for(scheduled_at)
     if not candidates:
         return None
 
     candidate_ids = [tech.id for tech in candidates]
+    day_start = scheduled_at.replace(hour=0, minute=0, second=0, microsecond=0)
+    day_end = scheduled_at.replace(hour=23, minute=59, second=59, microsecond=999999)
+
+    conflicting_stmt = (
+        select(Job.technician_id)
+        .join(Job.booking)
+        .where(
+            Job.technician_id.in_(candidate_ids),
+            Job.status.in_(ACTIVE_JOB_STATUSES),
+            Booking.scheduled_at == scheduled_at,
+        )
+    )
+    if exclude_booking_id:
+        conflicting_stmt = conflicting_stmt.where(Booking.id != exclude_booking_id)
 
     conflicting_ids = {
         technician_id
-        for technician_id in db.session.scalars(
-            select(Job.technician_id)
-            .join(Job.booking)
-            .where(
-                Job.technician_id.in_(candidate_ids),
-                Job.status.in_(ACTIVE_JOB_STATUSES),
-                Booking.scheduled_at == scheduled_at,
-            )
-        )
+        for technician_id in db.session.scalars(conflicting_stmt)
     }
     available_candidates = [tech for tech in candidates if tech.id not in conflicting_ids]
     if not available_candidates:
         return None
 
-    workload_rows = db.session.execute(
+    workload_stmt = (
         select(Job.technician_id, func.count(Job.id))
+        .join(Job.booking)
         .where(
             Job.technician_id.in_([tech.id for tech in available_candidates]),
             Job.status.in_(ACTIVE_JOB_STATUSES),
+            Booking.scheduled_at >= day_start,
+            Booking.scheduled_at <= day_end,
         )
-        .group_by(Job.technician_id)
+    )
+    if exclude_booking_id:
+        workload_stmt = workload_stmt.where(Booking.id != exclude_booking_id)
+
+    workload_rows = db.session.execute(
+        workload_stmt.group_by(Job.technician_id)
     ).all()
     workload_by_technician = {technician_id: count for technician_id, count in workload_rows}
 

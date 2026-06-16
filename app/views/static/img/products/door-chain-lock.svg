@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Door Chain Lock</title>
+  <desc id="desc">Illustration of a door chain security lock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="85" width="580" height="330" rx="28" fill="#fff7ed"/>
+  <rect x="190" y="180" width="120" height="140" rx="18" fill="#64748b"/>
+  <rect x="490" y="180" width="120" height="140" rx="18" fill="#64748b"/>
+  <path d="M310 250c42-55 112-55 155 0s83 55 125 0" fill="none" stroke="#d4a72c" stroke-width="34" stroke-linecap="round" stroke-dasharray="16 34"/>
+  <circle cx="250" cy="250" r="24" fill="#e2e8f0"/>
+  <circle cx="550" cy="250" r="24" fill="#e2e8f0"/>
+</svg>

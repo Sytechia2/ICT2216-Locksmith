@@ -1,10 +1,10 @@
-def test_index_redirects_to_product_catalogue(client):
+def test_index_redirects_public_users_to_products(client):
     response = client.get("/")
     assert response.status_code == 302
     assert response.headers["Location"].endswith("/products/")
 
 
-def test_index_redirects_authenticated_customer_to_product_catalogue(client, app):
+def test_index_redirects_authenticated_customer_to_products(client, app):
     from datetime import datetime, timezone
 
     from app.extensions import db
@@ -32,7 +32,7 @@ def test_index_redirects_authenticated_customer_to_product_catalogue(client, app
 
 def test_list_users_requires_auth(client):
     """GET /users must reject anonymous callers (no email disclosure)."""
-    response = client.get("/users")
+    response = client.get("/users", headers={"Accept": "application/json"})
     assert response.status_code == 401
 
 

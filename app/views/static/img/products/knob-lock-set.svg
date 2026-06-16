@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Knob Lock Set</title>
+  <desc id="desc">Illustration of a round door knob lock set.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="85" width="580" height="330" rx="28" fill="#f1f5f9"/>
+  <circle cx="400" cy="250" r="132" fill="#94a3b8"/>
+  <circle cx="400" cy="250" r="86" fill="#e2e8f0"/>
+  <circle cx="400" cy="250" r="32" fill="#0f172a"/>
+  <rect x="388" y="250" width="24" height="54" rx="10" fill="#0f172a"/>
+  <circle cx="520" cy="250" r="28" fill="#cbd5e1"/>
+</svg>
