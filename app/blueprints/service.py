@@ -29,6 +29,7 @@ UPLOAD_DIR = "/var/locksmith_uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
+
 def _current_user():
     user_id = session.get("user_id")
     if not user_id:

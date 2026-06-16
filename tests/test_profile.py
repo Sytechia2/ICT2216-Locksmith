@@ -164,15 +164,17 @@ def test_password_change_increments_session_version(client, app):
     login_session(client, app, user_id)
     with app.app_context():
         before = db.session.get(User, user_id).session_version
-    resp = client.post(
-        "/auth/profile/password",
-        data={
-            "current_password": "CurrentPass123",
-            "password": "NewPassword123",
-            "confirm_password": "NewPassword123",
-        },
-        follow_redirects=True,
-    )
+    with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        resp = client.post(
+            "/auth/profile/password",
+            data={
+                "current_password": "CurrentPass123",
+                "password": "NewPassword123",
+                "confirm_password": "NewPassword123",
+            },
+            follow_redirects=True,
+        )
+
     assert resp.status_code == 200
     with app.app_context():
         user = db.session.get(User, user_id)
