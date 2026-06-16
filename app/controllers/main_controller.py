@@ -9,8 +9,9 @@ main_bp = Blueprint("main", __name__)
 
 @main_bp.route("/")
 def index():
-    if g.role in {"Admin", "Technician"}:
-        return render_template("index.html", title=f"{g.role} Workspace")
+    role = getattr(g, "role", None)
+    if role in {"Admin", "Technician"}:
+        return render_template("index.html", title=f"{role} Workspace")
     return redirect(url_for("catalogue.index"))
 
 
