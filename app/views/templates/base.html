@@ -28,7 +28,6 @@
                 <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
                 <a href="{{ url_for('admin.inventory') }}">Inventory</a>
             {% else %}
-                <a href="{{ url_for('main.index') }}">Home</a>
                 <a href="{{ url_for('catalogue.index') }}">Shop</a>
                 <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Services</a>
                 {% if session.get('user_id') and g.role == 'Customer' %}
@@ -39,7 +38,7 @@
             </div>
 
             <div class="nav-actions">
-                {% if g.role not in ['Admin', 'Technician'] %}
+                {% if session.get('user_id') and g.role == 'Customer' %}
                     <a class="cart-link" href="{{ url_for('commerce.cart') }}" aria-label="Shopping cart with {{ cart_count }} items">
                         <svg viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M3 4h2l2.1 10.1a2 2 0 0 0 2 1.6h7.8a2 2 0 0 0 2-1.6L20 8H7M10 20a1 1 0 1 1-2 0 1 1 0 0 1 2 0Zm8 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"/>
@@ -61,7 +60,6 @@
                     {% if not session.get('user_id') %}
                         <a href="{{ url_for('auth.login') }}">Login</a>
                         <a href="{{ url_for('auth.register') }}">Register</a>
-                        <a href="{{ url_for('auth.forgot_password') }}">Reset password</a>
                     {% else %}
                         <a href="{{ url_for('auth.profile') }}">Profile</a>
                         {% if g.role == 'Customer' %}

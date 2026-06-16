@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Wide-Angle Door Viewer</title>
+  <desc id="desc">Illustration of a brass wide-angle door viewer.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="85" width="580" height="330" rx="28" fill="#fefce8"/>
+  <circle cx="400" cy="250" r="118" fill="#d4a72c"/>
+  <circle cx="400" cy="250" r="78" fill="#facc15"/>
+  <circle cx="400" cy="250" r="44" fill="#0f172a"/>
+  <circle cx="415" cy="235" r="14" fill="#93c5fd"/>
+  <path d="M290 250c74-77 146-77 220 0-74 77-146 77-220 0z" fill="none" stroke="#fff7cc" stroke-width="16" stroke-linecap="round"/>
+</svg>

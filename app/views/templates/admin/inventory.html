@@ -13,44 +13,50 @@
     <div class="inventory-admin-grid">
         <section class="booking-panel staff-table-panel">
             <h2>Current stock</h2>
-            <div class="booking-table-wrap">
-                <table class="data-table booking-table">
-                    <thead>
-                        <tr>
-                            <th>Product</th>
-                            <th>Category</th>
-                            <th>Stock</th>
-                            <th>Adjust</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for product in products %}
+            <form method="POST" action="{{ url_for('admin.bulk_adjust_inventory') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="booking-table-wrap">
+                    <table class="data-table booking-table">
+                        <thead>
                             <tr>
-                                <td>
-                                    <strong>{{ product.name }}</strong>
-                                    <span class="booking-id">{{ product.id }}</span>
-                                </td>
-                                <td>{{ product.category }}</td>
-                                <td>
-                                    <span class="inventory-stock{% if product.stock_quantity <= 2 %} inventory-stock-low{% endif %}">
-                                        {{ product.stock_quantity }}
-                                    </span>
-                                </td>
-                                <td>
-                                    <form class="assignment-form inventory-adjust-form" method="POST" action="{{ url_for('admin.adjust_inventory', product_id=product.id) }}">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <input type="number" name="quantity_delta" placeholder="+/- qty" required>
-                                        <input type="text" name="notes" placeholder="Reason" required>
-                                        <button type="submit" class="button-primary compact-button">Update</button>
-                                    </form>
-                                </td>
+                                <th>Product</th>
+                                <th>Category</th>
+                                <th>Stock</th>
+                                <th>Adjust</th>
                             </tr>
-                        {% else %}
-                            <tr><td colspan="4">No products found.</td></tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
+                        </thead>
+                        <tbody>
+                            {% for product in products %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ product.name }}</strong>
+                                        <span class="booking-id">{{ product.id }}</span>
+                                    </td>
+                                    <td>{{ product.category }}</td>
+                                    <td>
+                                        <span class="inventory-stock{% if product.stock_quantity <= 2 %} inventory-stock-low{% endif %}">
+                                            {{ product.stock_quantity }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <div class="assignment-form inventory-adjust-form">
+                                            <input type="number" name="quantity_delta_{{ product.id }}" placeholder="+/- qty">
+                                            <input type="text" name="notes_{{ product.id }}" placeholder="Reason for this item">
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr><td colspan="4">No products found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% if products %}
+                    <div class="inventory-bulk-actions">
+                        <button type="submit" class="button-primary compact-button">Update selected stock</button>
+                    </div>
+                {% endif %}
+            </form>
         </section>
 
         <aside class="booking-panel">

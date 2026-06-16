@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Key Organizer Wallet</title>
+  <desc id="desc">Illustration of a slim key organizer wallet.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="85" width="580" height="330" rx="28" fill="#ecfdf5"/>
+  <rect x="260" y="155" width="280" height="190" rx="28" fill="#0f766e"/>
+  <rect x="300" y="195" width="200" height="110" rx="18" fill="#14b8a6"/>
+  <circle cx="330" cy="250" r="18" fill="#ccfbf1"/>
+  <path d="M405 250h130m-38 0v38m-32-38v28" stroke="#d4a72c" stroke-width="20" stroke-linecap="round"/>
+</svg>

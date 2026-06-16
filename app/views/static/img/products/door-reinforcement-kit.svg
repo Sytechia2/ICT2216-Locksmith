@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Door Reinforcement Kit</title>
+  <desc id="desc">Illustration of a door reinforcement strike plate and screws.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="85" width="580" height="330" rx="28" fill="#f1f5f9"/>
+  <rect x="310" y="110" width="180" height="280" rx="22" fill="#94a3b8"/>
+  <rect x="355" y="180" width="90" height="120" rx="22" fill="#e2e8f0"/>
+  <circle cx="400" cy="150" r="18" fill="#475569"/>
+  <circle cx="400" cy="350" r="18" fill="#475569"/>
+  <rect x="520" y="175" width="120" height="24" rx="12" fill="#d4a72c"/>
+  <rect x="520" y="250" width="120" height="24" rx="12" fill="#d4a72c"/>
+</svg>

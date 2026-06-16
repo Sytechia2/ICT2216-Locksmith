@@ -3739,6 +3739,20 @@ main {
     font-size: 12px;
 }
 
+.auth-page-register {
+    grid-template-columns: minmax(0, 0.72fr) minmax(560px, 0.9fr);
+}
+
+.register-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.register-form-wide {
+    grid-column: 1 / -1;
+}
+
 .auth-page .auth-card .form-group {
     margin-bottom: 16px;
 }
@@ -3894,7 +3908,14 @@ main {
 }
 
 .inventory-adjust-form {
-    grid-template-columns: 96px minmax(150px, 1fr) auto;
+    display: grid;
+    grid-template-columns: 96px minmax(180px, 1fr);
+}
+
+.inventory-bulk-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 16px;
 }
 
 .inventory-adjust-form input,
@@ -3902,6 +3923,15 @@ main {
     min-height: 38px;
     border: 1px solid var(--line);
     border-radius: var(--radius-sm);
+}
+
+.auth-page .auth-card .iti {
+    display: block;
+    width: 100%;
+}
+
+.auth-page .auth-card .iti input {
+    width: 100%;
 }
 
 .inventory-request-list {
@@ -3912,7 +3942,7 @@ main {
 
 .inventory-request-item {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 92px;
+    grid-template-columns: minmax(0, 1fr) 88px;
     align-items: center;
     gap: 14px;
     padding: 14px;
@@ -3921,9 +3951,14 @@ main {
     background: #fff;
 }
 
+.inventory-request-item > span {
+    min-width: 0;
+}
+
 .inventory-request-item strong,
 .inventory-request-item small {
     display: block;
+    overflow-wrap: anywhere;
 }
 
 .inventory-request-item small {
@@ -4844,6 +4879,10 @@ main {
         padding: 52px 0;
     }
 
+    .auth-page-register {
+        grid-template-columns: 1fr;
+    }
+
     .auth-intro h1 {
         font-size: 58px;
     }
@@ -5073,6 +5112,10 @@ main {
     .auth-links {
         align-items: flex-start;
         flex-direction: column;
+    }
+
+    .register-form-grid {
+        grid-template-columns: 1fr;
     }
 
     .inventory-admin-grid,

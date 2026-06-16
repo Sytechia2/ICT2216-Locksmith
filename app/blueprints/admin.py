@@ -149,6 +149,75 @@ def adjust_inventory(product_id):
     return redirect(url_for("admin.inventory"))
 
 
+@admin_bp.post("/inventory/bulk-adjust")
+@role_required("Admin")
+def bulk_adjust_inventory():
+    products = db.session.scalars(
+        select(Product).order_by(Product.category.asc(), Product.name.asc())
+    ).all()
+    adjustments = []
+
+    for product in products:
+        raw_delta = request.form.get(f"quantity_delta_{product.id}", "").strip()
+        if not raw_delta:
+            continue
+
+        try:
+            quantity_delta = int(raw_delta)
+        except ValueError:
+            flash("Stock adjustments must be whole numbers.")
+            return redirect(url_for("admin.inventory"))
+
+        if quantity_delta == 0:
+            continue
+
+        notes = request.form.get(f"notes_{product.id}", "", type=str).strip()
+        if not notes:
+            flash(f"A reason is required for {product.name}.")
+            return redirect(url_for("admin.inventory"))
+        if product.stock_quantity + quantity_delta < 0:
+            flash(f"Stock adjustment cannot reduce {product.name} below zero.")
+            return redirect(url_for("admin.inventory"))
+
+        adjustments.append((product, quantity_delta, notes))
+
+    if not adjustments:
+        flash("Enter at least one non-zero stock adjustment.")
+        return redirect(url_for("admin.inventory"))
+
+    for product, quantity_delta, notes in adjustments:
+        product.stock_quantity += quantity_delta
+        db.session.add(
+            InventoryMovement(
+                product_id=product.id,
+                quantity_delta=quantity_delta,
+                reason="admin_adjustment",
+                actor_id=session["user_id"],
+                notes=notes,
+            )
+        )
+    db.session.commit()
+
+    for product, quantity_delta, notes in adjustments:
+        audit_log(
+            actor_id=session["user_id"],
+            action="inventory.stock_adjusted",
+            target_type="Product",
+            target_id=product.id,
+            source_ip=request.remote_addr,
+            user_agent=request.headers.get("User-Agent"),
+            details={
+                "product_id": product.id,
+                "quantity_delta": quantity_delta,
+                "stock_quantity": product.stock_quantity,
+                "reason": notes,
+            },
+        )
+
+    flash(f"Updated {len(adjustments)} inventory item(s).")
+    return redirect(url_for("admin.inventory"))
+
+
 @admin_bp.post("/inventory/requests/<request_id>/fulfil")
 @role_required("Admin")
 def fulfil_inventory_request(request_id):

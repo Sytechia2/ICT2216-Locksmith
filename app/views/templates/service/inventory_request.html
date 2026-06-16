@@ -21,7 +21,7 @@
                         <label class="inventory-request-item">
                             <span>
                                 <strong>{{ product.name }}</strong>
-                                <small>{{ product.category }} · {{ product.stock_quantity }} in stock</small>
+                                <small>{{ product.category }} - {{ product.stock_quantity }} in stock</small>
                             </span>
                             <input type="number" name="quantity_{{ product.id }}" min="0" max="99" value="0" aria-label="Quantity for {{ product.name }}">
                         </label>

@@ -68,19 +68,21 @@
                 <p>No action is available. This job has been completed or claimed by another technician.</p>
             {% endif %}
 
-            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] and job.completion_image %}
-                <hr class="panel-divider">
-                <h2>Job photo</h2>
-                <p>Replace the uploaded job photo if the documentation needs to be updated.</p>
-                <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <div class="form-group proof-upload">
-                        <label for="job_photo">Replace photo</label>
-                        <input type="file" id="job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
-                        <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
-                    </div>
-                    <button type="submit" class="button-secondary full-width">Upload photo</button>
-                </form>
+            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
+                {% if job.completion_image %}
+                    <hr class="panel-divider">
+                    <h2>Job photo</h2>
+                    <p>Replace the uploaded job photo if the documentation needs to be updated.</p>
+                    <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group proof-upload">
+                            <label for="job_photo">Replace photo</label>
+                            <input type="file" id="job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
+                            <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                        </div>
+                        <button type="submit" class="button-secondary full-width">Upload photo</button>
+                    </form>
+                {% endif %}
 
                 <hr class="panel-divider">
                 <h2>Inventory</h2>

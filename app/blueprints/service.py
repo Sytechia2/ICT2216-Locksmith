@@ -1,6 +1,6 @@
 import os
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory
@@ -21,6 +21,7 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
+MIN_BOOKING_NOTICE = timedelta(days=1)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024
 MAX_IMAGE_DIMENSION = 4000
@@ -73,6 +74,20 @@ def _parse_iso_datetime(value: str):
         return parsed
     except ValueError:
         return None
+
+
+def _minimum_booking_datetime():
+    return datetime.now(timezone.utc) + MIN_BOOKING_NOTICE
+
+
+def _minimum_booking_datetime_local():
+    return _minimum_booking_datetime().replace(second=0, microsecond=0).strftime("%Y-%m-%dT%H:%M")
+
+
+def _has_minimum_booking_notice(scheduled_at):
+    if scheduled_at is None:
+        return False
+    return scheduled_at.astimezone(timezone.utc) >= _minimum_booking_datetime()
 
 
 def _booking_is_customer_editable(booking: Booking) -> bool:
@@ -239,7 +254,12 @@ def index():
         abort(401)
 
     bookings = Booking.query.filter_by(customer_id=user.id).order_by(Booking.created_at.desc()).all()
-    return render_template("service/bookings.html", title="Bookings", bookings=bookings)
+    return render_template(
+        "service/bookings.html",
+        title="Bookings",
+        bookings=bookings,
+        min_booking_datetime=_minimum_booking_datetime_local(),
+    )
 
 
 @service_bp.get("/bookings")
@@ -280,6 +300,12 @@ def create_booking():
             flash("Service type, scheduled date/time, and address are required.")
             return redirect(url_for("service.index"))
         return jsonify({"error": "service_type, scheduled_at, and customer_address are required"}), 400
+
+    if not _has_minimum_booking_notice(scheduled_at):
+        if request.form:
+            flash("Bookings must be made at least 1 day in advance.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "Bookings must be made at least 1 day in advance"}), 400
 
     booking = Booking(
         customer_id=user.id,
@@ -378,7 +404,12 @@ def edit_booking(booking_id):
         abort(401)
 
     booking = _get_booking_or_403(booking_id, user)
-    return render_template("service/reschedule.html", title="Reschedule Booking", booking=booking)
+    return render_template(
+        "service/reschedule.html",
+        title="Reschedule Booking",
+        booking=booking,
+        min_booking_datetime=_minimum_booking_datetime_local(),
+    )
 
 
 @service_bp.post("/bookings/<booking_id>/reschedule")
@@ -402,6 +433,9 @@ def reschedule_booking_form(booking_id):
         return redirect(url_for("service.edit_booking", booking_id=booking.id))
 
     if scheduled_at:
+        if not _has_minimum_booking_notice(scheduled_at):
+            flash("Bookings must be made at least 1 day in advance.")
+            return redirect(url_for("service.edit_booking", booking_id=booking.id))
         booking.scheduled_at = scheduled_at
     if customer_address:
         booking.customer_address = customer_address
@@ -447,6 +481,8 @@ def reschedule_booking(booking_id):
         return jsonify({"error": "scheduled_at or customer_address is required to reschedule"}), 400
 
     if scheduled_at:
+        if not _has_minimum_booking_notice(scheduled_at):
+            return jsonify({"error": "Bookings must be made at least 1 day in advance"}), 400
         booking.scheduled_at = scheduled_at
     if customer_address:
         booking.customer_address = customer_address

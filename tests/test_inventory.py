@@ -93,6 +93,35 @@ def test_admin_can_view_and_adjust_inventory(client):
     assert AuditLog.query.filter_by(action="inventory.stock_adjusted", target_id=product.id).count() == 1
 
 
+def test_admin_can_bulk_adjust_multiple_inventory_items(client):
+    admin = _create_user("admin", "admin@example.com", "Admin")
+    deadbolt = _create_product(name="Deadbolt Kit", stock_quantity=4)
+    padlock = _create_product(name="Padlock Set", stock_quantity=8)
+    _login(client, admin)
+
+    response = client.post(
+        "/admin/inventory/bulk-adjust",
+        data={
+            f"quantity_delta_{deadbolt.id}": "3",
+            f"notes_{deadbolt.id}": "Supplier delivery",
+            f"quantity_delta_{padlock.id}": "-2",
+            f"notes_{padlock.id}": "Damaged stock write-off",
+        },
+        follow_redirects=True,
+    )
+
+    db.session.refresh(deadbolt)
+    db.session.refresh(padlock)
+    assert response.status_code == 200
+    assert b"Updated 2 inventory item(s)." in response.data
+    assert deadbolt.stock_quantity == 7
+    assert padlock.stock_quantity == 6
+    assert InventoryMovement.query.filter_by(product_id=deadbolt.id, reason="admin_adjustment").count() == 1
+    assert InventoryMovement.query.filter_by(product_id=padlock.id, reason="admin_adjustment").count() == 1
+    assert AuditLog.query.filter_by(action="inventory.stock_adjusted", target_id=deadbolt.id).count() == 1
+    assert AuditLog.query.filter_by(action="inventory.stock_adjusted", target_id=padlock.id).count() == 1
+
+
 def test_technician_can_request_inventory_for_own_active_job(client):
     customer = _create_user("customer", "customer@example.com", "Customer")
     technician = _create_user("tech", "tech@example.com", "Technician")
@@ -113,6 +142,19 @@ def test_technician_can_request_inventory_for_own_active_job(client):
     assert inventory_request.items[0].product_id == product.id
     assert inventory_request.items[0].quantity_requested == 2
     assert AuditLog.query.filter_by(action="inventory.request_created", target_id=inventory_request.id).count() == 1
+
+
+def test_job_detail_shows_inventory_request_link_without_job_photo(client):
+    customer = _create_user("customer", "customer@example.com", "Customer")
+    technician = _create_user("tech", "tech@example.com", "Technician")
+    job = _create_job(customer, technician, status="in_progress")
+    _login(client, technician)
+
+    response = client.get(f"/service/jobs/{job.id}")
+
+    assert response.status_code == 200
+    assert b"Request inventory" in response.data
+    assert b"Replace photo" not in response.data
 
 
 def test_technician_cannot_request_inventory_for_another_technicians_job(client):

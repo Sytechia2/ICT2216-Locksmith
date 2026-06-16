@@ -43,7 +43,7 @@
                 </div>
                 <div class="form-group">
                     <label for="scheduled_at">Date and time</label>
-                    <input id="scheduled_at" name="scheduled_at" type="datetime-local" required>
+                    <input id="scheduled_at" name="scheduled_at" type="datetime-local" min="{{ min_booking_datetime }}" required>
                 </div>
                 <div class="form-group">
                     <label for="customer_address">Address</label>
