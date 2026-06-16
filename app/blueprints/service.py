@@ -3,8 +3,8 @@ import uuid
 import re
 from datetime import datetime, timezone
 from uuid import UUID
-
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory
+from flask import (Blueprint, abort, flash, jsonify, redirect, render_template,
+                   request, session, url_for, send_from_directory, current_app)
 from sqlalchemy import select, func, text
 from werkzeug.utils import secure_filename
 from PIL import Image
@@ -57,8 +57,8 @@ ALLOWED_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
 
 # Directory path entirely outside the application source tree
-UPLOAD_DIR = "/var/locksmith_uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+UPLOAD_DIR = None # Will be initialized in before_app_request to use instance_path
+
 
 def _current_user():
     user_id = session.get("user_id")
@@ -185,13 +185,12 @@ def activate_emergency_booking(booking_id):
 
 
 @service_bp.before_app_request
-def ensure_database_columns():
-    """Injects the required text column column dynamically to maintain local schema alignment."""
-    try:
-        db.session.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS completion_image VARCHAR(255);"))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
+def initialize_service_dependencies():
+    """Initializes blueprint-level dependencies that require an app context."""
+    global UPLOAD_DIR
+    if UPLOAD_DIR is None:
+        UPLOAD_DIR = os.path.join(current_app.instance_path, "uploads")
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @service_bp.get("")
@@ -734,7 +733,6 @@ def update_job_status(job_id):
     db.session.commit()
 
     return redirect(url_for("service.jobs"))
-
 
 @service_bp.post("/emergency-lockout")
 @login_required
