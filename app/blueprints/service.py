@@ -1,5 +1,6 @@
 import os
 import uuid
+import re
 from datetime import datetime, timezone
 from uuid import UUID
 
@@ -18,6 +19,37 @@ from ..services.availability import auto_allocate_technician_for, available_tech
 from app.utils.telegram import send_telegram_alert, escape_markdown
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
+
+@service_bp.app_template_filter('redact_address')
+def redact_address_filter(job: Job):
+    """
+    Redacts numeric characters from a job's address based on its status
+    and the current user's role and assignment.
+    """
+    user = _current_user()
+    # Should not happen if page is behind @login_required, but as a safeguard
+    if not user:
+        return "Address unavailable"
+
+    # Admins always see the full address
+    if user.role == "Admin":
+        return job.booking.customer_address
+
+    # Technicians' view logic
+    if user.role == "Technician":
+        is_unclaimed = job.technician.username == "emergency_pool"
+        is_unaccepted_by_user = job.technician_id == user.id and job.status == "assigned"
+
+        # Redact for unclaimed jobs and jobs assigned to the tech but not yet started
+        if is_unclaimed or is_unaccepted_by_user:
+            return re.sub(r'\d', 'X', job.booking.customer_address)
+
+        # As a fallback, redact if the job belongs to another technician
+        if job.technician_id != user.id:
+             return re.sub(r'\d', 'X', job.booking.customer_address)
+
+    # Default to showing the full address (e.g., job is in_progress/completed by the current tech)
+    return job.booking.customer_address
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 9999  # Temporary bypass for testing
@@ -566,6 +598,19 @@ def claim_job(job_id):
 
     flash("Emergency dispatch claimed successfully. Proceed to destination.")
     return redirect(url_for("service.job_detail", job_id=job.id))
+
+    audit_log(
+        actor_id=user_id,
+        action="job.claimed",
+        target_type="job",
+        target_id=job.id,
+        user_agent=request.user_agent.string,
+        details={
+            "booking_id": job.booking_id,
+            "technician_id": job.technician_id,
+            "new_status": job.status,
+        },
+    )
 
 
 @service_bp.post("/jobs/<job_id>/status")

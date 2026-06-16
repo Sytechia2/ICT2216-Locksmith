@@ -20,7 +20,7 @@
         <section class="booking-panel">
             <h2>Job details</h2>
             <dl class="detail-list">
-                <div><dt>Address</dt><dd>{{ job.booking.customer_address }}</dd></div>
+                <div><dt>Address</dt><dd>{{ job|redact_address }}</dd></div>
                 <div><dt>Scheduled for</dt><dd>{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd></div>
                 <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
             </dl>
