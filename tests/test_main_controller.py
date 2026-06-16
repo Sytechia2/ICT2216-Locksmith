@@ -32,7 +32,7 @@ def test_index_shows_authenticated_customer_hub(client, app):
 
 def test_list_users_requires_auth(client):
     """GET /users must reject anonymous callers (no email disclosure)."""
-    response = client.get("/users")
+    response = client.get("/users", headers={"Accept": "application/json"})
     assert response.status_code == 401
 
 

@@ -223,11 +223,13 @@ def detail(order_id: str):
 
 @commerce_bp.get("/cart")
 @commerce_bp.get("/cart/")
+@login_required
 def cart():
     return _cart_response()
 
 
 @commerce_bp.post("/cart/items/<product_id>")
+@login_required
 def add_to_cart(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -272,6 +274,7 @@ def add_to_cart(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/update")
+@login_required
 def update_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -311,6 +314,7 @@ def update_cart_item(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/remove")
+@login_required
 def remove_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         try:

@@ -44,6 +44,7 @@ def test_checkout_creates_order_decrements_stock_and_clears_cart(app, client):
     user_id, session_version = _create_user(app, "alice", "alice.checkout@example.com")
     product_id = _create_product(app)
 
+    _login_user(client, user_id, session_version)
     add_response = client.post(
         f"/cart/items/{product_id}",
         json={"quantity": 2},
@@ -52,7 +53,6 @@ def test_checkout_creates_order_decrements_stock_and_clears_cart(app, client):
     assert add_response.status_code == 200
     assert add_response.get_json()["items"][0]["quantity"] == 2
 
-    _login_user(client, user_id, session_version)
     checkout_response = client.post(
         "/checkout",
         json={
@@ -102,13 +102,12 @@ def test_checkout_accepts_arbitrary_fake_payment_input_without_persisting_it(app
     user_id, session_version = _create_user(app, "charlie", "charlie.checkout@example.com")
     product_id = _create_product(app, name="Padlock")
 
+    _login_user(client, user_id, session_version)
     client.post(
         f"/cart/items/{product_id}",
         json={"quantity": 1},
         headers={"Accept": "application/json"},
     )
-
-    _login_user(client, user_id, session_version)
     checkout_response = client.post(
         "/checkout",
         json={
@@ -145,6 +144,7 @@ def test_checkout_rejects_when_stock_is_insufficient(app, client):
     user_id, session_version = _create_user(app, "bob", "bob.checkout@example.com")
     product_id = _create_product(app, stock_quantity=1)
 
+    _login_user(client, user_id, session_version)
     client.post(
         f"/cart/items/{product_id}",
         json={"quantity": 1},
@@ -155,8 +155,6 @@ def test_checkout_rejects_when_stock_is_insufficient(app, client):
         product = db.session.get(Product, product_id)
         product.stock_quantity = 0
         db.session.commit()
-
-    _login_user(client, user_id, session_version)
     checkout_response = client.post(
         "/checkout",
         json={"shipping_address": "456 Elm St"},
@@ -177,8 +175,10 @@ def test_checkout_rejects_when_stock_is_insufficient(app, client):
 
 
 def test_add_to_cart_rejects_inactive_products(app, client):
+    user_id, session_version = _create_user(app, "dana", "dana.checkout@example.com")
     product_id = _create_product(app, name="Inactive Lock", is_active=False)
 
+    _login_user(client, user_id, session_version)
     response = client.post(
         f"/cart/items/{product_id}",
         json={"quantity": 1},
@@ -186,3 +186,17 @@ def test_add_to_cart_rejects_inactive_products(app, client):
     )
 
     assert response.status_code == 404
+
+
+def test_anonymous_users_cannot_use_cart(app, client):
+    product_id = _create_product(app, name="Guest Lock")
+
+    cart_response = client.get("/cart", headers={"Accept": "application/json"})
+    add_response = client.post(
+        f"/cart/items/{product_id}",
+        json={"quantity": 1},
+        headers={"Accept": "application/json"},
+    )
+
+    assert cart_response.status_code == 401
+    assert add_response.status_code == 401

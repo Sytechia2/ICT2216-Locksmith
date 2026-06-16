@@ -37,7 +37,7 @@
                     <h2>{{ job.booking.service_type }}</h2>
                     <dl class="job-card-meta">
                         <div><dt>Scheduled</dt><dd>{{ job.booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</dd></div>
-                        <div><dt>Next step</dt><dd>{% if job.status == "assigned" %}Accept the assignment and prepare to travel.{% elif job.status == "in_progress" %}Upload proof when the job is completed.{% else %}Review the completion record and move on to the next job.{% endif %}</dd></div>
+                        <div><dt>Next step</dt><dd>{% if job.status == "assigned" %}Accept the assignment and prepare to travel.{% elif job.status == "in_progress" %}Mark the job as completed once the work is done.{% else %}Review the completed job and move on to the next assignment.{% endif %}</dd></div>
                     </dl>
                 </div>
                 <a class="button-primary" href="{{ url_for('service.job_detail', job_id=job.id) }}">View job</a>

@@ -36,7 +36,7 @@
                 {% endif %}
             </div>
 
-            {% if product.stock_quantity > 0 %}
+            {% if product.stock_quantity > 0 and session.get('user_id') %}
                 <form class="product-purchase-form" method="post" action="{{ url_for('commerce.add_to_cart', product_id=product.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="product-purchase-field">
@@ -45,6 +45,10 @@
                     </div>
                     <button class="button-primary" type="submit">Add to cart</button>
                 </form>
+            {% elif product.stock_quantity > 0 %}
+                <div class="product-purchase-form">
+                    <a class="button-primary" href="{{ url_for('auth.login') }}">Sign in to add to cart</a>
+                </div>
             {% endif %}
 
             <dl class="product-assurances">
