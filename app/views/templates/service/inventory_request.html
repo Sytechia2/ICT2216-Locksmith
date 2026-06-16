@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="service-page inventory-page">
+    <header class="staff-page-heading">
+        <div>
+            <p class="eyebrow">Job #{{ job.id[:8]|upper }}</p>
+            <h1>Request inventory</h1>
+            <p>Select parts or products needed for {{ job.booking.service_type }}.</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('service.job_detail', job_id=job.id) }}">&larr; Back to job</a>
+    </header>
+
+    <div class="staff-detail-layout">
+        <section class="booking-panel">
+            <h2>Inventory catalogue</h2>
+            <form method="POST" action="{{ url_for('service.create_inventory_request', job_id=job.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="inventory-request-list">
+                    {% for product in products %}
+                        <label class="inventory-request-item">
+                            <span>
+                                <strong>{{ product.name }}</strong>
+                                <small>{{ product.category }} · {{ product.stock_quantity }} in stock</small>
+                            </span>
+                            <input type="number" name="quantity_{{ product.id }}" min="0" max="99" value="0" aria-label="Quantity for {{ product.name }}">
+                        </label>
+                    {% else %}
+                        <div class="empty-state catalogue-empty">
+                            <h2>No active inventory products.</h2>
+                            <p>Ask an admin to add products before requesting inventory.</p>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="form-group">
+                    <label for="notes">Notes for admin</label>
+                    <textarea id="notes" name="notes" rows="4" placeholder="Optional installation notes or urgency details"></textarea>
+                </div>
+                <button class="button-primary" type="submit">Submit inventory request</button>
+            </form>
+        </section>
+
+        <aside class="booking-panel">
+            <h2>Previous requests</h2>
+            {% if existing_requests %}
+                <div class="inventory-request-history">
+                    {% for request_item in existing_requests %}
+                        <article>
+                            <span class="status-badge status-{{ request_item.status }}">{{ request_item.status|title }}</span>
+                            <strong>{{ request_item.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
+                            <ul>
+                                {% for item in request_item.items %}
+                                    <li>{{ item.product.name }} × {{ item.quantity_requested }}</li>
+                                {% endfor %}
+                            </ul>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No inventory requests have been submitted for this job.</p>
+            {% endif %}
+        </aside>
+    </div>
+</section>
+{% endblock %}

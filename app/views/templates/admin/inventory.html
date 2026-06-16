@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page inventory-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Inventory management</h1>
+            <p class="lead">Track product stock and fulfil technician inventory requests.</p>
+        </div>
+    </div>
+
+    <div class="inventory-admin-grid">
+        <section class="booking-panel staff-table-panel">
+            <h2>Current stock</h2>
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Category</th>
+                            <th>Stock</th>
+                            <th>Adjust</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in products %}
+                            <tr>
+                                <td>
+                                    <strong>{{ product.name }}</strong>
+                                    <span class="booking-id">{{ product.id }}</span>
+                                </td>
+                                <td>{{ product.category }}</td>
+                                <td>
+                                    <span class="inventory-stock{% if product.stock_quantity <= 2 %} inventory-stock-low{% endif %}">
+                                        {{ product.stock_quantity }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <form class="assignment-form inventory-adjust-form" method="POST" action="{{ url_for('admin.adjust_inventory', product_id=product.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="number" name="quantity_delta" placeholder="+/- qty" required>
+                                        <input type="text" name="notes" placeholder="Reason" required>
+                                        <button type="submit" class="button-primary compact-button">Update</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4">No products found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="booking-panel">
+            <h2>Pending requests</h2>
+            {% if pending_requests %}
+                <div class="inventory-request-history">
+                    {% for inventory_request in pending_requests %}
+                        <article>
+                            <div class="inventory-request-head">
+                                <span class="status-badge status-pending">Pending</span>
+                                <strong>Job #{{ inventory_request.job_id[:8]|upper }}</strong>
+                            </div>
+                            <p>{{ inventory_request.technician.username }} · {{ inventory_request.created_at.strftime("%d %b %Y, %H:%M") }}</p>
+                            {% if inventory_request.notes %}<p>{{ inventory_request.notes }}</p>{% endif %}
+                            <ul>
+                                {% for item in inventory_request.items %}
+                                    <li>{{ item.product.name }} × {{ item.quantity_requested }} <small>({{ item.product.stock_quantity }} in stock)</small></li>
+                                {% endfor %}
+                            </ul>
+                            <div class="inventory-request-actions">
+                                <form method="POST" action="{{ url_for('admin.fulfil_inventory_request', request_id=inventory_request.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button class="button-primary compact-button" type="submit">Fulfil</button>
+                                </form>
+                                <form method="POST" action="{{ url_for('admin.reject_inventory_request', request_id=inventory_request.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="notes" value="Rejected by admin">
+                                    <button class="button-secondary compact-button" type="submit">Reject</button>
+                                </form>
+                            </div>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p>No pending technician inventory requests.</p>
+            {% endif %}
+        </aside>
+    </div>
+
+    <section class="booking-panel staff-table-panel">
+        <h2>Recent stock movements</h2>
+        <div class="booking-table-wrap">
+            <table class="data-table booking-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Change</th>
+                        <th>Activity</th>
+                        <th>Details</th>
+                        <th>When</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for movement in recent_movements %}
+                        <tr>
+                            <td>{{ movement.product.name }}</td>
+                            <td>{{ "%+d"|format(movement.quantity_delta) }}</td>
+                            <td>{{ movement.reason|replace("_", " ")|title }}</td>
+                            <td>{{ movement.notes or "No details provided" }}</td>
+                            <td>{{ movement.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="5">No stock movements yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}

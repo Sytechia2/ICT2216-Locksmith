@@ -70,6 +70,10 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
         back_populates="technician",
         foreign_keys="Job.technician_id",
     )
+    inventory_requests: Mapped[list["InventoryRequest"]] = relationship(
+        back_populates="technician",
+        foreign_keys="InventoryRequest.technician_id",
+    )
     reviews: Mapped[list["Review"]] = relationship(back_populates="customer")
     tickets: Mapped[list["Ticket"]] = relationship(
         back_populates="customer",

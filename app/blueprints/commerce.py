@@ -6,7 +6,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import Order, OrderItem, Product, Booking
+from ..models import InventoryMovement, Order, OrderItem, Product, Booking
 from ..models.user import User
 from ..security.decorators import login_required
 from ..services import audit_log
@@ -404,6 +404,15 @@ def checkout():
                 product_id=product.id,
                 quantity=quantity,
                 unit_price=product.price,
+            )
+        )
+        db.session.add(
+            InventoryMovement(
+                product_id=product.id,
+                quantity_delta=-quantity,
+                reason="order_checkout",
+                actor_id=user.id,
+                notes=f"Checkout order {order.id}",
             )
         )
 

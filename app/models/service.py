@@ -57,3 +57,5 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
         back_populates="assigned_jobs",
         foreign_keys=[technician_id],
     )
+    inventory_requests: Mapped[list["InventoryRequest"]] = relationship(back_populates="job")
+    inventory_movements: Mapped[list["InventoryMovement"]] = relationship(back_populates="job")

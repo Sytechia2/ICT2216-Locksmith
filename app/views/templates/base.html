@@ -26,6 +26,7 @@
             {% elif g.role == 'Admin' %}
                 <a href="{{ url_for('main.index') }}">Workspace</a>
                 <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
+                <a href="{{ url_for('admin.inventory') }}">Inventory</a>
             {% else %}
                 <a href="{{ url_for('main.index') }}">Home</a>
                 <a href="{{ url_for('catalogue.index') }}">Shop</a>

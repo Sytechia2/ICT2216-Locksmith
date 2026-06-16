@@ -6,7 +6,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select, func, text
 
 from ..extensions import db
-from ..models import Booking, Job
+from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, Product
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
@@ -472,8 +472,120 @@ def job_detail(job_id):
             abort(404)
             
     # If the user is an Admin, the ownership checks are bypassed for auditing
+    inventory_requests = db.session.scalars(
+        select(InventoryRequest)
+        .where(InventoryRequest.job_id == job.id)
+        .order_by(InventoryRequest.created_at.desc())
+    ).all()
 
-    return render_template("service/job_detail.html", title=f"Job {job.id}", job=job)
+    return render_template(
+        "service/job_detail.html",
+        title=f"Job {job.id}",
+        job=job,
+        inventory_requests=inventory_requests,
+    )
+
+
+@service_bp.get("/jobs/<job_id>/inventory/request")
+@role_required("Technician")
+def inventory_request_form(job_id):
+    job = _get_technician_active_job_or_404(job_id)
+    products = db.session.scalars(
+        select(Product)
+        .where(Product.is_active.is_(True))
+        .order_by(Product.category.asc(), Product.name.asc())
+    ).all()
+    existing_requests = db.session.scalars(
+        select(InventoryRequest)
+        .where(
+            InventoryRequest.job_id == job.id,
+            InventoryRequest.technician_id == session["user_id"],
+        )
+        .order_by(InventoryRequest.created_at.desc())
+    ).all()
+    return render_template(
+        "service/inventory_request.html",
+        title="Request Inventory",
+        job=job,
+        products=products,
+        existing_requests=existing_requests,
+    )
+
+
+@service_bp.post("/jobs/<job_id>/inventory/request")
+@role_required("Technician")
+def create_inventory_request(job_id):
+    job = _get_technician_active_job_or_404(job_id)
+    notes = request.form.get("notes", "", type=str).strip()
+
+    requested_items = []
+    for key, value in request.form.items():
+        if not key.startswith("quantity_"):
+            continue
+        product_id = key.removeprefix("quantity_")
+        try:
+            UUID(product_id)
+            quantity = int(value or 0)
+        except (ValueError, TypeError):
+            continue
+        if quantity > 0:
+            requested_items.append((product_id, quantity))
+
+    if not requested_items:
+        flash("Select at least one inventory item and quantity.")
+        return redirect(url_for("service.inventory_request_form", job_id=job.id))
+
+    products = {
+        product.id: product
+        for product in db.session.scalars(
+            select(Product).where(
+                Product.id.in_([product_id for product_id, _ in requested_items]),
+                Product.is_active.is_(True),
+            )
+        ).all()
+    }
+    if len(products) != len({product_id for product_id, _ in requested_items}):
+        abort(400)
+
+    inventory_request = InventoryRequest(
+        job_id=job.id,
+        technician_id=session["user_id"],
+        status="pending",
+        notes=notes or None,
+    )
+    db.session.add(inventory_request)
+    db.session.flush()
+
+    for product_id, quantity in requested_items:
+        db.session.add(
+            InventoryRequestItem(
+                request_id=inventory_request.id,
+                product_id=product_id,
+                quantity_requested=quantity,
+                quantity_fulfilled=0,
+            )
+        )
+
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="inventory.request_created",
+        target_type="InventoryRequest",
+        target_id=inventory_request.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={
+            "job_id": job.id,
+            "items": [
+                {"product_id": product_id, "quantity_requested": quantity}
+                for product_id, quantity in requested_items
+            ],
+        },
+    )
+    flash("Inventory request submitted for admin review.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
 
 @service_bp.get("/jobs/<job_id>/photo")
 @login_required
@@ -503,6 +615,20 @@ def serve_photo(job_id):
         abort(404)
 
     return send_from_directory(UPLOAD_DIR, completion_image)
+
+
+def _get_technician_active_job_or_404(job_id):
+    try:
+        UUID(job_id)
+    except ValueError:
+        abort(404)
+
+    job = db.session.get(Job, job_id)
+    if job is None or job.technician_id != session["user_id"]:
+        abort(404)
+    if job.status not in ACTIVE_JOB_STATUSES:
+        abort(400)
+    return job
 
 
 @service_bp.post("/jobs/<job_id>/claim")
