@@ -54,6 +54,9 @@ class TotpForm(FlaskForm):
 class ForgotPasswordForm(FlaskForm):
     email = StringField('Email', validators=[DataRequired(), Email()])
 
+class ResendVerificationForm(FlaskForm):
+    email = StringField('Email', validators=[DataRequired(), Email()])
+
 class ResetPasswordForm(FlaskForm):
     password         = PasswordField('New Password', validators=[DataRequired(), Length(min=8), strong_password])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])
