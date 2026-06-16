@@ -13,9 +13,10 @@
 
     <div class="order-detail-layout">
         <section class="cart-panel">
-            <div class="cart-panel-heading"><h2>Items purchased</h2><span>{{ order.items|length }} item{% if order.items|length != 1 %}s{% endif %}</span></div>
+            {% set total_items = (order.items|length) + (emergencies|length if emergencies else 0) %}
+            <div class="cart-panel-heading"><h2>Items purchased</h2><span>{{ total_items }} item{% if total_items != 1 %}s{% endif %}</span></div>
 
-            {% if order.items %}
+            {% if total_items > 0 %}
                 <div class="order-detail-items">
                     {% for item in order.items %}
                         <article class="cart-item order-detail-item-card">
@@ -34,6 +35,25 @@
                             <div class="cart-item-price"><strong>${{ "%.2f"|format(item.unit_price * item.quantity) }}</strong></div>
                         </article>
                     {% endfor %}
+                    
+                    {% if emergencies %}
+                        {% for emergency in emergencies %}
+                            <article class="cart-item order-detail-item-card cart-item-emergency">
+                                <div class="cart-item-media emergency-media">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                </div>
+                                <div class="cart-item-main">
+                                    <span class="urgent-badge" style="display:inline-block; margin-bottom: 8px;">Emergency Dispatch</span>
+                                    <h3>Priority Lockout Service</h3>
+                                    <p class="muted" style="margin-top: 5px;">
+                                        <strong>Location:</strong> {{ emergency.customer_address }}<br>
+                                        <strong>Specification:</strong> {{ emergency.lock_specification or 'Not Provided' }}
+                                    </p>
+                                </div>
+                                <div class="cart-item-price"><strong>$5.00</strong><div style="font-size: 11px; color: #64748b; margin-top: 4px;">Deposit</div></div>
+                            </article>
+                        {% endfor %}
+                    {% endif %}
                 </div>
             {% else %}
                 <p>No items recorded for this order.</p>

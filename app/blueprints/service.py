@@ -1,11 +1,12 @@
 import os
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory, current_app
 from PIL import Image, UnidentifiedImageError
-from sqlalchemy import select, func
+from sqlalchemy import select, func, text
 from werkzeug.utils import secure_filename
 
 from ..extensions import db
@@ -19,17 +20,42 @@ from app.utils.telegram import send_telegram_alert, escape_markdown
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
 
+@service_bp.app_template_filter('redact_address')
+def redact_address_filter(job: Job):
+    """
+    Redacts numeric characters from a job's address based on its status
+    and the current user's role and assignment.
+    """
+    user = _current_user()
+    if not user:
+        return "Address unavailable"
+
+    if user.role == "Admin":
+        return job.booking.customer_address
+
+    if user.role == "Technician":
+        is_unclaimed = job.technician.username == "emergency_pool"
+        is_unaccepted_by_user = job.technician_id == user.id and job.status == "assigned"
+
+        if is_unclaimed or is_unaccepted_by_user:
+            return re.sub(r'\d', 'X', job.booking.customer_address)
+
+        if job.technician_id != user.id:
+             return re.sub(r'\d', 'X', job.booking.customer_address)
+
+    return job.booking.customer_address
+
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
 MIN_BOOKING_NOTICE = timedelta(days=1)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-MAX_IMAGE_SIZE = 5 * 1024 * 1024
+MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
 MAX_IMAGE_DIMENSION = 4000
 
-# Stored outside the static tree so uploads are only served through authorised Flask routes.
-UPLOAD_DIR = os.environ.get("JOB_UPLOAD_DIR", "/app/instance/job_uploads")
-
-
+# Directory path entirely outside the application source tree
+BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
+UPLOAD_DIR = os.path.join(BASE_DIR, "instance", "job_uploads")
+os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 def _current_user():
     user_id = session.get("user_id")
@@ -139,7 +165,7 @@ def _ensure_emergency_pool_user():
             is_active=True,
             is_verified=True
         )
-        pool_user.set_password("SystemPoolSecurePass123!")
+        pool_user.set_password(os.urandom(32).hex())
         db.session.add(pool_user)
         db.session.flush()
     return pool_user
@@ -240,9 +266,35 @@ def activate_emergency_booking(booking_id):
         f"Deposit Payment status: Paid verified ($5.00)\n\n"
         f"Log into the corporate portal to securely view tracking addresses."
     )
+    
+    audit_log(
+        actor_id=booking.customer_id,
+        action="EMERGENCY_DISPATCH_ACTIVATED",
+        target_type="booking",
+        target_id=booking.id,
+        source_ip=request.remote_addr if request else "127.0.0.1",
+        user_agent=request.user_agent.string if request else "System/Internal",
+        details={
+            "service_type": booking.service_type,
+            "status": booking.status,
+            "assigned_job_id": assigned_job.id,
+            "technician_pool_id": pool_user.id
+        }
+    )
+    db.session.commit()
+
     escaped_message = escape_markdown(raw_message)
     send_telegram_alert(escaped_message)
     return True
+
+
+@service_bp.before_app_request
+def initialize_service_dependencies():
+    """Initializes blueprint-level dependencies that require an app context."""
+    global UPLOAD_DIR
+    if UPLOAD_DIR is None:
+        UPLOAD_DIR = os.path.join(current_app.instance_path, "uploads")
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
 
 
 @service_bp.get("")
@@ -253,14 +305,39 @@ def index():
     if not user:
         abort(401)
 
-    bookings = Booking.query.filter_by(customer_id=user.id).order_by(Booking.created_at.desc()).all()
-    return render_template(
-        "service/bookings.html",
-        title="Bookings",
-        bookings=bookings,
-        min_booking_datetime=_minimum_booking_datetime_local(),
-    )
+    try:
+        current_page = int(request.args.get('page', 1))
+    except (ValueError, TypeError):
+        current_page = 1
 
+    per_page = 10
+
+    # 1. Base query and total page window threshold math
+    stmt_base = select(Booking).where(Booking.customer_id == user.id).order_by(Booking.created_at.desc())
+    total_bookings = db.session.scalar(select(func.count()).select_from(stmt_base.subquery())) or 0
+    total_pages = max(1, (total_bookings + per_page - 1) // per_page)
+
+    # 2. Compute a sliding window of up to 5 page numbers max
+    start_page = max(1, current_page - 2)
+    end_page = min(total_pages, start_page + 4)
+    if end_page - start_page < 4:
+        start_page = max(1, end_page - 4)
+    page_range = list(range(start_page, end_page + 1))
+
+    # 3. Slice dataset records
+    stmt_sliced = stmt_base.offset((current_page - 1) * per_page).limit(per_page)
+    bookings = db.session.scalars(stmt_sliced).all()
+
+    return render_template(
+        "service/bookings.html", 
+        title="Services", 
+        bookings=bookings,
+        current_page=current_page,
+        total_pages=total_pages,
+        total_bookings=total_bookings,
+        page_range=page_range,
+        min_booking_datetime=_minimum_booking_datetime_local()
+    )
 
 @service_bp.get("/bookings")
 @login_required
@@ -319,6 +396,7 @@ def create_booking():
     db.session.flush()
     assigned_technician = _sync_booking_assignment(booking)
     db.session.commit()
+
 
     audit_log(
         actor_id=user.id,
@@ -384,7 +462,7 @@ def cancel_booking(booking_id):
         user_agent=request.user_agent.string,
         details={
             "service_type": booking.service_type,
-            "scheduled_at": booking.scheduled_at.isoformat(),
+            "scheduled_at": booking.scheduled_at.isoformat() if booking.scheduled_at else None,
             "status": booking.status,
         },
     )
@@ -562,16 +640,23 @@ def job_detail(job_id):
     if not user or user.role not in ("Technician", "Admin"):
         abort(403)
 
+    has_active_emergency = False
+    if user.role == "Technician":
+        active_emergency_job_stmt = (
+            select(Job)
+            .join(Job.booking)
+            .where(Job.technician_id == user.id, Job.status == "in_progress", Booking.service_type == "Emergency Lockout")
+        )
+        has_active_emergency = db.session.scalars(active_emergency_job_stmt).first() is not None
+
     pool_user = _ensure_emergency_pool_user()
 
-    # If the user is a Technician, enforce traditional assignment boundaries
     if user.role == "Technician":
         if job.technician_id != user.id and job.technician_id != pool_user.id:
             abort(404)
         if job.technician_id == pool_user.id and job.booking.status != "urgent":
-            abort(404)
+            abort(403)
             
-    # If the user is an Admin, the ownership checks are bypassed for auditing
     inventory_requests = db.session.scalars(
         select(InventoryRequest)
         .where(InventoryRequest.job_id == job.id)
@@ -583,8 +668,8 @@ def job_detail(job_id):
         title=f"Job {job.id}",
         job=job,
         inventory_requests=inventory_requests,
+        has_active_emergency=has_active_emergency
     )
-
 
 @service_bp.get("/jobs/<job_id>/inventory/request")
 @role_required("Technician")
@@ -727,7 +812,6 @@ def upload_job_photo(job_id):
 @service_bp.get("/jobs/<job_id>/photo")
 @login_required
 def serve_photo(job_id):
-    """Secure access channel serving stored verification photos strictly to authorized stakeholders."""
     try:
         UUID(job_id)
     except ValueError:
@@ -741,11 +825,13 @@ def serve_photo(job_id):
     if not user:
         abort(401)
 
-    # Admins bypass stakeholder limits for management oversight compliance
-    if user.role != "Admin":
-        # Enforce clear boundary paths for standard accounts: only the customer or assigned worker
-        if job.technician_id != user.id and job.booking.customer_id != user.id:
-            abort(403)
+    # 1. STRICT SECURITY BOUNDARY: Customers are explicitly blocked from viewing photos
+    if user.role not in ("Admin", "Technician"):
+        abort(403)
+
+    # 2. ISOLATION: Technicians can only view photos for jobs they are actively assigned to
+    if user.role == "Technician" and job.technician_id != user.id:
+        abort(403)
 
     completion_image = getattr(job, "completion_image", None)
     if not completion_image:
@@ -780,15 +866,59 @@ def claim_job(job_id):
     if job is None:
         abort(404)
 
+    user_id = session["user_id"]
+
+    # Prevents a technician from claiming a new emergency job if they
+    # already have an active one with a status of "in_progress".
+    active_emergency_job_stmt = (
+        select(Job)
+        .join(Job.booking)
+        .where(Job.technician_id == user_id, Job.status == "in_progress", Booking.service_type == "Emergency Lockout")
+    )
+    existing_active_job = db.session.scalars(active_emergency_job_stmt).first()
+
+    if existing_active_job:
+        flash("You must complete your current emergency job before claiming a new one.")
+        return redirect(url_for("service.jobs"))
+
     pool_user = _ensure_emergency_pool_user()
 
     if job.technician_id != pool_user.id or job.booking.status != "urgent":
         flash("This emergency response ticket has already been claimed by another unit.")
         return redirect(url_for("service.jobs"))
-
-    job.technician_id = session["user_id"]
+    
+    previous_status = job.status
+    
+    job.technician_id = user_id
     job.status = "in_progress"
     job.started_at = datetime.now(timezone.utc)
+
+    audit_log(
+        actor_id=user_id,
+        action="job.claimed",
+        target_type="job",
+        target_id=job.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "booking_id": job.booking_id,
+            "technician_id": job.technician_id,
+            "new_status": job.status,
+        },
+    )
+    audit_log(
+        actor_id=user_id,
+        action="job.status_updated",
+        target_type="job",
+        target_id=job.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "booking_id": job.booking_id,
+            "previous_status": previous_status,
+            "new_status": job.status,
+        },
+    )
     db.session.commit()
 
     flash("Emergency dispatch claimed successfully. Proceed to destination.")
@@ -824,11 +954,12 @@ def update_job_status(job_id):
             uploaded_file = request.files.get("job_photo")
             if uploaded_file and uploaded_file.filename:
                 try:
+                    # The helper function handles ALL the saving and converting now!
                     clean_filename = _save_job_photo(uploaded_file)
+                    job.completion_image = clean_filename
                 except ValueError as exc:
                     flash(str(exc))
                     return redirect(url_for("service.job_detail", job_id=job.id))
-                job.completion_image = clean_filename
 
             if not job.completion_image:
                 flash("Upload a job photo before marking this job as completed.")
@@ -859,7 +990,6 @@ def update_job_status(job_id):
     )
     return redirect(url_for("service.jobs"))
 
-
 @service_bp.post("/emergency-lockout")
 @login_required
 def emergency_lockout():
@@ -867,26 +997,7 @@ def emergency_lockout():
     if not user:
         abort(401)
 
-    now = datetime.now(timezone.utc)
-    working_techs = available_technicians_for(now)
-    working_tech_ids = [t.id for t in working_techs]
-
-    if not working_tech_ids:
-        standby_count = 0
-    else:
-        busy_tech_count = db.session.scalar(
-            select(func.count(Job.technician_id.distinct()))
-            .where(Job.technician_id.in_(working_tech_ids))
-            .where(Job.status.in_(ACTIVE_JOB_STATUSES))
-        ) or 0
-        standby_count = max(0, len(working_tech_ids) - busy_tech_count)
-
-    if standby_count < 3:
-        if request.form:
-            flash("All our emergency technicians are currently dispatched. For immediate help, please call our 24/7 hotline at +65 6123 4567.")
-            return redirect(url_for("service.index"))
-        return jsonify({"error": "Emergency dispatch capacity reached"}), 400
-
+    # Dispatches emergency transactions directly to the platform pool database queue.
     payload = request.form or request.get_json(silent=True) or {}
     customer_address = payload.get("customer_address")
     lock_specification = payload.get("lock_specification", "Not Provided")
@@ -897,11 +1008,10 @@ def emergency_lockout():
             return redirect(url_for("service.index"))
         return jsonify({"error": "customer_address is required"}), 400
 
-    # The record is saved directly to the DB as 'pending_payment'
     booking = Booking(
         customer_id=user.id,
         service_type="Emergency Lockout",
-        scheduled_at=now,
+        scheduled_at=datetime.now(timezone.utc),
         status="pending_payment",
         customer_address=customer_address,
         lock_specification=lock_specification,
@@ -911,3 +1021,59 @@ def emergency_lockout():
 
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))
+
+@service_bp.get("/schedule")
+@role_required("Technician")
+def schedule():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    start_date = request.args.get('start', '').strip()
+    end_date = request.args.get('end', '').strip()
+    status = request.args.get('status', '').strip()
+    
+    try:
+        current_page = int(request.args.get('page', 1))
+    except (ValueError, TypeError):
+        current_page = 1
+
+    per_page = 10
+
+    stmt = select(Job).join(Job.booking).order_by(Booking.scheduled_at.asc())
+    
+    if start_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) >= start_date)
+    if end_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) <= end_date)
+    if status:
+        stmt = stmt.where(Job.status == status)
+
+    total_jobs = db.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    total_pages = max(1, (total_jobs + per_page - 1) // per_page)
+    
+    stmt = stmt.offset((current_page - 1) * per_page).limit(per_page)
+    jobs = db.session.scalars(stmt).all()
+
+    is_ajax = request.args.get('ajax') == '1' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+    if is_ajax:
+        return render_template(
+            "service/service.html", 
+            jobs=jobs, 
+            current_page=current_page, 
+            total_pages=total_pages,
+            start_date=start_date,
+            end_date=end_date,
+            selected_status=status
+        )
+
+    return render_template(
+        "service/service.html", 
+        jobs=jobs, 
+        current_page=current_page, 
+        total_pages=total_pages,
+        start_date=start_date,
+        end_date=end_date,
+        selected_status=status
+    )

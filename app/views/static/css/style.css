@@ -3029,13 +3029,15 @@ main {
 .emergency-media {
     display: grid;
     place-items: center;
-    width: 100%;
-    height: 100%;
+    width: 100px;
+    height: 100px;
+    aspect-ratio: 1 / 1;
     background: #f4d9c3;
     color: #8c3b2c;
     font-size: 18px;
     font-weight: 900;
     letter-spacing: 0.08em;
+    border-radius: var(--radius-md);
 }
 
 .urgent-badge {
@@ -5136,5 +5138,84 @@ main {
 
     .staff-dashboard-grid .dashboard-card {
         min-height: 200px;
+    }
+
+    .emergency-media {
+        width: 78px;
+        height: 78px;
+        font-size: 14px;
+    }
+}
+
+/* Styles the active page anchor to match the other buttons' dimensions while flipping the colors */
+.pagination a.current-page {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+}
+
+/* Securely hides the generic built-in browser browse window component */
+.sr-only-input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Formats your proxy button wrapper cleanly to fit the style of your form fields */
+.file-upload-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 11px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--paper);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    width: fit-content;
+}
+
+.file-upload-trigger-btn:hover {
+    background-color: var(--soft);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+/* presentation typography placeholder tracking selected parameters */
+.file-name-placeholder {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    vertical-align: middle;
+}
+
+/* Color transition indicator highlighting successful attachment values */
+.file-name-placeholder.file-selected {
+    color: var(--ink);
+    font-weight: 700;
+    font-style: normal;
+}
+
+/* Mobile responsive optimization configurations */
+@media (max-width: 640px) {
+    .file-upload-trigger-btn {
+        width: 100%;
+    }
+    .file-name-placeholder {
+        display: block;
+        margin-left: 0;
+        margin-top: 10px;
     }
 }
