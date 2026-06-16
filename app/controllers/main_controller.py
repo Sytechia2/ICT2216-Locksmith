@@ -12,9 +12,7 @@ def index():
     role = getattr(g, "role", None)
     if role in {"Admin", "Technician"}:
         return render_template("index.html", title=f"{role} Workspace")
-    if role == "Customer":
-        return render_template("index.html", title="Your Account")
-    return render_template("index.html", title="Teo Locksmith")
+    return redirect(url_for("catalogue.index"))
 
 
 @main_bp.route("/healthz")
