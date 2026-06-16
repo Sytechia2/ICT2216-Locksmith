@@ -150,7 +150,6 @@ def activate_emergency_booking(booking_id):
         status="assigned"
     )
     db.session.add(assigned_job)
-    db.session.commit()
 
     customer_user = db.session.get(User, booking.customer_id)
     customer_username = customer_user.username if customer_user else "Unknown"
@@ -163,9 +162,6 @@ def activate_emergency_booking(booking_id):
         f"Log into the corporate portal to securely view tracking addresses."
     )
     
-    escaped_message = escape_markdown(raw_message)
-    send_telegram_alert(escaped_message)
-
     audit_log(
         actor_id=booking.customer_id,
         action="EMERGENCY_DISPATCH_ACTIVATED",
@@ -180,6 +176,11 @@ def activate_emergency_booking(booking_id):
             "technician_pool_id": pool_user.id
         }
     )
+    db.session.commit()
+
+    # Send notification only after the transaction is successfully committed
+    escaped_message = escape_markdown(raw_message)
+    send_telegram_alert(escaped_message)
     return True
 
 
@@ -294,7 +295,6 @@ def create_booking():
             status="assigned",
         )
         db.session.add(assigned_job)
-    db.session.commit()
 
     audit_log(
         actor_id=user.id,
@@ -311,6 +311,8 @@ def create_booking():
             "assigned_job_id": assigned_job.id if assigned_job else None
         }
     )
+
+    db.session.commit()
 
     if request.form:
         flash("Booking created successfully.")
@@ -335,7 +337,6 @@ def cancel_booking(booking_id):
 
     booking.status = "cancelled"
     booking.cancelled_at = datetime.now(timezone.utc)
-    db.session.commit()
 
     audit_log(
         actor_id=user.id,
@@ -349,6 +350,8 @@ def cancel_booking(booking_id):
             "cancelled_at": booking.cancelled_at.isoformat()
         }
     )
+
+    db.session.commit()
 
     if request.form:
         flash("Booking cancelled.")
@@ -393,7 +396,6 @@ def reschedule_booking_form(booking_id):
     if customer_address:
         booking.customer_address = customer_address
 
-    db.session.commit()
 
     audit_log(
         actor_id=user.id,
@@ -408,6 +410,8 @@ def reschedule_booking_form(booking_id):
             "status": booking.status,
         },
     )
+
+    db.session.commit()
 
     flash("Booking rescheduled.")
     return redirect(url_for("service.index"))
@@ -436,7 +440,6 @@ def reschedule_booking(booking_id):
     if customer_address:
         booking.customer_address = customer_address
 
-    db.session.commit()
 
     audit_log(
         actor_id=user.id,
@@ -451,6 +454,8 @@ def reschedule_booking(booking_id):
             "status": booking.status,
         },
     )
+
+    db.session.commit()
 
     return jsonify(_booking_to_dict(booking))
 
@@ -590,20 +595,19 @@ def claim_job(job_id):
     if job.technician_id != pool_user.id or job.booking.status != "urgent":
         flash("This emergency response ticket has already been claimed by another unit.")
         return redirect(url_for("service.jobs"))
-
+    
+    previous_status = job.status
+    
     job.technician_id = user_id
     job.status = "in_progress"
     job.started_at = datetime.now(timezone.utc)
-    db.session.commit()
-
-    flash("Emergency dispatch claimed successfully. Proceed to destination.")
-    return redirect(url_for("service.job_detail", job_id=job.id))
 
     audit_log(
         actor_id=user_id,
         action="job.claimed",
         target_type="job",
         target_id=job.id,
+        source_ip=request.remote_addr,
         user_agent=request.user_agent.string,
         details={
             "booking_id": job.booking_id,
@@ -611,6 +615,23 @@ def claim_job(job_id):
             "new_status": job.status,
         },
     )
+    audit_log(
+        actor_id=user_id,
+        action="job.status_updated",
+        target_type="job",
+        target_id=job.id,
+        source_ip=request.remote_addr,
+        user_agent=request.user_agent.string,
+        details={
+            "booking_id": job.booking_id,
+            "previous_status": previous_status,
+            "new_status": job.status,
+        },
+    )
+    db.session.commit()
+
+    flash("Emergency dispatch claimed successfully. Proceed to destination.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
 
 
 @service_bp.post("/jobs/<job_id>/status")
@@ -697,8 +718,6 @@ def update_job_status(job_id):
     else:
         abort(400)
 
-    db.session.commit()
-
     audit_log(
         actor_id=session["user_id"],
         action="job.status_updated",
@@ -712,6 +731,8 @@ def update_job_status(job_id):
             "new_status": job.status
         },
     )
+    db.session.commit()
+
     return redirect(url_for("service.jobs"))
 
 
