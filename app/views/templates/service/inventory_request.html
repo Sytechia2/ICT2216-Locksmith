@@ -50,7 +50,7 @@
                             <strong>{{ request_item.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
                             <ul>
                                 {% for item in request_item.items %}
-                                    <li>{{ item.product.name }} × {{ item.quantity_requested }}</li>
+                                    <li>{{ item.product.name }} x {{ item.quantity_requested }}</li>
                                 {% endfor %}
                             </ul>
                         </article>

@@ -1,9 +1,12 @@
 import os
+import uuid
 from datetime import datetime, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory
-from sqlalchemy import select, func, text
+from PIL import Image, UnidentifiedImageError
+from sqlalchemy import select, func
+from werkzeug.utils import secure_filename
 
 from ..extensions import db
 from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, Product
@@ -18,10 +21,12 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
+ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
+MAX_IMAGE_DIMENSION = 4000
 
-# Directory path entirely outside the application source tree
-UPLOAD_DIR = "/var/locksmith_uploads"
-os.makedirs(UPLOAD_DIR, exist_ok=True)
+# Stored outside the static tree so uploads are only served through authorised Flask routes.
+UPLOAD_DIR = os.environ.get("JOB_UPLOAD_DIR", "/app/instance/job_uploads")
 
 
 
@@ -125,6 +130,75 @@ def _ensure_emergency_pool_user():
     return pool_user
 
 
+def _verify_magic_bytes(file_stream, extension: str) -> bool:
+    header = file_stream.read(12)
+    file_stream.seek(0)
+    ext = extension.lower()
+
+    if ext in {"jpg", "jpeg"}:
+        return header.startswith(b"\xff\xd8\xff")
+    if ext == "png":
+        return header.startswith(b"\x89PNG\r\n\x1a\n")
+    if ext == "webp":
+        return header.startswith(b"RIFF") and header[8:12] == b"WEBP"
+    return False
+
+
+def _save_job_photo(uploaded_file):
+    filename = secure_filename(uploaded_file.filename or "")
+    file_ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
+    if file_ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise ValueError("Invalid file type. Upload JPG, JPEG, PNG, or WEBP.")
+
+    uploaded_file.seek(0, os.SEEK_END)
+    file_length = uploaded_file.tell()
+    uploaded_file.seek(0)
+    if file_length <= 0:
+        raise ValueError("Choose a valid image file.")
+    if file_length > MAX_IMAGE_SIZE:
+        raise ValueError("Image must be 5 MB or smaller.")
+
+    if not _verify_magic_bytes(uploaded_file, file_ext):
+        raise ValueError("Image content does not match the file extension.")
+
+    try:
+        image = Image.open(uploaded_file)
+        image.load()
+    except UnidentifiedImageError as exc:
+        raise ValueError("Could not read the uploaded image.") from exc
+
+    width, height = image.size
+    if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
+        raise ValueError("Image dimensions must be 4000 x 4000 px or smaller.")
+
+    try:
+        os.makedirs(UPLOAD_DIR, exist_ok=True)
+    except OSError as exc:
+        raise ValueError("Upload storage is not writable.") from exc
+    clean_filename = f"{uuid.uuid4()}.{file_ext}"
+    destination = os.path.join(UPLOAD_DIR, clean_filename)
+
+    if file_ext in {"jpg", "jpeg"}:
+        if image.mode not in {"RGB", "L"}:
+            image = image.convert("RGB")
+        try:
+            image.save(destination, format="JPEG")
+        except OSError as exc:
+            raise ValueError("Upload storage is not writable.") from exc
+    elif file_ext == "png":
+        try:
+            image.save(destination, format="PNG")
+        except OSError as exc:
+            raise ValueError("Upload storage is not writable.") from exc
+    else:
+        try:
+            image.save(destination, format="WEBP")
+        except OSError as exc:
+            raise ValueError("Upload storage is not writable.") from exc
+
+    return clean_filename
+
+
 def activate_emergency_booking(booking_id):
     booking = db.session.get(Booking, booking_id)
     if not booking or booking.status != "pending_payment":
@@ -154,16 +228,6 @@ def activate_emergency_booking(booking_id):
     escaped_message = escape_markdown(raw_message)
     send_telegram_alert(escaped_message)
     return True
-
-
-@service_bp.before_app_request
-def ensure_database_columns():
-    """Injects the required text column column dynamically to maintain local schema alignment."""
-    try:
-        db.session.execute(text("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS completion_image VARCHAR(255);"))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
 
 
 @service_bp.get("")
@@ -584,6 +648,43 @@ def create_inventory_request(job_id):
         },
     )
     flash("Inventory request submitted for admin review.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+@service_bp.post("/jobs/<job_id>/photo")
+@role_required("Technician")
+def upload_job_photo(job_id):
+    job = _get_technician_active_job_or_404(job_id)
+
+    uploaded_file = request.files.get("job_photo")
+    if not uploaded_file or not uploaded_file.filename:
+        flash("Choose a job photo to upload.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+
+    try:
+        clean_filename = _save_job_photo(uploaded_file)
+    except ValueError as exc:
+        flash(str(exc))
+        return redirect(url_for("service.job_detail", job_id=job.id))
+
+    previous_image = job.completion_image
+    job.completion_image = clean_filename
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.photo_uploaded",
+        target_type="Job",
+        target_id=job.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={
+            "booking_id": job.booking_id,
+            "previous_image": bool(previous_image),
+            "filename": clean_filename,
+        },
+    )
+    flash("Job photo uploaded.")
     return redirect(url_for("service.job_detail", job_id=job.id))
 
 

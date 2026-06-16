@@ -25,10 +25,10 @@
                 <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
             </dl>
 
-            {% if job.status == "completed" and job.completion_image %}
+            {% if job.completion_image %}
                 <div class="completion-proof">
-                    <p>Completion photo</p>
-                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion photo">
+                    <p>Job photo</p>
+                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Job photo">
                 </div>
             {% endif %}
         </section>
@@ -63,6 +63,19 @@
 
             {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
                 <hr class="panel-divider">
+                <h2>Job photo</h2>
+                <p>Upload an optional job photo for documentation. This is not required to complete the job.</p>
+                <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group proof-upload">
+                        <label for="job_photo">Photo documentation</label>
+                        <input type="file" id="job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
+                        <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                    </div>
+                    <button type="submit" class="button-secondary full-width">Upload photo</button>
+                </form>
+
+                <hr class="panel-divider">
                 <h2>Inventory</h2>
                 <p>Request parts or hardware needed for this assigned job.</p>
                 <a class="button-secondary full-width" href="{{ url_for('service.inventory_request_form', job_id=job.id) }}">Request inventory</a>
@@ -81,7 +94,7 @@
                             <ul>
                                 {% for item in inventory_request.items %}
                                     <li>
-                                        {{ item.product.name }} × {{ item.quantity_requested }}
+                                        {{ item.product.name }} x {{ item.quantity_requested }}
                                         {% if inventory_request.status == "fulfilled" %}
                                             <small>({{ item.quantity_fulfilled }} fulfilled)</small>
                                         {% endif %}
