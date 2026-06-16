@@ -253,7 +253,8 @@ class TestResendVerification:
         with app.app_context():
             first_token = User.query.filter_by(email="test@example.com").first().verification_token_hash
 
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "renamed",
@@ -285,7 +286,8 @@ class TestResendVerification:
         with app.app_context():
             assert User.query.filter_by(email="test@example.com").first().verification_token_hash is None
 
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "attacker",
