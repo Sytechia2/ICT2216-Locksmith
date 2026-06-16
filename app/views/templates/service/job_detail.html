@@ -36,11 +36,16 @@
         <aside class="booking-panel job-action-panel">
             <h2>Next action</h2>
             {% if job.technician.username == "emergency_pool" %}
-                <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
-                <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="button-primary full-width">Claim emergency job</button>
-                </form>
+                {% if has_active_emergency %}
+                    <p>You cannot claim a new emergency job while another is in progress. Please complete your active job first.</p>
+                    <button class="button-primary full-width" disabled>Claim emergency job</button>
+                {% else %}
+                    <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
+                    <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="button-primary full-width">Claim emergency job</button>
+                    </form>
+                {% endif %}
             {% elif job.status == "assigned" and job.technician_id == session["user_id"] %}
                 <p>Accept this assignment when you are ready to begin.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
@@ -78,22 +83,9 @@
     </div>
 </section>
 
-<script>
-    document.addEventListener("DOMContentLoaded", function() {
-        const fileInput = document.getElementById('proof_photo');
-        const fileNameTarget = document.getElementById('file-chosen-name');
+{% endblock %}
 
-        if (fileInput) {
-            fileInput.addEventListener('change', function() {
-                if (this.files && this.files.length > 0) {
-                    fileNameTarget.textContent = this.files[0].name;
-                    fileNameTarget.classList.add('file-selected');
-                } else {
-                    fileNameTarget.textContent = "No file selected";
-                    fileNameTarget.classList.remove('file-selected');
-                }
-            });
-        }
-    });
-</script>
+{% block scripts %}
+{{ super() if super }}
+<script src="{{ url_for('static', filename='js/fileUpload.js') }}"></script>
 {% endblock %}

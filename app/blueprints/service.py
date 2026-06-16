@@ -477,6 +477,16 @@ def job_detail(job_id):
     if not user or user.role not in ("Technician", "Admin"):
         abort(403)
 
+    has_active_emergency = False
+    if user.role == "Technician":
+        # Check if the technician has an active emergency job to determine if they can claim another.
+        active_emergency_job_stmt = (
+            select(Job)
+            .join(Job.booking)
+            .where(Job.technician_id == user.id, Job.status == "in_progress", Booking.service_type == "Emergency Lockout")
+        )
+        has_active_emergency = db.session.scalars(active_emergency_job_stmt).first() is not None
+
     pool_user = _ensure_emergency_pool_user()
 
     if user.role == "Technician":
@@ -485,7 +495,7 @@ def job_detail(job_id):
         if job.technician_id == pool_user.id and job.booking.status != "urgent":
             abort(403)
 
-    return render_template("service/job_detail.html", title=f"Job {job.id}", job=job)
+    return render_template("service/job_detail.html", title=f"Job {job.id}", job=job, has_active_emergency=has_active_emergency)
 
 
 @service_bp.get("/jobs/<job_id>/photo")
@@ -527,13 +537,29 @@ def claim_job(job_id):
     if job is None:
         abort(404)
 
+    user_id = session["user_id"]
+
+    # REMEDIATION: A technician can only handle one emergency at a time.
+    # This check prevents a technician from claiming a new emergency job if they
+    # already have an active one with a status of "in_progress".
+    active_emergency_job_stmt = (
+        select(Job)
+        .join(Job.booking)
+        .where(Job.technician_id == user_id, Job.status == "in_progress", Booking.service_type == "Emergency Lockout")
+    )
+    existing_active_job = db.session.scalars(active_emergency_job_stmt).first()
+
+    if existing_active_job:
+        flash("You must complete your current emergency job before claiming a new one.")
+        return redirect(url_for("service.jobs"))
+
     pool_user = _ensure_emergency_pool_user()
 
     if job.technician_id != pool_user.id or job.booking.status != "urgent":
         flash("This emergency response ticket has already been claimed by another unit.")
         return redirect(url_for("service.jobs"))
 
-    job.technician_id = session["user_id"]
+    job.technician_id = user_id
     job.status = "in_progress"
     job.started_at = datetime.now(timezone.utc)
     db.session.commit()
