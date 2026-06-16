@@ -24,8 +24,9 @@ class Config:
     MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")
     MAIL_DEFAULT_SENDER = os.environ.get("MAIL_DEFAULT_SENDER", "noreply@locksmith.app")
 
-    # Path to HIBP (Have I Been Pwned) offline SHA-1 breach list.
-    HIBP_LIST_PATH = os.environ.get("HIBP_LIST_PATH", "")
+    # API key for the Have I Been Pwned API (optional, for online checks)
+    HIBP_API_KEY = os.environ.get("HIBP_API_KEY", "")
+
 
     # Flask-Limiter storage
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")

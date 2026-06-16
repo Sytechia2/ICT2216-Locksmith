@@ -25,16 +25,17 @@
                 <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
             </dl>
 
-            {% if job.status == "completed" and job.completion_image %}
+            {% if job.completion_image %}
                 <div class="completion-proof">
-                    <p>Completion photo</p>
-                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Completion photo">
+                    <p>Job photo</p>
+                    <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Job photo">
                 </div>
             {% endif %}
         </section>
 
         <aside class="booking-panel job-action-panel">
             <h2>Next action</h2>
+            
             {% if job.technician.username == "emergency_pool" %}
                 {% if has_active_emergency %}
                     <p>You cannot claim a new emergency job while another is in progress. Please complete your active job first.</p>
@@ -46,6 +47,7 @@
                         <button type="submit" class="button-primary full-width">Claim emergency job</button>
                     </form>
                 {% endif %}
+                
             {% elif job.status == "assigned" and job.technician_id == session["user_id"] %}
                 <p>Accept this assignment when you are ready to begin.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
@@ -53,31 +55,83 @@
                     <input type="hidden" name="status" value="accept">
                     <button type="submit" class="button-primary full-width">Accept job</button>
                 </form>
+                
             {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
                 <p>Upload proof of completion to finish this job.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="completed">
                     
-                    <div class="form-group proof-upload">
-                        <label>Proof of completion <span>*</span></label>
-                        
-                        <input type="file" id="proof_photo" name="proof_photo" accept=".jpg,.jpeg,.png,.webp" class="sr-only-input" required>
-                        
-                        <label for="proof_photo" class="file-upload-trigger-btn">
-                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                            Browse Files...
-                        </label>
-                        
-                        <span id="file-chosen-name" class="file-name-placeholder">No file selected</span>
-                        
-                        <small style="display: block; margin-top: 8px;">JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
-                    </div>
+                    {% if not job.completion_image %}
+                        <div class="form-group proof-upload">
+                            <label>Proof of completion <span>*</span></label>
+                            
+                            <input type="file" id="proof_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp" class="sr-only-input" required>
+                            
+                            <label for="proof_photo" class="file-upload-trigger-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                Browse Files...
+                            </label>
+                            
+                            <span id="file-chosen-name" class="file-name-placeholder">No file selected</span>
+                            <small style="display: block; margin-top: 8px;">JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                        </div>
+                    {% endif %}
                     
                     <button type="submit" class="button-primary full-width">Upload and complete job</button>
                 </form>
+                
+            {% elif job.status == "completed" %}
+                <p>This job has been completed. Return to your queue for the next assignment.</p>
             {% else %}
                 <p>No action is available. This job has been completed or claimed by another technician.</p>
+            {% endif %}
+
+            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
+                {% if job.completion_image %}
+                    <hr class="panel-divider">
+                    <h2>Job photo</h2>
+                    <p>Replace the uploaded job photo if the documentation needs to be updated.</p>
+                    <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group proof-upload">
+                            <label for="replace_job_photo">Replace photo</label>
+                            <input type="file" id="replace_job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
+                            <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                        </div>
+                        <button type="submit" class="button-secondary full-width">Upload photo</button>
+                    </form>
+                {% endif %}
+
+                <hr class="panel-divider">
+                <h2>Inventory</h2>
+                <p>Request parts or hardware needed for this assigned job.</p>
+                <a class="button-secondary full-width" href="{{ url_for('service.inventory_request_form', job_id=job.id) }}">Request inventory</a>
+            {% endif %}
+
+            {% if inventory_requests %}
+                <hr class="panel-divider">
+                <h2>Inventory requests</h2>
+                <div class="inventory-request-history compact-inventory-history">
+                    {% for inventory_request in inventory_requests %}
+                        <article>
+                            <div class="inventory-request-head">
+                                <span class="status-badge status-{{ inventory_request.status }}">{{ inventory_request.status|title }}</span>
+                                <strong>{{ inventory_request.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
+                            </div>
+                            <ul>
+                                {% for item in inventory_request.items %}
+                                    <li>
+                                        {{ item.product.name }} x {{ item.quantity_requested }}
+                                        {% if inventory_request.status == "fulfilled" %}
+                                            <small>({{ item.quantity_fulfilled }} fulfilled)</small>
+                                        {% endif %}
+                                    </li>
+                                {% endfor %}
+                            </ul>
+                        </article>
+                    {% endfor %}
+                </div>
             {% endif %}
         </aside>
     </div>

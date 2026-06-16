@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Fingerprint Deadbolt</title>
+  <desc id="desc">Illustration of a biometric fingerprint door lock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="110" y="80" width="580" height="340" rx="28" fill="#ecfdf5"/>
+  <rect x="315" y="110" width="170" height="280" rx="42" fill="#115e59"/>
+  <rect x="350" y="150" width="100" height="84" rx="18" fill="#ccfbf1"/>
+  <path d="M380 205c0-20 15-35 35-35s35 15 35 35M370 220c0 30 18 52 45 62M415 190c15 0 25 10 25 25 0 20-12 38-28 48" fill="none" stroke="#0f172a" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="400" cy="320" r="25" fill="#facc15"/>
+</svg>

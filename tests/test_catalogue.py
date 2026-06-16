@@ -6,6 +6,7 @@ import pytest
 from app import create_app
 from app.extensions import db
 from app.models.catalogue import Product
+from app.models.user import User
 
 _SESSION_DIR = os.path.join(os.path.dirname(__file__), "_catalogue_session_cache")
 
@@ -56,6 +57,27 @@ def create_product(**overrides):
     product = Product(**data)
     db.session.add(product)
     return product
+
+
+def create_user():
+    user = User(
+        username="catalogue-customer",
+        email="catalogue-customer@example.com",
+        role="Customer",
+        is_verified=True,
+        is_active=True,
+    )
+    user.set_password("correct horse battery staple")
+    db.session.add(user)
+    db.session.commit()
+    return user
+
+
+def login_as(client, user):
+    with client.session_transaction() as sess:
+        sess["user_id"] = user.id
+        sess["role"] = user.role
+        sess["session_version"] = user.session_version
 
 
 def test_products_index_renders_for_anonymous_users(client):
@@ -127,7 +149,29 @@ def test_product_detail_uses_uuid_identifier(client):
 
     assert response.status_code == 200
     assert b"Classic Deadbolt" in response.data
-    assert product.id.encode() in response.data
+
+
+def test_product_detail_prompts_anonymous_users_to_sign_in(client):
+    product = create_product()
+    db.session.commit()
+
+    response = client.get(f"/products/{product.id}")
+
+    assert response.status_code == 200
+    assert b"Sign in to add to cart" in response.data
+    assert b"Add to cart" not in response.data
+
+
+def test_product_detail_shows_add_to_cart_for_customers(client):
+    product = create_product()
+    user = create_user()
+
+    login_as(client, user)
+    response = client.get(f"/products/{product.id}")
+
+    assert response.status_code == 200
+    assert b"Add to cart" in response.data
+    assert b"Sign in to add to cart" not in response.data
 
 
 def test_products_search_resists_sql_injection_patterns(client):

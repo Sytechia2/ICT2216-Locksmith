@@ -20,5 +20,5 @@ USER app
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "flask db upgrade && gunicorn --bind 0.0.0.0:5000 --workers 2 --access-logfile - --error-logfile - run:app"]
+CMD ["sh", "-c", "flask db upgrade && python seed_products.py && gunicorn --bind 0.0.0.0:5000 --workers 2 --access-logfile - --error-logfile - run:app"]
 
