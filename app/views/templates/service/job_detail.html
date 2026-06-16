@@ -49,10 +49,17 @@
                     <button type="submit" class="button-primary full-width">Accept job</button>
                 </form>
             {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
-                <p>Mark this job as completed once the work is done.</p>
-                <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
+                <p>Upload job photo documentation and mark this job as completed once the work is done.</p>
+                <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="completed">
+                    {% if not job.completion_image %}
+                        <div class="form-group proof-upload">
+                            <label for="completion_job_photo">Required job photo <span>*</span></label>
+                            <input type="file" id="completion_job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp" required>
+                            <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                        </div>
+                    {% endif %}
                     <button type="submit" class="button-primary full-width">Complete job</button>
                 </form>
             {% elif job.status == "completed" %}
@@ -61,14 +68,14 @@
                 <p>No action is available. This job has been completed or claimed by another technician.</p>
             {% endif %}
 
-            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
+            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] and job.completion_image %}
                 <hr class="panel-divider">
                 <h2>Job photo</h2>
-                <p>Upload an optional job photo for documentation. This is not required to complete the job.</p>
+                <p>Replace the uploaded job photo if the documentation needs to be updated.</p>
                 <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="form-group proof-upload">
-                        <label for="job_photo">Photo documentation</label>
+                        <label for="job_photo">Replace photo</label>
                         <input type="file" id="job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
                         <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
                     </div>

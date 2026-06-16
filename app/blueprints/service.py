@@ -785,6 +785,19 @@ def update_job_status(job_id):
 
     elif job.status == "in_progress":
         if status_action == "completed":
+            uploaded_file = request.files.get("job_photo")
+            if uploaded_file and uploaded_file.filename:
+                try:
+                    clean_filename = _save_job_photo(uploaded_file)
+                except ValueError as exc:
+                    flash(str(exc))
+                    return redirect(url_for("service.job_detail", job_id=job.id))
+                job.completion_image = clean_filename
+
+            if not job.completion_image:
+                flash("Upload a job photo before marking this job as completed.")
+                return redirect(url_for("service.job_detail", job_id=job.id))
+
             job.status = "completed"
             job.completed_at = now
             flash("Job marked as completed.")
