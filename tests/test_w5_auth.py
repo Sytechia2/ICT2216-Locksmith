@@ -34,7 +34,7 @@ class W5TestConfig:
     SESSION_COOKIE_SECURE = False
     MAIL_SERVER = "localhost"
     MAIL_SUPPRESS_SEND = True
-    HIBP_LIST_PATH = ""
+    HIBP_API_KEY = ""
     RATELIMIT_STORAGE_URI = "memory://"
     RATELIMIT_ENABLED = False
 
@@ -87,8 +87,11 @@ REG_DATA = {
 
 def do_register(client, **overrides):
     data = {**REG_DATA, **overrides}
-    with patch("app.controllers.auth_controller.send_verification_email"):
+    with patch("app.controllers.auth_controller.send_verification_email"), \
+         patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
         return client.post("/auth/register", data=data, follow_redirects=True)
+
+
 
 
 def do_login(client, email="test@example.com", password="Test@12345"):
@@ -219,9 +222,12 @@ class TestW501Registration:
         assert b"invalid" in resp2.data.lower() or b"expired" in resp2.data.lower()
 
     def test_hibp_blocks_breached_password(self, client):
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
-            resp = do_register(client, password="Password1!", confirm_password="Password1!")
+        data = {**REG_DATA, "password": "Password1!", "confirm_password": "Password1!"}
+        with patch("app.controllers.auth_controller.send_verification_email"), \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+            resp = client.post("/auth/register", data=data, follow_redirects=True)
         assert b"breach" in resp.data.lower()
+
 
     def test_password_stored_as_argon2id(self, client, app):
         do_register(client)
@@ -395,12 +401,14 @@ class TestW503PasswordReset:
             db.session.commit()
 
         # First use — success
-        resp1 = client.post(
-            f"/auth/reset-password/{token}",
-            data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
-            follow_redirects=True,
-        )
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp1 = client.post(
+                f"/auth/reset-password/{token}",
+                data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
+                follow_redirects=True,
+            )
         assert b"successful" in resp1.data.lower()
+
 
         # Second use — rejected
         resp2 = client.get(f"/auth/reset-password/{token}", follow_redirects=True)
@@ -438,11 +446,13 @@ class TestW503PasswordReset:
             db.session.add(u)
             db.session.commit()
 
-        client.post(
-            f"/auth/reset-password/{token}",
-            data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
-            follow_redirects=True,
-        )
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            client.post(
+                f"/auth/reset-password/{token}",
+                data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
+                follow_redirects=True,
+            )
+
         with app.app_context():
             u = User.query.filter_by(email="sv@example.com").first()
             assert u.session_version == 2
