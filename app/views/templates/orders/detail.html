@@ -30,6 +30,9 @@
                                 <p class="product-category">{{ item.product.category }}</p>
                                 <h3>{{ item.product.name }}</h3>
                                 <p class="muted">Quantity {{ item.quantity }} at ${{ "%.2f"|format(item.unit_price) }} each</p>
+                                {% if order.status == 'completed' %}
+                                    <a class="review-link" href="{{ url_for('reviews.new_review', product_id=item.product.id) }}">Write a review</a>
+                                {% endif %}
                             </div>
                             <div class="cart-item-price"><strong>${{ "%.2f"|format(item.unit_price * item.quantity) }}</strong></div>
                         </article>

@@ -1,8 +1,8 @@
 #Define what valid input should look like for the registration form and login form using Flask-WTF and WTForms.
 import phonenumbers
 from flask_wtf import FlaskForm
-from wtforms import StringField, PasswordField, DateField
-from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional
+from wtforms import StringField, PasswordField, DateField, HiddenField, IntegerField, TextAreaField
+from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional, NumberRange
 import re
 
 
@@ -90,3 +90,20 @@ class TotpDisableForm(FlaskForm):
 class DeleteAccountForm(FlaskForm):
     current_password = PasswordField('Current Password', validators=[DataRequired()])
     token = StringField('Authentication Code', validators=[Optional(), Length(min=6, max=6)])
+
+
+class ReviewForm(FlaskForm):
+    # ``target_type`` plus exactly one id selects what is being reviewed. The
+    # ids below are NEVER trusted for purchase verification - the route
+    # re-checks ownership and completion server-side (W7-01 security note).
+    target_type = HiddenField('Target Type', validators=[DataRequired()])
+    product_id = HiddenField('Product', validators=[Optional()])
+    booking_id = HiddenField('Booking', validators=[Optional()])
+    rating = IntegerField(
+        'Rating',
+        validators=[DataRequired(), NumberRange(min=1, max=5, message='Rating must be between 1 and 5.')],
+    )
+    body = TextAreaField(
+        'Your review',
+        validators=[DataRequired(), Length(min=10, max=2000)],
+    )
