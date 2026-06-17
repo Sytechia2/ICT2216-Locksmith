@@ -1,5 +1,4 @@
 import os
-import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
@@ -19,31 +18,6 @@ from ..services.availability import auto_allocate_technician_for, available_tech
 from app.utils.telegram import send_telegram_alert, escape_markdown
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
-
-@service_bp.app_template_filter('redact_address')
-def redact_address_filter(job: Job):
-    """
-    Redacts numeric characters from a job's address based on its status
-    and the current user's role and assignment.
-    """
-    user = _current_user()
-    if not user:
-        return "Address unavailable"
-
-    if user.role == "Admin":
-        return job.booking.customer_address
-
-    if user.role == "Technician":
-        is_unclaimed = job.technician.username == "emergency_pool"
-        is_unaccepted_by_user = job.technician_id == user.id and job.status == "assigned"
-
-        if is_unclaimed or is_unaccepted_by_user:
-            return re.sub(r'\d', 'X', job.booking.customer_address)
-
-        if job.technician_id != user.id:
-             return re.sub(r'\d', 'X', job.booking.customer_address)
-
-    return job.booking.customer_address
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
@@ -79,6 +53,15 @@ def _booking_to_dict(booking: Booking) -> dict:
         "created_at": booking.created_at.isoformat() if booking.created_at else None,
         "updated_at": booking.updated_at.isoformat() if booking.updated_at else None,
     }
+
+
+def _technician_may_view_address(job: Job, user: User) -> bool:
+    """SR-12 context-gate: a Technician may see a Customer's address and lock
+    specification only for a job assigned to them while it is active
+    (assigned / in_progress). Admins may always view for oversight."""
+    if user.role == "Admin":
+        return True
+    return job.technician_id == user.id and job.status in ACTIVE_JOB_STATUSES
 
 
 def _get_booking_or_403(booking_id: str, user: User) -> Booking:
@@ -663,12 +646,32 @@ def job_detail(job_id):
         .order_by(InventoryRequest.created_at.desc())
     ).all()
 
+    # SR-12: address + lock spec are returned ONLY to the assigned technician
+    # while the job is active (or to an Admin). Otherwise they are stripped here
+    # at the data layer and never passed to the template / sent to the client.
+    can_view_address = _technician_may_view_address(job, user)
+    if can_view_address and user.role == "Technician":
+        # SR-12 / SR-16: log every successful technician address access with
+        # technician ID (actor), customer ID, job ID (target), IP and timestamp.
+        audit_log(
+            actor_id=user.id,
+            action="ADDRESS_ACCESSED",
+            target_type="job",
+            target_id=job.id,
+            source_ip=request.remote_addr,
+            user_agent=request.user_agent.string,
+            details={"customer_id": job.booking.customer_id, "job_status": job.status},
+        )
+
     return render_template(
         "service/job_detail.html",
         title=f"Job {job.id}",
         job=job,
         inventory_requests=inventory_requests,
-        has_active_emergency=has_active_emergency
+        has_active_emergency=has_active_emergency,
+        can_view_address=can_view_address,
+        display_address=job.booking.customer_address if can_view_address else None,
+        display_lock_spec=job.booking.lock_specification if can_view_address else None,
     )
 
 @service_bp.get("/jobs/<job_id>/inventory/request")
@@ -1021,59 +1024,3 @@ def emergency_lockout():
 
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))
-
-@service_bp.get("/schedule")
-@role_required("Technician")
-def schedule():
-    user = _current_user()
-    if not user:
-        abort(401)
-
-    start_date = request.args.get('start', '').strip()
-    end_date = request.args.get('end', '').strip()
-    status = request.args.get('status', '').strip()
-    
-    try:
-        current_page = int(request.args.get('page', 1))
-    except (ValueError, TypeError):
-        current_page = 1
-
-    per_page = 10
-
-    stmt = select(Job).join(Job.booking).order_by(Booking.scheduled_at.asc())
-    
-    if start_date:
-        stmt = stmt.where(func.date(Booking.scheduled_at) >= start_date)
-    if end_date:
-        stmt = stmt.where(func.date(Booking.scheduled_at) <= end_date)
-    if status:
-        stmt = stmt.where(Job.status == status)
-
-    total_jobs = db.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
-    total_pages = max(1, (total_jobs + per_page - 1) // per_page)
-    
-    stmt = stmt.offset((current_page - 1) * per_page).limit(per_page)
-    jobs = db.session.scalars(stmt).all()
-
-    is_ajax = request.args.get('ajax') == '1' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
-
-    if is_ajax:
-        return render_template(
-            "service/service.html", 
-            jobs=jobs, 
-            current_page=current_page, 
-            total_pages=total_pages,
-            start_date=start_date,
-            end_date=end_date,
-            selected_status=status
-        )
-
-    return render_template(
-        "service/service.html", 
-        jobs=jobs, 
-        current_page=current_page, 
-        total_pages=total_pages,
-        start_date=start_date,
-        end_date=end_date,
-        selected_status=status
-    )
