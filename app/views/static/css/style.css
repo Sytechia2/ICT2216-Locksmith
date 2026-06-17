@@ -4323,6 +4323,56 @@ main {
     font-size: 10px;
 }
 
+.auth-card.review-card > button.review-submit-button[type="submit"] {
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 50px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.auth-card.review-card > button.review-submit-button[type="submit"]:hover {
+    background: var(--accent-dark);
+}
+
+.review-select-button {
+    min-width: 104px;
+}
+
+.review-eligible-list {
+    display: grid;
+    gap: 12px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.review-eligible-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.review-eligible-list li:last-child {
+    border-bottom: 0;
+}
+
+.review-eligible-list span {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+.review-eligible-list small {
+    color: var(--muted);
+    font-size: 11px;
+}
+
 .completion-proof {
     margin-top: 24px;
 }
