@@ -20,6 +20,7 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"), index=True)
     rating: Mapped[int] = mapped_column(Integer, nullable=False)
     body: Mapped[str] = mapped_column(Text, nullable=False)
+    image_path: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)
     is_verified_purchase: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 

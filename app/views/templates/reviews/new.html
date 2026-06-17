@@ -13,7 +13,7 @@
 
     {% if form.target_type.data in ['product', 'service'] %}
         {# Focused review form for a single, pre-selected purchase. #}
-        <form class="auth-card review-card" method="POST" action="{{ url_for('reviews.new_review') }}">
+        <form class="auth-card review-card" method="POST" action="{{ url_for('reviews.new_review') }}" enctype="multipart/form-data">
             {{ form.hidden_tag() }}
 
             <div class="form-group">
@@ -41,6 +41,12 @@
                 {{ form.body.label }}
                 {{ form.body(rows=6, placeholder="Share your honest experience (minimum 10 characters).") }}
                 {% for error in form.body.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group proof-upload">
+                {{ form.image.label }}
+                {{ form.image(accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+                {% for error in form.image.errors %}<span class="error">{{ error }}</span>{% endfor %}
             </div>
 
             <button class="button-primary" type="submit">Submit review</button>
