@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Support</p>
+    <h1>Support tickets</h1>
+    <p class="lead">Open a ticket with our support team and review your previous requests.</p>
+
+    <section class="profile-panel">
+        <h2>Open a ticket</h2>
+        <form method="POST" action="{{ url_for('support.create_ticket') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="subject">Subject</label>
+                <input id="subject" name="subject" type="text" maxlength="160" required>
+            </div>
+            <div class="form-group">
+                <label for="body">Message</label>
+                <textarea id="body" name="body" rows="5" required></textarea>
+            </div>
+            <button type="submit">Create ticket</button>
+        </form>
+    </section>
+
+    <section class="profile-panel">
+        <h2>Your tickets</h2>
+        {% if tickets %}
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Subject</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                        <tr>
+                            <td>{{ ticket.subject }}</td>
+                            <td>{{ ticket.status|title }}</td>
+                            <td>{{ ticket.created_at }}</td>
+                            <td><a class="button-secondary" href="{{ url_for('support.detail', ticket_id=ticket.id) }}">View</a></td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>You have no support tickets yet.</p>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}

@@ -27,12 +27,14 @@
                 <a href="{{ url_for('main.index') }}">Workspace</a>
                 <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
                 <a href="{{ url_for('admin.inventory') }}">Inventory</a>
+                <a href="{{ url_for('admin.tickets') }}">Tickets</a>
                 <a href="{{ url_for('admin.review_queue') }}">Reviews</a>
             {% else %}
                 <a href="{{ url_for('catalogue.index') }}">Shop</a>
                 <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Services</a>
                 {% if session.get('user_id') and g.role == 'Customer' %}
                     <a href="{{ url_for('commerce.index') }}">Orders</a>
+                    <a href="{{ url_for('support.index') }}">Tickets</a>
                 {% endif %}
             {% endif %}
             </div>
@@ -65,6 +67,7 @@
                         {% if g.role == 'Customer' %}
                             <a href="{{ url_for('commerce.index') }}">Orders</a>
                             <a href="{{ url_for('service.index') }}">Bookings</a>
+                            <a href="{{ url_for('support.index') }}">Tickets</a>
                             <a href="{{ url_for('reviews.index') }}">Reviews</a>
                         {% endif %}
                         <a href="{{ url_for('auth.logout') }}">Logout</a>

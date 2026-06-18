@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Support ticket</p>
+    <h1>{{ ticket.subject }}</h1>
+    <p class="lead">Status: {{ ticket.status|title }}</p>
+
+    <section class="profile-panel">
+        <h2>Messages</h2>
+        {% for message in ticket.messages %}
+            <article class="profile-note">
+                <strong>{{ message.author.email }}</strong>
+                <p>{{ message.body }}</p>
+            </article>
+        {% endfor %}
+    </section>
+
+    {% if ticket.status != "completed" %}
+        <section class="profile-panel">
+            <h2>Add message</h2>
+            <form method="POST" action="{{ url_for('support.add_message', ticket_id=ticket.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="body">Message</label>
+                    <textarea id="body" name="body" rows="5" required></textarea>
+                </div>
+                <button type="submit">Post message</button>
+            </form>
+        </section>
+    {% endif %}
+
+    <p><a class="button-secondary" href="{{ url_for('support.index') }}">Back to support</a></p>
+</section>
+{% endblock %}

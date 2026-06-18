@@ -5,13 +5,32 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import InventoryMovement, InventoryRequest, Product, Review
+from ..models import InventoryMovement, InventoryRequest, Product, Review, Ticket, TicketMessage
 from ..models.service import Booking, Job
 from ..models.user import User
 from ..security.decorators import role_required
 from ..services import audit_log
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+STAFF_ROLES = ("Admin", "Staff", "admin", "staff")
+TICKET_CATEGORIES = {
+    "new": ("new",),
+    "pending": ("pending",),
+    "completed": ("completed",),
+}
+
+
+def _get_ticket_or_404(ticket_id: str) -> Ticket:
+    try:
+        UUID(ticket_id)
+    except ValueError:
+        abort(404)
+
+    ticket = db.session.get(Ticket, ticket_id)
+    if ticket is None:
+        abort(404)
+    return ticket
 
 
 @admin_bp.get("/bookings")
@@ -322,6 +341,71 @@ def _get_inventory_request_or_404(request_id):
     if inventory_request is None:
         abort(404)
     return inventory_request
+
+
+@admin_bp.get("/tickets")
+@role_required(*STAFF_ROLES)
+def tickets():
+    category = request.args.get("category", "", type=str).strip().lower()
+    stmt = select(Ticket).order_by(Ticket.created_at.desc())
+    if category:
+        if category not in TICKET_CATEGORIES:
+            abort(404)
+        stmt = stmt.where(Ticket.status.in_(TICKET_CATEGORIES[category]))
+    else:
+        stmt = stmt.where(Ticket.status.in_(("new", "pending")))
+
+    return render_template(
+        "admin/tickets.html",
+        title="Support Tickets",
+        tickets=db.session.scalars(stmt).all(),
+        selected_category=category,
+    )
+
+
+@admin_bp.get("/tickets/<ticket_id>")
+@role_required(*STAFF_ROLES)
+def ticket_detail(ticket_id: str):
+    ticket = _get_ticket_or_404(ticket_id)
+    return render_template("admin/ticket_detail.html", title=ticket.subject, ticket=ticket)
+
+
+@admin_bp.post("/tickets/<ticket_id>/messages")
+@role_required(*STAFF_ROLES)
+def respond_ticket(ticket_id: str):
+    ticket = _get_ticket_or_404(ticket_id)
+    body = (request.form.get("body") or "").strip()
+    if not body:
+        flash("Message is required.")
+        return redirect(url_for("admin.ticket_detail", ticket_id=ticket.id))
+
+    ticket.assigned_staff_id = session["user_id"]
+    if ticket.status != "completed":
+        ticket.status = "pending"
+
+    db.session.add(
+        TicketMessage(
+            ticket_id=ticket.id,
+            author_id=session["user_id"],
+            body=body,
+        )
+    )
+    db.session.commit()
+
+    flash("Response sent.")
+    return redirect(url_for("admin.ticket_detail", ticket_id=ticket.id))
+
+
+@admin_bp.post("/tickets/<ticket_id>/complete")
+@role_required(*STAFF_ROLES)
+def complete_ticket(ticket_id: str):
+    ticket = _get_ticket_or_404(ticket_id)
+    ticket.assigned_staff_id = session["user_id"]
+    ticket.status = "completed"
+    db.session.commit()
+
+    flash("Ticket marked completed.")
+    return redirect(url_for("admin.ticket_detail", ticket_id=ticket.id))
 
 
 # --- W7-01 follow-up: review moderation queue (Option 1) -------------------
