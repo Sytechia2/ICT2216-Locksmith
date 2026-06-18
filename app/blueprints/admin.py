@@ -5,7 +5,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import InventoryMovement, InventoryRequest, Product
+from ..models import InventoryMovement, InventoryRequest, Product, Review
 from ..models.service import Booking, Job
 from ..models.user import User
 from ..security.decorators import role_required
@@ -322,3 +322,75 @@ def _get_inventory_request_or_404(request_id):
     if inventory_request is None:
         abort(404)
     return inventory_request
+
+
+# --- W7-01 follow-up: review moderation queue (Option 1) -------------------
+# Clean reviews are auto-approved at submission time; profanity-flagged reviews
+# land here as "flagged" for an admin to approve (publish) or reject.
+
+def _get_review_or_404(review_id):
+    try:
+        UUID(review_id)
+    except ValueError:
+        abort(404)
+    review = db.session.get(Review, review_id)
+    if review is None:
+        abort(404)
+    return review
+
+
+@admin_bp.get("/reviews")
+@role_required("Admin")
+def review_queue():
+    flagged_reviews = db.session.scalars(
+        select(Review)
+        .where(Review.status == Review.STATUS_FLAGGED)
+        .order_by(Review.created_at.asc())
+    ).all()
+    return render_template(
+        "admin/reviews.html",
+        title="Review moderation",
+        flagged_reviews=flagged_reviews,
+    )
+
+
+@admin_bp.post("/reviews/<review_id>/approve")
+@role_required("Admin")
+def approve_review(review_id):
+    review = _get_review_or_404(review_id)
+    if review.status != Review.STATUS_FLAGGED:
+        abort(400)
+    review.status = Review.STATUS_APPROVED
+    db.session.commit()
+    audit_log(
+        actor_id=session["user_id"],
+        action="review.moderation_approved",
+        target_type="Review",
+        target_id=review.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"previous_status": "flagged", "new_status": review.status},
+    )
+    flash("Review approved and published.")
+    return redirect(url_for("admin.review_queue"))
+
+
+@admin_bp.post("/reviews/<review_id>/reject")
+@role_required("Admin")
+def reject_review(review_id):
+    review = _get_review_or_404(review_id)
+    if review.status != Review.STATUS_FLAGGED:
+        abort(400)
+    review.status = Review.STATUS_REJECTED
+    db.session.commit()
+    audit_log(
+        actor_id=session["user_id"],
+        action="review.moderation_rejected",
+        target_type="Review",
+        target_id=review.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"previous_status": "flagged", "new_status": review.status},
+    )
+    flash("Review rejected.")
+    return redirect(url_for("admin.review_queue"))
