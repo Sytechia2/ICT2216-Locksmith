@@ -20,9 +20,9 @@
         <section class="booking-panel">
             <h2>Job details</h2>
             <dl class="detail-list">
-                <div><dt>Address</dt><dd>{{ job|redact_address }}</dd></div>
+                <div><dt>Address</dt><dd>{% if can_view_address %}{{ display_address }}{% else %}<em class="redacted-field">Hidden — visible only while this job is assigned to you and active</em>{% endif %}</dd></div>
                 <div><dt>Scheduled for</dt><dd>{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd></div>
-                <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
+                <div><dt>Customer notes</dt><dd>{% if can_view_address %}{{ display_lock_spec if display_lock_spec else "None provided." }}{% else %}<em class="redacted-field">Hidden</em>{% endif %}</dd></div>
             </dl>
 
             {% if job.completion_image %}
@@ -30,6 +30,35 @@
                     <p>Job photo</p>
                     <img src="{{ url_for('service.serve_photo', job_id=job.id) }}" alt="Job photo">
                 </div>
+            {% endif %}
+
+            <hr class="panel-divider">
+            <h2>Job log</h2>
+            {% if job_logs %}
+                <ul class="job-log-list">
+                    {% for entry in job_logs %}
+                        <li class="job-log-entry">
+                            <div class="job-log-meta">
+                                <strong>{{ entry.author.username }}</strong>
+                                <span>{{ entry.created_at.strftime("%d %b %Y, %H:%M") }}</span>
+                            </div>
+                            <p>{{ entry.body }}</p>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p class="muted">No log entries yet.</p>
+            {% endif %}
+
+            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
+                <form method="POST" action="{{ url_for('service.create_job_log', job_id=job.id) }}" class="job-log-form">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="form-group">
+                        <label for="job_log_body">Add a log entry</label>
+                        <textarea id="job_log_body" name="body" rows="3" maxlength="2000" placeholder="Record an observation or note for this job." required></textarea>
+                    </div>
+                    <button type="submit" class="button-secondary">Add log entry</button>
+                </form>
             {% endif %}
         </section>
 
@@ -129,6 +158,39 @@
                                     </li>
                                 {% endfor %}
                             </ul>
+                        </article>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            {% if session.get("role") == "Technician" and job.technician_id == session["user_id"] and job.status in ["assigned", "in_progress"] %}
+                <hr class="panel-divider">
+                <h2>Request cancellation</h2>
+                {% if has_pending_cancellation %}
+                    <p class="muted">A cancellation request is awaiting admin review.</p>
+                {% else %}
+                    <p>Flag this job for cancellation. An admin must approve it &ndash; the job stays active until then.</p>
+                    <form method="POST" action="{{ url_for('service.request_job_cancellation', job_id=job.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <label for="cancel_reason">Reason</label>
+                            <textarea id="cancel_reason" name="reason" rows="3" maxlength="2000" placeholder="Explain why this job should be cancelled." required></textarea>
+                        </div>
+                        <button type="submit" class="button-secondary full-width">Submit cancellation request</button>
+                    </form>
+                {% endif %}
+            {% endif %}
+
+            {% if cancellation_requests %}
+                <hr class="panel-divider">
+                <h2>Cancellation requests</h2>
+                <div class="inventory-request-history compact-inventory-history">
+                    {% for cr in cancellation_requests %}
+                        <article>
+                            <div class="inventory-request-head">
+                                <span class="status-badge status-{{ cr.status }}">{{ cr.status|title }}</span>
+                                <strong>{{ cr.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
+                            </div>
+                            <p>{{ cr.reason }}</p>
                         </article>
                     {% endfor %}
                 </div>
