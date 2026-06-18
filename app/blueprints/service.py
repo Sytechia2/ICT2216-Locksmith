@@ -1,5 +1,6 @@
 import os
 import re
+import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
@@ -17,31 +18,6 @@ from ..services.image_uploads import save_reencoded_image
 from app.utils.telegram import send_telegram_alert, escape_markdown
 
 service_bp = Blueprint("service", __name__, url_prefix="/service")
-
-@service_bp.app_template_filter('redact_address')
-def redact_address_filter(job: Job):
-    """
-    Redacts numeric characters from a job's address based on its status
-    and the current user's role and assignment.
-    """
-    user = _current_user()
-    if not user:
-        return "Address unavailable"
-
-    if user.role == "Admin":
-        return job.booking.customer_address
-
-    if user.role == "Technician":
-        is_unclaimed = job.technician.username == "emergency_pool"
-        is_unaccepted_by_user = job.technician_id == user.id and job.status == "assigned"
-
-        if is_unclaimed or is_unaccepted_by_user:
-            return re.sub(r'\d', 'X', job.booking.customer_address)
-
-        if job.technician_id != user.id:
-             return re.sub(r'\d', 'X', job.booking.customer_address)
-
-    return job.booking.customer_address
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
@@ -73,6 +49,15 @@ def _booking_to_dict(booking: Booking) -> dict:
         "created_at": booking.created_at.isoformat() if booking.created_at else None,
         "updated_at": booking.updated_at.isoformat() if booking.updated_at else None,
     }
+
+
+def _technician_may_view_address(job: Job, user: User) -> bool:
+    """SR-12 context-gate: a Technician may see a Customer's address and lock
+    specification only for a job assigned to them while it is active
+    (assigned / in_progress). Admins may always view for oversight."""
+    if user.role == "Admin":
+        return True
+    return job.technician_id == user.id and job.status in ACTIVE_JOB_STATUSES
 
 
 def _get_booking_or_403(booking_id: str, user: User) -> Booking:
@@ -607,6 +592,23 @@ def job_detail(job_id):
         cr.status == JobCancellationRequest.STATUS_PENDING for cr in cancellation_requests
     )
 
+    # SR-12: address + lock spec are returned ONLY to the assigned technician
+    # while the job is active (or to an Admin). Otherwise they are stripped here
+    # at the data layer and never passed to the template / sent to the client.
+    can_view_address = _technician_may_view_address(job, user)
+    if can_view_address and user.role == "Technician":
+        # SR-12 / SR-16: log every successful technician address access with
+        # technician ID (actor), customer ID, job ID (target), IP and timestamp.
+        audit_log(
+            actor_id=user.id,
+            action="ADDRESS_ACCESSED",
+            target_type="job",
+            target_id=job.id,
+            source_ip=request.remote_addr,
+            user_agent=request.user_agent.string,
+            details={"customer_id": job.booking.customer_id, "job_status": job.status},
+        )
+
     return render_template(
         "service/job_detail.html",
         title=f"Job {job.id}",
@@ -615,7 +617,10 @@ def job_detail(job_id):
         job_logs=job_logs,
         cancellation_requests=cancellation_requests,
         has_pending_cancellation=has_pending_cancellation,
-        has_active_emergency=has_active_emergency
+        has_active_emergency=has_active_emergency,
+        can_view_address=can_view_address,
+        display_address=job.booking.customer_address if can_view_address else None,
+        display_lock_spec=job.booking.lock_specification if can_view_address else None,
     )
 
 @service_bp.get("/jobs/<job_id>/inventory/request")

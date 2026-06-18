@@ -72,4 +72,6 @@ def schedule():
         start_date=start_date,
         end_date=end_date,
         selected_status=status or "",
+        # SR-12: address shown only for the technician's active jobs.
+        active_statuses=("assigned", "in_progress"),
     )
