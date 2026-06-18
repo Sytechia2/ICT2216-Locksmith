@@ -9,6 +9,8 @@ TECHNICIAN_EMAIL = "temp.tech@example.com"
 TECHNICIAN_PASSWORD = "TempTechPass123!"
 CUSTOMER_EMAIL = "temp.customer@example.com"
 CUSTOMER_PASSWORD = "TempCustomerPass123!"
+ADMIN_EMAIL = "temp.admin@example.com"
+ADMIN_PASSWORD = "TempAdminPass123!"
 
 DEMO_JOBS = [
     {
@@ -129,6 +131,13 @@ def seed_service_jobs():
             role="Customer",
             password=CUSTOMER_PASSWORD,
             full_name="Temp Customer",
+        )
+        admin = _upsert_user(
+            email=ADMIN_EMAIL,
+            username="tempadmin",
+            role="Admin",
+            password=ADMIN_PASSWORD,
+            full_name="Temp Admin",
         )
 
         db.session.flush()
@@ -283,6 +292,8 @@ def seed_service_jobs():
         print("TOTP setup: required on first technician login")
         print(f"Customer email: {CUSTOMER_EMAIL}")
         print(f"Customer password: {CUSTOMER_PASSWORD}")
+        print(f"Admin email: {ADMIN_EMAIL}")
+        print(f"Admin password: {ADMIN_PASSWORD}")
         print(f"Created demo jobs: {created_jobs}")
         print(f"Updated demo jobs: {updated_jobs}")
         print(f"Created demo product orders: {created_orders}")
