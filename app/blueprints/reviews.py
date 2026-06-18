@@ -31,10 +31,12 @@ from flask import (
     render_template,
     request,
     session,
+    send_from_directory,
     url_for,
+    current_app,
 )
 from flask_limiter.util import get_remote_address
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from ..extensions import db, limiter
 from ..forms import ReviewForm
@@ -53,7 +55,7 @@ JOB_COMPLETED = "completed"
 
 TARGET_PRODUCT = "product"
 TARGET_SERVICE = "service"
-REVIEW_UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "instance", "review_uploads")
+REVIEW_UPLOAD_DIR = None
 
 
 def _review_rate_key():
@@ -80,8 +82,18 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
+def _review_upload_dir() -> str:
+    if REVIEW_UPLOAD_DIR:
+        return REVIEW_UPLOAD_DIR
+    return os.path.join(current_app.instance_path, "review_uploads")
+
+
 def _eligible_products(user: User):
     """Products the customer may review: from their completed orders."""
+    reviewed_product_ids = select(Review.product_id).where(
+        Review.customer_id == user.id,
+        Review.product_id.is_not(None),
+    )
     return db.session.scalars(
         select(Product)
         .join(OrderItem, OrderItem.product_id == Product.id)
@@ -89,20 +101,26 @@ def _eligible_products(user: User):
         .where(
             Order.customer_id == user.id,
             Order.status == ORDER_COMPLETED,
+            Product.id.not_in(reviewed_product_ids),
         )
-        .distinct()
-        .order_by(Product.name.asc())
+        .group_by(Product.id)
+        .order_by(func.max(Order.created_at).desc(), Product.name.asc())
     ).all()
 
 
 def _eligible_services(user: User):
     """Service bookings the customer may review: those with a completed job."""
+    reviewed_booking_ids = select(Review.booking_id).where(
+        Review.customer_id == user.id,
+        Review.booking_id.is_not(None),
+    )
     return db.session.scalars(
         select(Booking)
         .join(Job, Job.booking_id == Booking.id)
         .where(
             Booking.customer_id == user.id,
             Job.status == JOB_COMPLETED,
+            Booking.id.not_in(reviewed_booking_ids),
         )
         .order_by(Booking.scheduled_at.desc())
     ).all()
@@ -134,6 +152,25 @@ def _completed_booking_or_none(user: User, booking_id: str):
     return booking
 
 
+def _existing_review_for_target(user: User, *, product_id: str | None = None, booking_id: str | None = None):
+    query = select(Review).where(Review.customer_id == user.id)
+    if product_id:
+        query = query.where(Review.product_id == product_id)
+    elif booking_id:
+        query = query.where(Review.booking_id == booking_id)
+    else:
+        return None
+    return db.session.scalar(query.limit(1))
+
+
+def _customer_reviews(user: User):
+    return db.session.scalars(
+        select(Review)
+        .where(Review.customer_id == user.id)
+        .order_by(Review.created_at.desc())
+    ).all()
+
+
 def _render_form(user: User, form: ReviewForm, *, status: int = 200, error: str | None = None):
     if error:
         flash(error)
@@ -161,6 +198,22 @@ def _audit(action: str, target_type: str, target_id, details: dict):
     )
 
 
+@reviews_bp.get("")
+@reviews_bp.get("/")
+@role_required("Customer")
+def index():
+    user = _current_user()
+    if user is None:
+        abort(401)
+    return render_template(
+        "reviews/index.html",
+        title="My reviews",
+        reviews=_customer_reviews(user),
+        products=_eligible_products(user),
+        bookings=_eligible_services(user),
+    )
+
+
 @reviews_bp.route("/new", methods=["GET", "POST"])
 @limiter.limit("5 per hour", methods=["POST"], key_func=_review_rate_key)
 @role_required("Customer")
@@ -177,9 +230,15 @@ def new_review():
         prefill_product = request.args.get("product_id", "", type=str).strip()
         prefill_booking = request.args.get("booking_id", "", type=str).strip()
         if prefill_product and _is_uuid(prefill_product):
+            if _existing_review_for_target(user, product_id=prefill_product):
+                flash("You have already reviewed this product.")
+                return redirect(url_for("reviews.index"))
             form.target_type.data = TARGET_PRODUCT
             form.product_id.data = prefill_product
         elif prefill_booking and _is_uuid(prefill_booking):
+            if _existing_review_for_target(user, booking_id=prefill_booking):
+                flash("You have already reviewed this service.")
+                return redirect(url_for("reviews.index"))
             form.target_type.data = TARGET_SERVICE
             form.booking_id.data = prefill_booking
         return _render_form(user, form)
@@ -209,6 +268,8 @@ def new_review():
                 product_id,
                 "You can only review a product you have purchased on a completed order.",
             )
+        if _existing_review_for_target(user, product_id=product_id):
+            return _duplicate_review_failed(target_type, product_id, "You have already reviewed this product.")
         review_product_id = product_id
 
     elif target_type == TARGET_SERVICE:
@@ -220,6 +281,8 @@ def new_review():
                 booking_id,
                 "You can only review a service you have completed.",
             )
+        if _existing_review_for_target(user, booking_id=booking_id):
+            return _duplicate_review_failed(target_type, booking_id, "You have already reviewed this service.")
         review_booking_id = booking_id
 
     else:
@@ -253,7 +316,7 @@ def new_review():
     image_path = None
     if uploaded_file and uploaded_file.filename:
         try:
-            image_path = save_reencoded_image(uploaded_file, REVIEW_UPLOAD_DIR)
+            image_path = save_reencoded_image(uploaded_file, _review_upload_dir())
         except ValueError as exc:
             if _wants_json_response():
                 return jsonify(error=str(exc)), 400
@@ -294,7 +357,39 @@ def new_review():
         flash("Thanks - your review was submitted and is awaiting moderation.")
     else:
         flash("Thanks - your review has been published.")
-    return redirect(url_for("reviews.new_review"))
+    return redirect(url_for("reviews.index"))
+
+
+@reviews_bp.get("/<review_id>/image")
+@role_required("Customer")
+def review_image(review_id):
+    user = _current_user()
+    if user is None:
+        abort(401)
+    if not _is_uuid(review_id):
+        abort(404)
+
+    review = db.session.get(Review, review_id)
+    if review is None or review.customer_id != user.id or not review.image_path:
+        abort(404)
+
+    return send_from_directory(_review_upload_dir(), review.image_path)
+
+
+def _duplicate_review_failed(target_type: str, target_id: str, message: str):
+    _audit(
+        "review.denied",
+        "Review",
+        None,
+        {
+            "reason": "duplicate_review",
+            "target_type": target_type,
+            "target_id": target_id if _is_uuid(target_id) else None,
+        },
+    )
+    if _wants_json_response():
+        return jsonify(error=message), 409
+    return _render_form(_current_user(), ReviewForm(), status=400, error=message)
 
 
 def _verification_failed(target_type: str, target_id: str, message: str):

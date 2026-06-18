@@ -4341,6 +4341,53 @@ main {
     min-width: 104px;
 }
 
+.review-section-heading {
+    margin: 0 0 16px;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 28px;
+    font-weight: 500;
+}
+
+.review-history-panel {
+    margin-top: 24px;
+}
+
+.review-history-list {
+    display: grid;
+    gap: 16px;
+    margin-top: 18px;
+}
+
+.review-history-card {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--paper);
+}
+
+.review-history-card h3,
+.review-history-card p {
+    margin: 0;
+}
+
+.review-rating {
+    width: fit-content;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.review-history-image {
+    max-width: 220px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+}
+
 .review-eligible-list {
     display: grid;
     gap: 12px;

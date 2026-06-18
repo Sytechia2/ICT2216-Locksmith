@@ -221,6 +221,35 @@ def test_service_review_success(app, client):
         assert review.status == Review.STATUS_APPROVED
 
 
+def test_customer_cannot_review_same_product_twice(app, client):
+    cid, sv = _create_user(app, "dup_product", "dup_product@example.com")
+    product_id = _create_completed_product_order(app, cid, name="Duplicate Product Lock")
+    _login(client, cid, sv)
+
+    first = client.post("/reviews/new", data=_product_payload(product_id))
+    second = client.post("/reviews/new", data=_product_payload(product_id, body="Trying to review this product again."))
+
+    assert first.status_code == 302
+    assert second.status_code == 400
+    with app.app_context():
+        assert db.session.query(Review).filter_by(customer_id=cid, product_id=product_id).count() == 1
+
+
+def test_customer_cannot_review_same_service_twice(app, client):
+    cid, sv = _create_user(app, "dup_service", "dup_service@example.com")
+    tech_id, _ = _create_user(app, "dup_service_tech", "dup_service_tech@example.com", role="Technician")
+    booking_id = _create_completed_service(app, cid, tech_id)
+    _login(client, cid, sv)
+
+    first = client.post("/reviews/new", data=_service_payload(booking_id))
+    second = client.post("/reviews/new", data=_service_payload(booking_id, body="Trying to review this service again."))
+
+    assert first.status_code == 302
+    assert second.status_code == 400
+    with app.app_context():
+        assert db.session.query(Review).filter_by(customer_id=cid, booking_id=booking_id).count() == 1
+
+
 # --------------------------------------------------------------------------- #
 # 4. Completed service review failure
 # --------------------------------------------------------------------------- #
@@ -342,14 +371,25 @@ def test_rate_limit_enforced(rate_limited_app):
     app = rate_limited_app
     client = app.test_client()
     cid, sv = _create_user(app, "rl_user", "rl_user@example.com")
-    product_id = _create_completed_product_order(app, cid, name="RL Lock")
+    product_ids = [
+        _create_completed_product_order(app, cid, name=f"RL Lock {idx}")
+        for idx in range(6)
+    ]
     _login(client, cid, sv)
 
-    payload = _product_payload(product_id, body="Good reliable lock, happy with it.")
-    first_five = [client.post("/reviews/new", data=payload).status_code for _ in range(5)]
+    first_five = [
+        client.post(
+            "/reviews/new",
+            data=_product_payload(product_ids[idx], body=f"Good reliable lock number {idx}."),
+        ).status_code
+        for idx in range(5)
+    ]
     assert all(status == 302 for status in first_five)
 
-    sixth = client.post("/reviews/new", data=payload)
+    sixth = client.post(
+        "/reviews/new",
+        data=_product_payload(product_ids[5], body="Good reliable lock number six."),
+    )
     assert sixth.status_code == 429
 
 
@@ -380,6 +420,21 @@ def test_customer_can_open_review_page(app, client):
 
     assert resp.status_code == 200
     assert b"Write a review" in resp.data
+
+
+def test_customer_can_view_review_history(app, client):
+    cid, sv = _create_user(app, "history_cust", "history_cust@example.com")
+    product_id = _create_completed_product_order(app, cid, name="History Lock")
+    _login(client, cid, sv)
+    client.post("/reviews/new", data=_product_payload(product_id, body="This product worked very well."))
+
+    resp = client.get("/reviews/")
+
+    assert resp.status_code == 200
+    assert b"My reviews" in resp.data
+    assert b"History Lock" in resp.data
+    assert b"This product worked very well." in resp.data
+    assert b"Products you can review" in resp.data
 
 
 # --------------------------------------------------------------------------- #
