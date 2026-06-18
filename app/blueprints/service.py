@@ -7,7 +7,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select, func, text
 
 from ..extensions import db
-from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, Product
+from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, JobCancellationRequest, JobLog, Product
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
@@ -592,11 +592,29 @@ def job_detail(job_id):
         .order_by(InventoryRequest.created_at.desc())
     ).all()
 
+    job_logs = db.session.scalars(
+        select(JobLog)
+        .where(JobLog.job_id == job.id)
+        .order_by(JobLog.created_at.asc())
+    ).all()
+
+    cancellation_requests = db.session.scalars(
+        select(JobCancellationRequest)
+        .where(JobCancellationRequest.job_id == job.id)
+        .order_by(JobCancellationRequest.created_at.desc())
+    ).all()
+    has_pending_cancellation = any(
+        cr.status == JobCancellationRequest.STATUS_PENDING for cr in cancellation_requests
+    )
+
     return render_template(
         "service/job_detail.html",
         title=f"Job {job.id}",
         job=job,
         inventory_requests=inventory_requests,
+        job_logs=job_logs,
+        cancellation_requests=cancellation_requests,
+        has_pending_cancellation=has_pending_cancellation,
         has_active_emergency=has_active_emergency
     )
 
@@ -698,6 +716,81 @@ def create_inventory_request(job_id):
         },
     )
     flash("Inventory request submitted for admin review.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+@service_bp.post("/jobs/<job_id>/logs")
+@role_required("Technician")
+def create_job_log(job_id):
+    """Append-only job log entry (FR-31). Author is taken from the session."""
+    job = _get_technician_active_job_or_404(job_id)
+    body = request.form.get("body", "", type=str).strip()
+    if not body:
+        flash("Enter a note before saving.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+    body = body[:2000]
+
+    log_entry = JobLog(
+        job_id=job.id,
+        author_id=session["user_id"],
+        body=body,
+    )
+    db.session.add(log_entry)
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.log_added",
+        target_type="JobLog",
+        target_id=log_entry.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": job.id},
+    )
+    flash("Job log entry added.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+@service_bp.post("/jobs/<job_id>/cancel-request")
+@role_required("Technician")
+def request_job_cancellation(job_id):
+    """Raise a PENDING cancellation request (FR-34). Does not cancel the job."""
+    job = _get_technician_active_job_or_404(job_id)
+    reason = request.form.get("reason", "", type=str).strip()
+    if not reason:
+        flash("A reason is required to request cancellation.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+    reason = reason[:2000]
+
+    existing_pending = db.session.scalar(
+        select(JobCancellationRequest).where(
+            JobCancellationRequest.job_id == job.id,
+            JobCancellationRequest.status == JobCancellationRequest.STATUS_PENDING,
+        )
+    )
+    if existing_pending is not None:
+        flash("A cancellation request for this job is already awaiting admin review.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+
+    cancellation_request = JobCancellationRequest(
+        job_id=job.id,
+        technician_id=session["user_id"],
+        reason=reason,
+        status=JobCancellationRequest.STATUS_PENDING,
+    )
+    db.session.add(cancellation_request)
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.cancellation_requested",
+        target_type="JobCancellationRequest",
+        target_id=cancellation_request.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": job.id, "technician_id": session["user_id"]},
+    )
+    flash("Cancellation request submitted for admin review.")
     return redirect(url_for("service.job_detail", job_id=job.id))
 
 
