@@ -1,19 +1,19 @@
 import os
+import re
 import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory, current_app
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select, func, text
-from werkzeug.utils import secure_filename
 
 from ..extensions import db
-from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, Product
+from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, JobCancellationRequest, JobLog, Product
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
 from ..services.availability import auto_allocate_technician_for, available_technicians_for
+from ..services.image_uploads import save_reencoded_image
 
 from app.utils.telegram import send_telegram_alert, escape_markdown
 
@@ -22,10 +22,6 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
 MIN_BOOKING_NOTICE = timedelta(days=1)
-ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
-MAX_IMAGE_DIMENSION = 4000
-
 # Directory path entirely outside the application source tree
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 UPLOAD_DIR = os.path.join(BASE_DIR, "instance", "job_uploads")
@@ -154,73 +150,8 @@ def _ensure_emergency_pool_user():
     return pool_user
 
 
-def _verify_magic_bytes(file_stream, extension: str) -> bool:
-    header = file_stream.read(12)
-    file_stream.seek(0)
-    ext = extension.lower()
-
-    if ext in {"jpg", "jpeg"}:
-        return header.startswith(b"\xff\xd8\xff")
-    if ext == "png":
-        return header.startswith(b"\x89PNG\r\n\x1a\n")
-    if ext == "webp":
-        return header.startswith(b"RIFF") and header[8:12] == b"WEBP"
-    return False
-
-
 def _save_job_photo(uploaded_file):
-    filename = secure_filename(uploaded_file.filename or "")
-    file_ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if file_ext not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValueError("Invalid file type. Upload JPG, JPEG, PNG, or WEBP.")
-
-    uploaded_file.seek(0, os.SEEK_END)
-    file_length = uploaded_file.tell()
-    uploaded_file.seek(0)
-    if file_length <= 0:
-        raise ValueError("Choose a valid image file.")
-    if file_length > MAX_IMAGE_SIZE:
-        raise ValueError("Image must be 5 MB or smaller.")
-
-    if not _verify_magic_bytes(uploaded_file, file_ext):
-        raise ValueError("Image content does not match the file extension.")
-
-    try:
-        image = Image.open(uploaded_file)
-        image.load()
-    except UnidentifiedImageError as exc:
-        raise ValueError("Could not read the uploaded image.") from exc
-
-    width, height = image.size
-    if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
-        raise ValueError("Image dimensions must be 4000 x 4000 px or smaller.")
-
-    try:
-        os.makedirs(UPLOAD_DIR, exist_ok=True)
-    except OSError as exc:
-        raise ValueError("Upload storage is not writable.") from exc
-    clean_filename = f"{uuid.uuid4()}.{file_ext}"
-    destination = os.path.join(UPLOAD_DIR, clean_filename)
-
-    if file_ext in {"jpg", "jpeg"}:
-        if image.mode not in {"RGB", "L"}:
-            image = image.convert("RGB")
-        try:
-            image.save(destination, format="JPEG")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-    elif file_ext == "png":
-        try:
-            image.save(destination, format="PNG")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-    else:
-        try:
-            image.save(destination, format="WEBP")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-
-    return clean_filename
+    return save_reencoded_image(uploaded_file, UPLOAD_DIR)
 
 
 def activate_emergency_booking(booking_id):
@@ -646,6 +577,21 @@ def job_detail(job_id):
         .order_by(InventoryRequest.created_at.desc())
     ).all()
 
+    job_logs = db.session.scalars(
+        select(JobLog)
+        .where(JobLog.job_id == job.id)
+        .order_by(JobLog.created_at.asc())
+    ).all()
+
+    cancellation_requests = db.session.scalars(
+        select(JobCancellationRequest)
+        .where(JobCancellationRequest.job_id == job.id)
+        .order_by(JobCancellationRequest.created_at.desc())
+    ).all()
+    has_pending_cancellation = any(
+        cr.status == JobCancellationRequest.STATUS_PENDING for cr in cancellation_requests
+    )
+
     # SR-12: address + lock spec are returned ONLY to the assigned technician
     # while the job is active (or to an Admin). Otherwise they are stripped here
     # at the data layer and never passed to the template / sent to the client.
@@ -668,6 +614,9 @@ def job_detail(job_id):
         title=f"Job {job.id}",
         job=job,
         inventory_requests=inventory_requests,
+        job_logs=job_logs,
+        cancellation_requests=cancellation_requests,
+        has_pending_cancellation=has_pending_cancellation,
         has_active_emergency=has_active_emergency,
         can_view_address=can_view_address,
         display_address=job.booking.customer_address if can_view_address else None,
@@ -772,6 +721,81 @@ def create_inventory_request(job_id):
         },
     )
     flash("Inventory request submitted for admin review.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+@service_bp.post("/jobs/<job_id>/logs")
+@role_required("Technician")
+def create_job_log(job_id):
+    """Append-only job log entry (FR-31). Author is taken from the session."""
+    job = _get_technician_active_job_or_404(job_id)
+    body = request.form.get("body", "", type=str).strip()
+    if not body:
+        flash("Enter a note before saving.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+    body = body[:2000]
+
+    log_entry = JobLog(
+        job_id=job.id,
+        author_id=session["user_id"],
+        body=body,
+    )
+    db.session.add(log_entry)
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.log_added",
+        target_type="JobLog",
+        target_id=log_entry.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": job.id},
+    )
+    flash("Job log entry added.")
+    return redirect(url_for("service.job_detail", job_id=job.id))
+
+
+@service_bp.post("/jobs/<job_id>/cancel-request")
+@role_required("Technician")
+def request_job_cancellation(job_id):
+    """Raise a PENDING cancellation request (FR-34). Does not cancel the job."""
+    job = _get_technician_active_job_or_404(job_id)
+    reason = request.form.get("reason", "", type=str).strip()
+    if not reason:
+        flash("A reason is required to request cancellation.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+    reason = reason[:2000]
+
+    existing_pending = db.session.scalar(
+        select(JobCancellationRequest).where(
+            JobCancellationRequest.job_id == job.id,
+            JobCancellationRequest.status == JobCancellationRequest.STATUS_PENDING,
+        )
+    )
+    if existing_pending is not None:
+        flash("A cancellation request for this job is already awaiting admin review.")
+        return redirect(url_for("service.job_detail", job_id=job.id))
+
+    cancellation_request = JobCancellationRequest(
+        job_id=job.id,
+        technician_id=session["user_id"],
+        reason=reason,
+        status=JobCancellationRequest.STATUS_PENDING,
+    )
+    db.session.add(cancellation_request)
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.cancellation_requested",
+        target_type="JobCancellationRequest",
+        target_id=cancellation_request.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": job.id, "technician_id": session["user_id"]},
+    )
+    flash("Cancellation request submitted for admin review.")
     return redirect(url_for("service.job_detail", job_id=job.id))
 
 
@@ -1024,3 +1048,59 @@ def emergency_lockout():
 
     flash("Emergency dispatch fee added to your checkout session. Complete payment to alert operators.")
     return redirect(url_for("commerce.cart"))
+
+@service_bp.get("/schedule")
+@role_required("Technician")
+def schedule():
+    user = _current_user()
+    if not user:
+        abort(401)
+
+    start_date = request.args.get('start', '').strip()
+    end_date = request.args.get('end', '').strip()
+    status = request.args.get('status', '').strip()
+    
+    try:
+        current_page = int(request.args.get('page', 1))
+    except (ValueError, TypeError):
+        current_page = 1
+
+    per_page = 10
+
+    stmt = select(Job).join(Job.booking).order_by(Booking.scheduled_at.asc())
+    
+    if start_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) >= start_date)
+    if end_date:
+        stmt = stmt.where(func.date(Booking.scheduled_at) <= end_date)
+    if status:
+        stmt = stmt.where(Job.status == status)
+
+    total_jobs = db.session.scalar(select(func.count()).select_from(stmt.subquery())) or 0
+    total_pages = max(1, (total_jobs + per_page - 1) // per_page)
+    
+    stmt = stmt.offset((current_page - 1) * per_page).limit(per_page)
+    jobs = db.session.scalars(stmt).all()
+
+    is_ajax = request.args.get('ajax') == '1' or request.headers.get('X-Requested-With') == 'XMLHttpRequest'
+
+    if is_ajax:
+        return render_template(
+            "service/service.html", 
+            jobs=jobs, 
+            current_page=current_page, 
+            total_pages=total_pages,
+            start_date=start_date,
+            end_date=end_date,
+            selected_status=status
+        )
+
+    return render_template(
+        "service/service.html", 
+        jobs=jobs, 
+        current_page=current_page, 
+        total_pages=total_pages,
+        start_date=start_date,
+        end_date=end_date,
+        selected_status=status
+    )

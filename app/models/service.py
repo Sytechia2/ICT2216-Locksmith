@@ -61,3 +61,60 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     )
     inventory_requests: Mapped[list["InventoryRequest"]] = relationship(back_populates="job")
     inventory_movements: Mapped[list["InventoryMovement"]] = relationship(back_populates="job")
+    logs: Mapped[list["JobLog"]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+        order_by="JobLog.created_at",
+    )
+    cancellation_requests: Mapped[list["JobCancellationRequest"]] = relationship(
+        back_populates="job",
+        cascade="all, delete-orphan",
+    )
+
+
+class JobLog(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
+    """Append-only technician notes/observations for a job (W6-10, FR-31).
+
+    There is intentionally no edit or delete route. Each entry is attributed to
+    the authenticated technician server-side - never from client input.
+    """
+
+    __tablename__ = "job_logs"
+    __table_args__ = (
+        Index("ix_job_logs_job_created", "job_id", "created_at"),
+    )
+
+    job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), nullable=False, index=True)
+    author_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    body: Mapped[str] = mapped_column(Text, nullable=False)
+
+    job: Mapped["Job"] = relationship(back_populates="logs")
+    author: Mapped["User"] = relationship(foreign_keys=[author_id])
+
+
+class JobCancellationRequest(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
+    """Technician-raised job cancellation request (W6-10, FR-34).
+
+    Does NOT cancel the job. Creates a pending record for an Admin to approve or
+    reject in the moderation queue (W7-06). Mirrors the InventoryRequest pattern.
+    """
+
+    __tablename__ = "job_cancellation_requests"
+    __table_args__ = (
+        Index("ix_job_cancellation_requests_job_status", "job_id", "status"),
+    )
+
+    STATUS_PENDING = "pending"
+    STATUS_APPROVED = "approved"
+    STATUS_REJECTED = "rejected"
+
+    job_id: Mapped[str] = mapped_column(ForeignKey("jobs.id"), nullable=False, index=True)
+    technician_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(30), default=STATUS_PENDING, nullable=False, index=True)
+    reviewed_by_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    reviewed_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
+
+    job: Mapped["Job"] = relationship(back_populates="cancellation_requests")
+    technician: Mapped["User"] = relationship(foreign_keys=[technician_id])
+    reviewed_by: Mapped["User | None"] = relationship(foreign_keys=[reviewed_by_id])
