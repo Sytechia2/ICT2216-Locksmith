@@ -1,13 +1,10 @@
 import os
 import re
-import uuid
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_from_directory, current_app
-from PIL import Image, UnidentifiedImageError
 from sqlalchemy import select, func, text
-from werkzeug.utils import secure_filename
 
 from ..extensions import db
 from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, Product
@@ -15,6 +12,7 @@ from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
 from ..services.availability import auto_allocate_technician_for, available_technicians_for
+from ..services.image_uploads import save_reencoded_image
 
 from app.utils.telegram import send_telegram_alert, escape_markdown
 
@@ -48,10 +46,6 @@ def redact_address_filter(job: Job):
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
 MIN_BOOKING_NOTICE = timedelta(days=1)
-ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
-MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint
-MAX_IMAGE_DIMENSION = 4000
-
 # Directory path entirely outside the application source tree
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 UPLOAD_DIR = os.path.join(BASE_DIR, "instance", "job_uploads")
@@ -171,73 +165,8 @@ def _ensure_emergency_pool_user():
     return pool_user
 
 
-def _verify_magic_bytes(file_stream, extension: str) -> bool:
-    header = file_stream.read(12)
-    file_stream.seek(0)
-    ext = extension.lower()
-
-    if ext in {"jpg", "jpeg"}:
-        return header.startswith(b"\xff\xd8\xff")
-    if ext == "png":
-        return header.startswith(b"\x89PNG\r\n\x1a\n")
-    if ext == "webp":
-        return header.startswith(b"RIFF") and header[8:12] == b"WEBP"
-    return False
-
-
 def _save_job_photo(uploaded_file):
-    filename = secure_filename(uploaded_file.filename or "")
-    file_ext = filename.rsplit(".", 1)[-1].lower() if "." in filename else ""
-    if file_ext not in ALLOWED_IMAGE_EXTENSIONS:
-        raise ValueError("Invalid file type. Upload JPG, JPEG, PNG, or WEBP.")
-
-    uploaded_file.seek(0, os.SEEK_END)
-    file_length = uploaded_file.tell()
-    uploaded_file.seek(0)
-    if file_length <= 0:
-        raise ValueError("Choose a valid image file.")
-    if file_length > MAX_IMAGE_SIZE:
-        raise ValueError("Image must be 5 MB or smaller.")
-
-    if not _verify_magic_bytes(uploaded_file, file_ext):
-        raise ValueError("Image content does not match the file extension.")
-
-    try:
-        image = Image.open(uploaded_file)
-        image.load()
-    except UnidentifiedImageError as exc:
-        raise ValueError("Could not read the uploaded image.") from exc
-
-    width, height = image.size
-    if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
-        raise ValueError("Image dimensions must be 4000 x 4000 px or smaller.")
-
-    try:
-        os.makedirs(UPLOAD_DIR, exist_ok=True)
-    except OSError as exc:
-        raise ValueError("Upload storage is not writable.") from exc
-    clean_filename = f"{uuid.uuid4()}.{file_ext}"
-    destination = os.path.join(UPLOAD_DIR, clean_filename)
-
-    if file_ext in {"jpg", "jpeg"}:
-        if image.mode not in {"RGB", "L"}:
-            image = image.convert("RGB")
-        try:
-            image.save(destination, format="JPEG")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-    elif file_ext == "png":
-        try:
-            image.save(destination, format="PNG")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-    else:
-        try:
-            image.save(destination, format="WEBP")
-        except OSError as exc:
-            raise ValueError("Upload storage is not writable.") from exc
-
-    return clean_filename
+    return save_reencoded_image(uploaded_file, UPLOAD_DIR)
 
 
 def activate_emergency_booking(booking_id):

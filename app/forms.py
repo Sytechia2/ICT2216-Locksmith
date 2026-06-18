@@ -1,6 +1,7 @@
 #Define what valid input should look like for the registration form and login form using Flask-WTF and WTForms.
 import phonenumbers
 from flask_wtf import FlaskForm
+from flask_wtf.file import FileField
 from wtforms import StringField, PasswordField, DateField, HiddenField, IntegerField, TextAreaField
 from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional, NumberRange
 import re
@@ -110,3 +111,4 @@ class ReviewForm(FlaskForm):
         'Your review',
         validators=[DataRequired(), Length(min=10, max=2000)],
     )
+    image = FileField('Review photo', validators=[Optional()])

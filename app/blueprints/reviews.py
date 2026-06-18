@@ -19,6 +19,7 @@ Security model
 * Every outcome is written to the audit log.
 """
 
+import os
 from uuid import UUID
 
 from flask import (
@@ -41,6 +42,7 @@ from ..models import Booking, Job, Order, OrderItem, Product, Review
 from ..models.user import User
 from ..security.decorators import role_required
 from ..services import audit_log
+from ..services.image_uploads import save_reencoded_image
 from ..services.profanity import MODE_REJECT, find_profanity, get_profanity_mode
 
 reviews_bp = Blueprint("reviews", __name__, url_prefix="/reviews")
@@ -51,6 +53,7 @@ JOB_COMPLETED = "completed"
 
 TARGET_PRODUCT = "product"
 TARGET_SERVICE = "service"
+REVIEW_UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "instance", "review_uploads")
 
 
 def _review_rate_key():
@@ -246,6 +249,15 @@ def new_review():
         return _render_form(user, form, status=400, error=message)
 
     status = Review.STATUS_FLAGGED if matched else Review.STATUS_APPROVED
+    uploaded_file = request.files.get("image")
+    image_path = None
+    if uploaded_file and uploaded_file.filename:
+        try:
+            image_path = save_reencoded_image(uploaded_file, REVIEW_UPLOAD_DIR)
+        except ValueError as exc:
+            if _wants_json_response():
+                return jsonify(error=str(exc)), 400
+            return _render_form(user, form, status=400, error=str(exc))
 
     review = Review(
         customer_id=user.id,
@@ -253,6 +265,7 @@ def new_review():
         booking_id=review_booking_id,
         rating=rating,
         body=body,
+        image_path=image_path,
         status=status,
         is_verified_purchase=True,
     )
@@ -270,6 +283,7 @@ def new_review():
             "rating": rating,
             "status": status,
             "matched_terms": matched,
+            "image_attached": image_path is not None,
         },
     )
 

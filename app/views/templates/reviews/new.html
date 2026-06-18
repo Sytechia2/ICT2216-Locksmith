@@ -13,7 +13,7 @@
 
     {% if form.target_type.data in ['product', 'service'] %}
         {# Focused review form for a single, pre-selected purchase. #}
-        <form class="auth-card review-card" method="POST" action="{{ url_for('reviews.new_review') }}">
+        <form class="auth-card review-card" method="POST" action="{{ url_for('reviews.new_review') }}" enctype="multipart/form-data">
             {{ form.hidden_tag() }}
 
             <div class="form-group">
@@ -43,7 +43,13 @@
                 {% for error in form.body.errors %}<span class="error">{{ error }}</span>{% endfor %}
             </div>
 
-            <button class="button-primary" type="submit">Submit review</button>
+            <div class="form-group proof-upload">
+                {{ form.image.label }}
+                {{ form.image(accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp") }}
+                {% for error in form.image.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <button class="button-primary review-submit-button" type="submit">Submit review</button>
         </form>
     {% else %}
         {# Selection view: list everything the customer is eligible to review. #}
@@ -55,7 +61,7 @@
                         {% for product in products %}
                             <li>
                                 <span><strong>{{ product.name }}</strong><small>{{ product.category }}</small></span>
-                                <a class="button-secondary" href="{{ url_for('reviews.new_review', product_id=product.id) }}">Review</a>
+                                <a class="button-primary review-select-button" href="{{ url_for('reviews.new_review', product_id=product.id) }}">Review</a>
                             </li>
                         {% endfor %}
                     </ul>
@@ -71,7 +77,7 @@
                         {% for booking in bookings %}
                             <li>
                                 <span><strong>{{ booking.service_type }}</strong><small>{{ booking.scheduled_at.strftime("%d %b %Y") if booking.scheduled_at else "" }}</small></span>
-                                <a class="button-secondary" href="{{ url_for('reviews.new_review', booking_id=booking.id) }}">Review</a>
+                                <a class="button-primary review-select-button" href="{{ url_for('reviews.new_review', booking_id=booking.id) }}">Review</a>
                             </li>
                         {% endfor %}
                     </ul>
