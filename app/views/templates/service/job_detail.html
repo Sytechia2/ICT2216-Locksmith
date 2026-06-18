@@ -20,7 +20,7 @@
         <section class="booking-panel">
             <h2>Job details</h2>
             <dl class="detail-list">
-                <div><dt>Address</dt><dd>{{ job.booking.customer_address }}</dd></div>
+                <div><dt>Address</dt><dd>{{ job|redact_address }}</dd></div>
                 <div><dt>Scheduled for</dt><dd>{{ job.booking.scheduled_at.strftime("%d %B %Y at %H:%M") }}</dd></div>
                 <div><dt>Customer notes</dt><dd>{{ job.booking.lock_specification if job.booking.lock_specification else "None provided." }}</dd></div>
             </dl>
@@ -35,33 +35,52 @@
 
         <aside class="booking-panel job-action-panel">
             <h2>Next action</h2>
+            
             {% if job.technician.username == "emergency_pool" %}
-                <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
-                <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <button type="submit" class="button-primary full-width">Claim emergency job</button>
-                </form>
+                {% if has_active_emergency %}
+                    <p>You cannot claim a new emergency job while another is in progress. Please complete your active job first.</p>
+                    <button class="button-primary full-width" disabled>Claim emergency job</button>
+                {% else %}
+                    <p>This emergency job is unclaimed. Claim it to take ownership and begin work.</p>
+                    <form method="POST" action="{{ url_for('service.claim_job', job_id=job.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="button-primary full-width">Claim emergency job</button>
+                    </form>
+                {% endif %}
+                
             {% elif job.status == "assigned" and job.technician_id == session["user_id"] %}
                 <p>Accept this assignment when you are ready to begin.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                    <input type="hidden" name="status" value="in_progress">
+                    <input type="hidden" name="status" value="accept">
                     <button type="submit" class="button-primary full-width">Accept job</button>
                 </form>
+                
             {% elif job.status == "in_progress" and job.technician_id == session["user_id"] %}
-                <p>Upload job photo documentation and mark this job as completed once the work is done.</p>
+                <p>Upload proof of completion to finish this job.</p>
                 <form method="POST" action="{{ url_for('service.update_job_status', job_id=job.id) }}" enctype="multipart/form-data">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="status" value="completed">
+                    
                     {% if not job.completion_image %}
                         <div class="form-group proof-upload">
-                            <label for="completion_job_photo">Required job photo <span>*</span></label>
-                            <input type="file" id="completion_job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp" required>
-                            <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
+                            <label>Proof of completion <span>*</span></label>
+                            
+                            <input type="file" id="proof_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp" class="sr-only-input" required>
+                            
+                            <label for="proof_photo" class="file-upload-trigger-btn">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 8px;"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                                Browse Files...
+                            </label>
+                            
+                            <span id="file-chosen-name" class="file-name-placeholder">No file selected</span>
+                            <small style="display: block; margin-top: 8px;">JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
                         </div>
                     {% endif %}
-                    <button type="submit" class="button-primary full-width">Complete job</button>
+                    
+                    <button type="submit" class="button-primary full-width">Upload and complete job</button>
                 </form>
+                
             {% elif job.status == "completed" %}
                 <p>This job has been completed. Return to your queue for the next assignment.</p>
             {% else %}
@@ -76,8 +95,8 @@
                     <form method="POST" action="{{ url_for('service.upload_job_photo', job_id=job.id) }}" enctype="multipart/form-data">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="form-group proof-upload">
-                            <label for="job_photo">Replace photo</label>
-                            <input type="file" id="job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
+                            <label for="replace_job_photo">Replace photo</label>
+                            <input type="file" id="replace_job_photo" name="job_photo" accept=".jpg,.jpeg,.png,.webp">
                             <small>JPG, PNG or WEBP. Maximum 5 MB and 4000 x 4000 px.</small>
                         </div>
                         <button type="submit" class="button-secondary full-width">Upload photo</button>
@@ -117,4 +136,10 @@
         </aside>
     </div>
 </section>
+
+{% endblock %}
+
+{% block scripts %}
+{{ super() if super }}
+<script src="{{ url_for('static', filename='js/fileUpload.js') }}"></script>
 {% endblock %}

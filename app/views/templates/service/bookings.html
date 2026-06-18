@@ -89,7 +89,7 @@
             <div class="cart-panel-heading">
                 <div>
                     <h2>Your bookings</h2>
-                    <p>{{ bookings|length }} booking{% if bookings|length != 1 %}s{% endif %} on record</p>
+                    <p>{{ total_bookings }} booking{% if total_bookings != 1 %}s{% endif %} on record</p>
                 </div>
             </div>
 
@@ -139,6 +139,27 @@
                         </tbody>
                     </table>
                 </div>
+
+                {% if total_pages > 1 %}
+                    <div class="pagination">
+                        {% if current_page > 1 %}
+                            <a href="{{ url_for('service.index', page=current_page-1) }}">Prev</a>
+                        {% endif %}
+                        
+                        {% for page_num in page_range %}
+                            {% if page_num == current_page %}
+                                <a class="current-page">{{ page_num }}</a>
+                            {% else %}
+                                <a href="{{ url_for('service.index', page=page_num) }}">{{ page_num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if current_page < total_pages %}
+                            <a href="{{ url_for('service.index', page=current_page+1) }}">Next</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
             {% else %}
                 <div class="booking-empty">
                     <h3>No service bookings found.</h3>

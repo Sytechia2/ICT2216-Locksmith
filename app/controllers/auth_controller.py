@@ -22,6 +22,7 @@ from app.forms import (
     PasswordChangeForm,
     ProfileDetailsForm,
     RegistrationForm,
+    ResendVerificationForm,
     ResetPasswordForm,
     TotpDisableForm,
     TotpForm,
@@ -53,6 +54,24 @@ def _lockout_duration(lockout_count: int) -> int:
 
 def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode('utf-8')).hexdigest()
+
+
+def _issue_verification(user: User) -> None:
+    """Mint a fresh verification token, persist it, and send the email.
+
+    The commit and the send live together here so the stored hash and the
+    emailed token can never drift apart. A send failure is logged but does not
+    roll back the record — the user can recover via the resend flow.
+    """
+    token = secrets.token_urlsafe(32)
+    user.verification_token_hash = _hash_token(token)
+    user.verification_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+    user.is_verified = False
+    db.session.commit()
+    try:
+        send_verification_email(user.email, token)
+    except Exception:
+        logger.exception("Verification email failed for %s", user.email)
 
 
 def _current_user():
@@ -127,17 +146,17 @@ def register():
             )
             return render_template('auth/register.html', form=form)
 
-        # Check username availability
-        if User.query.filter_by(username=form.username.data).first():
+        existing = User.query.filter_by(email=form.email.data).first()
+
+        # Username availability — exclude the unverified account we may be
+        # refreshing below, so re-registering the same email keeps working.
+        username_q = User.query.filter_by(username=form.username.data)
+        if existing is not None:
+            username_q = username_q.filter(User.id != existing.id)
+        if username_q.first():
             form.username.errors.append("This username is already taken.")
             return render_template('auth/register.html', form=form)
 
-        # Generate token before checking email — same work done regardless
-        token = secrets.token_urlsafe(32)
-        token_hash = _hash_token(token)
-        expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
-
-        existing = User.query.filter_by(email=form.email.data).first()
         if existing is None:
             user = User(
                 username=form.username.data,
@@ -148,24 +167,31 @@ def register():
                 address=form.address.data,
                 date_of_birth=form.date_of_birth.data,
                 is_verified=False,
-                verification_token_hash=token_hash,
-                verification_token_expires_at=expires_at,
             )
             user.set_password(form.password.data)
             db.session.add(user)
-            db.session.commit()
-            try:
-                send_verification_email(form.email.data, token)
-            except Exception:
-                logger.exception("Verification email failed")
+            _issue_verification(user)
+        elif not existing.is_verified:
+            # Unverified account — nobody has proven ownership yet, so let the
+            # latest registration refresh the details and resend, instead of
+            # stranding the user with no way to retry.
+            existing.username = form.username.data
+            existing.first_name = form.first_name.data
+            existing.last_name = form.last_name.data
+            existing.phone = form.phone.data
+            existing.address = form.address.data
+            existing.date_of_birth = form.date_of_birth.data
+            existing.set_password(form.password.data)
+            _issue_verification(existing)
         else:
-            # Email already exists — do dummy hash to equalise timing (SR-03)
+            # Verified email already exists — do dummy hash to equalise timing
+            # (SR-03) and stay silent to avoid email enumeration.
             try:
                 _ph.verify(_DUMMY_HASH, form.password.data)
             except Exception:
                 pass
 
-        # Identical message for both paths
+        # Identical message for every path
         flash("If that email is new to us, a verification link is on its way. Check your inbox.")
         return redirect(url_for('auth.register'))
 
@@ -191,6 +217,21 @@ def verify_email(token):
 
     flash("Email verified! You can now log in.")
     return redirect(url_for('auth.login'))
+
+
+@auth_bp.route('/resend-verification', methods=['GET', 'POST'])
+@limiter.limit("5 per hour", methods=["POST"])
+def resend_verification():
+    form = ResendVerificationForm()
+    if form.validate_on_submit():
+        user = User.query.filter_by(email=form.email.data).first()
+        if user is not None and not user.is_verified:
+            _issue_verification(user)
+        # Identical message whether or not the email exists (anti-enumeration).
+        flash("If that email is registered and not yet verified, a new verification link is on its way.")
+        return redirect(url_for('auth.resend_verification'))
+
+    return render_template('auth/resend_verification.html', form=form)
 
 
 
