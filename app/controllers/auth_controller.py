@@ -7,7 +7,7 @@ import pyotp
 import qrcode
 from datetime import datetime, timedelta, timezone
 from urllib.parse import urlparse
-from app.utils.audit import log_audit
+from app.services.audit import audit_log
 
 
 from flask import Blueprint, abort, current_app, flash, request, redirect, url_for, session, render_template
@@ -241,11 +241,19 @@ def login():
                 user.unlock_token_hash       = _hash_token(unlock_token)
                 user.unlock_token_expires_at = now + timedelta(hours=24)
                 db.session.commit()
-                log_audit('ACCOUNT_LOCKED', user.email, request.remote_addr, {
-                    'lockout_count':    user.lockout_count,
-                    'duration_minutes': duration,
-                    'locked_until':     user.locked_until.isoformat(),
-                })
+                audit_log(
+                    actor_id=user.id,
+                    action='account.locked',
+                    target_type='User',
+                    target_id=user.id,
+                    source_ip=request.remote_addr,
+                    user_agent=request.headers.get("User-Agent"),
+                    details={
+                        'lockout_count':    user.lockout_count,
+                        'duration_minutes': duration,
+                        'locked_until':     user.locked_until.isoformat(),
+                    }
+                )
                 unlock_url = external_url('auth.unlock_account', token=unlock_token)
                 try:
                     send_lockout_email(user.email, duration, unlock_url)
@@ -468,7 +476,7 @@ def availability():
 
         set_availability(user, days, start_time, end_time)
         db.session.commit()
-        log_audit('AVAILABILITY_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
+        audit_log(actor_id=user.id, action='profile.availability_updated', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"))
         flash("Availability updated.")
         return redirect(url_for('profile.availability'))
 
@@ -504,7 +512,7 @@ def update_profile_details():
         user.address = form.address.data or None
         user.date_of_birth = form.date_of_birth.data
         db.session.commit()
-        log_audit('PROFILE_UPDATED', user.email, request.remote_addr, {'user_id': user.id})
+        audit_log(actor_id=user.id, action='profile.updated', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"))
         flash("Profile details updated.")
         return redirect(url_for('auth.profile'))
 
@@ -557,10 +565,7 @@ def update_profile_email():
         except Exception:
             logger.exception("Profile email-change notification failed")
 
-        log_audit('EMAIL_CHANGED', new_email, request.remote_addr, {
-            'user_id': user.id,
-            'old_email': old_email,
-        })
+        audit_log(actor_id=user.id, action='profile.email_changed', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"), details={'old_email': old_email, 'new_email': new_email})
         flash("Email updated. Please verify the new email address before your next login.")
         return redirect(url_for('auth.profile'))
 
@@ -592,7 +597,7 @@ def update_profile_password():
         user.session_version += 1
         db.session.commit()
         session['session_version'] = user.session_version
-        log_audit('PASSWORD_CHANGED', user.email, request.remote_addr, {'user_id': user.id})
+        audit_log(actor_id=user.id, action='profile.password_changed', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"))
         flash("Password changed. Other sessions have been invalidated.")
         return redirect(url_for('auth.profile'))
 
@@ -628,7 +633,7 @@ def profile_setup_totp():
         user.totp_enabled = True
         db.session.commit()
         session.pop('profile_totp_setup_secret', None)
-        log_audit('TOTP_ENABLED', user.email, request.remote_addr, {'user_id': user.id})
+        audit_log(actor_id=user.id, action='profile.totp_enabled', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"))
         flash("Two-factor authentication enabled.")
         return redirect(url_for('auth.profile'))
 
@@ -660,7 +665,7 @@ def profile_disable_totp():
         user.totp_enabled = False
         user.totp_secret = None
         db.session.commit()
-        log_audit('TOTP_DISABLED', user.email, request.remote_addr, {'user_id': user.id})
+        audit_log(actor_id=user.id, action='profile.totp_disabled', target_type='User', target_id=user.id, source_ip=request.remote_addr, user_agent=request.headers.get("User-Agent"))
         flash("Two-factor authentication disabled.")
         return redirect(url_for('auth.profile'))
 
@@ -687,7 +692,16 @@ def delete_profile_account():
 
         user_id = user.id
         old_email = user.email
-        log_audit('ACCOUNT_DELETED', old_email, request.remote_addr, {'user_id': user_id})
+        old_username = user.username
+        audit_log(
+            actor_id=user_id, 
+            action='account.deleted', 
+            target_type='User', 
+            target_id=user_id, 
+            source_ip=request.remote_addr, 
+            user_agent=request.headers.get("User-Agent"),
+            details={'old_email': old_email, 'old_username': old_username}
+        )
         user.username = f"deleted-{user_id}"
         user.email = f"deleted-{user_id}@deleted.local"
         user.password_hash = None
