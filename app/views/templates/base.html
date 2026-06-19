@@ -65,6 +65,7 @@
                         {% if g.role == 'Customer' %}
                             <a href="{{ url_for('commerce.index') }}">Orders</a>
                             <a href="{{ url_for('service.index') }}">Bookings</a>
+                            <a href="{{ url_for('reviews.index') }}">Reviews</a>
                         {% endif %}
                         <a href="{{ url_for('auth.logout') }}">Logout</a>
                     {% endif %}
