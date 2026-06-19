@@ -46,7 +46,7 @@ def redact_address_filter(job: Job):
     return job.booking.customer_address
 
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
-BOOKING_RATE_LIMIT_PER_DAY = 10
+BOOKING_RATE_LIMIT_PER_DAY = 100
 MIN_BOOKING_NOTICE = timedelta(days=1)
 ALLOWED_IMAGE_EXTENSIONS = {"jpg", "jpeg", "png", "webp"}
 MAX_IMAGE_SIZE = 5 * 1024 * 1024  # 5 MB limit constraint

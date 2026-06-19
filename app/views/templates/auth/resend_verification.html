@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-page">
+    <div class="auth-intro">
+        <p class="eyebrow">Account verification</p>
+        <h1>Resend Verification</h1>
+        <p>Didn't get your verification email? We'll send a new link if the account is still unverified.</p>
+    </div>
+    <form class="auth-card" method="POST" novalidate>
+        {{ form.hidden_tag() }}
+
+        <div class="auth-card-heading">
+            <p class="eyebrow">Account verification</p>
+            <h2>Resend Link</h2>
+            <p>Enter your email address.</p>
+        </div>
+
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email(placeholder="you@example.com") }}
+            {% for error in form.email.errors %}
+            <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <button class="button-primary auth-submit" type="submit">Resend verification link</button>
+
+        <div class="auth-links">
+            <a href="{{ url_for('auth.login') }}">Back to login</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

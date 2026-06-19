@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Financial Reports</h1>
+            <p class="lead">Sales revenue and job completion summaries.</p>
+        </div>
+    </div>
+
+    <div class="booking-panel staff-table-panel" style="display: flex; gap: 2rem; flex-wrap: wrap;">
+        <div class="report-card" style="flex: 1; min-width: 300px; padding: 3rem 2rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; text-align: center;">
+            <h3 style="margin-top: 0; color: var(--text-secondary);">Total Revenue</h3>
+            <p style="font-size: 3.5rem; font-weight: 700; color: var(--text-primary); margin: 1rem 0;">
+                ${{ "%.2f"|format(total_revenue) }}
+            </p>
+            <p class="eyebrow">From completed orders</p>
+        </div>
+        
+        <div class="report-card" style="flex: 1; min-width: 300px; padding: 3rem 2rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; text-align: center;">
+            <h3 style="margin-top: 0; color: var(--text-secondary);">Jobs Completed</h3>
+            <p style="font-size: 3.5rem; font-weight: 700; color: var(--text-primary); margin: 1rem 0;">
+                {{ total_jobs_completed }}
+            </p>
+            <p class="eyebrow">Total jobs successfully finished</p>
+        </div>
+    </div>
+</section>
+{% endblock %}

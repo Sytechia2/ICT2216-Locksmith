@@ -1,8 +1,10 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
-from sqlalchemy import select
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for, send_file, current_app
+from sqlalchemy import select, func
+from markupsafe import Markup
+from datetime import datetime
 
 from ..extensions import db
 from ..models import InventoryMovement, InventoryRequest, Product
@@ -10,9 +12,28 @@ from ..models.service import Booking, Job
 from ..models.user import User
 from ..security.decorators import role_required
 from ..services import audit_log
+from ..models.audit_log import AuditLog
+import csv
+from io import StringIO
+from flask import Response
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 
+@admin_bp.context_processor
+def inject_admin_helpers():
+    def format_audit_value(val):
+        if not isinstance(val, str):
+            return val
+        if 'T' in val and '+00:00' in val:
+            try:
+                dt = datetime.fromisoformat(val)
+                return dt.strftime("%Y-%m-%d %I:%M%p")
+            except ValueError:
+                pass
+        if val in ['in_progress', 'assigned', 'completed', 'urgent', 'pending', 'flagged']:
+            return val.replace('_', ' ').capitalize()
+        return val
+    return dict(format_audit_value=format_audit_value)
 
 @admin_bp.get("/bookings")
 @role_required("Admin")
@@ -322,3 +343,224 @@ def _get_inventory_request_or_404(request_id):
     if inventory_request is None:
         abort(404)
     return inventory_request
+
+
+
+# --- W7-01 follow-up: review moderation queue (Option 1) -------------------
+# Clean reviews are auto-approved at submission time; profanity-flagged reviews
+# land here as "flagged" for an admin to approve (publish) or reject.
+
+def _get_review_or_404(review_id):
+    try:
+        UUID(review_id)
+    except ValueError:
+        abort(404)
+    review = db.session.get(Review, review_id)
+    if review is None:
+        abort(404)
+    return review
+
+
+@admin_bp.get("/reviews")
+@role_required("Admin")
+def review_queue():
+    flagged_reviews = db.session.scalars(
+        select(Review)
+        .where(Review.status == Review.STATUS_FLAGGED)
+        .order_by(Review.created_at.asc())
+    ).all()
+    return render_template(
+        "admin/reviews.html",
+        title="Review moderation",
+        flagged_reviews=flagged_reviews,
+    )
+
+
+@admin_bp.post("/reviews/<review_id>/approve")
+@role_required("Admin")
+def approve_review(review_id):
+    review = _get_review_or_404(review_id)
+    if review.status != Review.STATUS_FLAGGED:
+        abort(400)
+    review.status = Review.STATUS_APPROVED
+    db.session.commit()
+    audit_log(
+        actor_id=session["user_id"],
+        action="review.moderation_approved",
+        target_type="Review",
+        target_id=review.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"previous_status": "flagged", "new_status": review.status},
+    )
+    flash("Review approved and published.")
+    return redirect(url_for("admin.review_queue"))
+
+
+@admin_bp.post("/reviews/<review_id>/reject")
+@role_required("Admin")
+def reject_review(review_id):
+    review = _get_review_or_404(review_id)
+    if review.status != Review.STATUS_FLAGGED:
+        abort(400)
+    review.status = Review.STATUS_REJECTED
+    db.session.commit()
+    audit_log(
+        actor_id=session["user_id"],
+        action="review.moderation_rejected",
+        target_type="Review",
+        target_id=review.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"previous_status": "flagged", "new_status": review.status},
+    )
+    flash("Review rejected.")
+    return redirect(url_for("admin.review_queue"))
+
+@admin_bp.get("/audit-log")
+@role_required("Admin")
+def audit_log_view():
+    page = request.args.get("page", 1, type=int)
+    actor_username = request.args.get("actor_username", "").strip()
+    action = request.args.get("action", "").strip()
+    date_from = request.args.get("date_from", "").strip()
+    date_to = request.args.get("date_to", "").strip()
+    source_ip = request.args.get("source_ip", "").strip()
+
+    query = select(AuditLog)
+
+    if actor_username:
+        query = query.join(AuditLog.actor).where(User.username.ilike(f"%{actor_username}%"))
+    if action:
+        query = query.where(AuditLog.action.ilike(f"%{action}%"))
+    if date_from:
+        try:
+            dt_from = datetime.fromisoformat(date_from)
+            query = query.where(AuditLog.occurred_at >= dt_from)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            dt_to = datetime.fromisoformat(date_to)
+            query = query.where(AuditLog.occurred_at <= dt_to)
+        except ValueError:
+            pass
+            
+    if source_ip:
+        query = query.where(AuditLog.source_ip.ilike(f"%{source_ip}%"))
+        
+    query = query.order_by(AuditLog.occurred_at.desc())
+    pagination = db.paginate(query, page=page, per_page=10, error_out=False)
+    
+    distinct_actions = [row[0] for row in db.session.execute(select(AuditLog.action).distinct().order_by(AuditLog.action)).all()]
+    
+    return render_template(
+        "admin/audit_log.html",
+        title="Audit Log",
+        pagination=pagination,
+        actor_username=actor_username,
+        action=action,
+        date_from=date_from,
+        date_to=date_to,
+        source_ip=source_ip,
+        distinct_actions=distinct_actions,
+    )
+
+@admin_bp.get("/audit-log/export")
+@role_required("Admin")
+def export_audit_log():
+    actor_username = request.args.get("actor_username", "").strip()
+    action = request.args.get("action", "").strip()
+    date_from = request.args.get("date_from", "").strip()
+    date_to = request.args.get("date_to", "").strip()
+    source_ip = request.args.get("source_ip", "").strip()
+
+    query = select(AuditLog)
+
+    if actor_username:
+        query = query.join(AuditLog.actor).where(User.username.ilike(f"%{actor_username}%"))
+    if action:
+        query = query.where(AuditLog.action.ilike(f"%{action}%"))
+    if date_from:
+        try:
+            dt_from = datetime.fromisoformat(date_from)
+            query = query.where(AuditLog.occurred_at >= dt_from)
+        except ValueError:
+            pass
+    if date_to:
+        try:
+            dt_to = datetime.fromisoformat(date_to)
+            query = query.where(AuditLog.occurred_at <= dt_to)
+        except ValueError:
+            pass
+            
+    if source_ip:
+        query = query.where(AuditLog.source_ip.ilike(f"%{source_ip}%"))
+        
+    query = query.order_by(AuditLog.occurred_at.desc())
+    logs = db.session.scalars(query).all()
+    count = len(logs)
+    
+    audit_log(
+        actor_id=session["user_id"],
+        action="audit_log.exported",
+        target_type="system",
+        target_id="audit_log",
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={
+            "filters": {
+                "actor_username": actor_username,
+                "action": action,
+                "date_from": date_from,
+                "date_to": date_to,
+                "source_ip": source_ip,
+            },
+            "rows_exported": count
+        },
+    )
+    db.session.commit()
+    
+    si = StringIO()
+    cw = csv.writer(si)
+    cw.writerow(["occurred_at", "actor", "action", "target_type", "target_id", "source_ip", "details"])
+    for log in logs:
+        cw.writerow([
+            log.occurred_at.isoformat(),
+            log.actor.username if log.actor else "System",
+            log.action,
+            log.target_type,
+            log.target_id,
+            log.source_ip,
+            str(log.details) if log.details else ""
+        ])
+        
+    return Response(
+        si.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-disposition": "attachment; filename=audit_log.csv"}
+    )
+
+@admin_bp.get("/reports")
+@role_required("Admin")
+def reports_view():
+    from ..models.commerce import Order
+    from sqlalchemy import func
+    
+    total_revenue = db.session.scalar(
+        select(func.sum(Order.total_amount))
+        .where(Order.status == 'completed')
+    ) or 0
+    
+    total_jobs_completed = db.session.scalar(
+        select(func.count(Job.id))
+        .where(Job.status == 'completed')
+    ) or 0
+
+    return render_template(
+        "admin/reports.html",
+        title="Financial Reports",
+        total_revenue=total_revenue,
+        total_jobs_completed=total_jobs_completed
+    )
+
