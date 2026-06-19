@@ -545,22 +545,59 @@ def export_audit_log():
 @role_required("Admin")
 def reports_view():
     from ..models.commerce import Order
+    from ..models.service import Booking
     from sqlalchemy import func
+    from datetime import datetime, timezone
     
-    total_revenue = db.session.scalar(
-        select(func.sum(Order.total_amount))
-        .where(Order.status == 'completed')
-    ) or 0
+    # Extract filters
+    email = request.args.get("email")
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+    page = request.args.get("page", 1, type=int)
+
+    # Base query for orders
+    order_query = select(Order).join(User).order_by(Order.created_at.desc())
+    revenue_query = select(func.sum(Order.total_amount)).join(User).where(Order.status == 'paid')
+    orders_count_query = select(func.count(Order.id)).join(User).where(Order.status == 'paid')
+
+    if email:
+        order_query = order_query.where(User.email.ilike(f"%{email}%"))
+        revenue_query = revenue_query.where(User.email.ilike(f"%{email}%"))
+        orders_count_query = orders_count_query.where(User.email.ilike(f"%{email}%"))
+
+    if date_from:
+        try:
+            from_dt = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
+            order_query = order_query.where(Order.created_at >= from_dt)
+            revenue_query = revenue_query.where(Order.created_at >= from_dt)
+            orders_count_query = orders_count_query.where(Order.created_at >= from_dt)
+        except ValueError:
+            pass
+
+    if date_to:
+        try:
+            to_dt = datetime.fromisoformat(date_to).replace(tzinfo=timezone.utc)
+            order_query = order_query.where(Order.created_at <= to_dt)
+            revenue_query = revenue_query.where(Order.created_at <= to_dt)
+            orders_count_query = orders_count_query.where(Order.created_at <= to_dt)
+        except ValueError:
+            pass
+
+    total_revenue = db.session.scalar(revenue_query) or 0
+    orders_paginated = db.paginate(order_query, page=page, per_page=20, error_out=False)
     
-    total_jobs_completed = db.session.scalar(
-        select(func.count(Job.id))
-        .where(Job.status == 'completed')
-    ) or 0
+    total_orders_received = db.session.scalar(orders_count_query) or 0
 
     return render_template(
         "admin/reports.html",
         title="Financial Reports",
         total_revenue=total_revenue,
-        total_jobs_completed=total_jobs_completed
+        total_orders_received=total_orders_received,
+        orders=orders_paginated,
+        filters={
+            "email": email or "",
+            "date_from": date_from or "",
+            "date_to": date_to or ""
+        }
     )
 
