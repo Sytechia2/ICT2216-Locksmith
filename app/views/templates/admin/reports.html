@@ -52,6 +52,14 @@
             </p>
             <p class="eyebrow">{% if filters.email or filters.date_from or filters.date_to %}Based on your filters above{% else %}Total paid orders{% endif %}</p>
         </div>
+        
+        <div class="report-card" style="flex: 1; min-width: 300px; padding: 3rem 2rem; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 8px; text-align: center;">
+            <h3 style="margin-top: 0; color: var(--text-secondary);">Jobs Completed</h3>
+            <p style="font-size: 3.5rem; font-weight: 700; color: var(--text-primary); margin: 1rem 0;">
+                {{ total_jobs_completed }}
+            </p>
+            <p class="eyebrow">{% if filters.email or filters.date_from or filters.date_to %}Based on your filters above{% else %}Total completed jobs{% endif %}</p>
+        </div>
     </div>
 
     <div class="booking-panel staff-table-panel">
@@ -64,6 +72,7 @@
                         <th>Order ID</th>
                         <th>Customer</th>
                         <th>Amount</th>
+                        <th>Job Status</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -73,10 +82,18 @@
                             <td>{{ order.id }}</td>
                             <td>{{ order.customer.email }}</td>
                             <td>${{ "%.2f"|format(order.total_amount) }}</td>
+                            <td>
+                                {% set j_status = job_statuses.get(order.id) %}
+                                {% if j_status == 'completed' %}
+                                    <span class="badge badge-success">Completed</span>
+                                {% else %}
+                                    <span class="badge badge-warning">Uncompleted</span>
+                                {% endif %}
+                            </td>
                         </tr>
                     {% else %}
                         <tr>
-                            <td colspan="4" style="text-align: center; padding: 2rem;">No orders found matching your filters.</td>
+                            <td colspan="5" style="text-align: center; padding: 2rem;">No orders found matching your filters.</td>
                         </tr>
                     {% endfor %}
                 </tbody>

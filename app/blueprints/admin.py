@@ -547,7 +547,7 @@ def export_audit_log():
 @role_required("Admin")
 def reports_view():
     from ..models.commerce import Order
-    from ..models.service import Booking
+    from ..models.service import Booking, Job
     from sqlalchemy import func
     from datetime import datetime, timezone
     
@@ -561,11 +561,13 @@ def reports_view():
     order_query = select(Order).join(User).order_by(Order.created_at.desc())
     revenue_query = select(func.sum(Order.total_amount)).join(User).where(Order.status == 'paid')
     orders_count_query = select(func.count(Order.id)).join(User).where(Order.status == 'paid')
+    jobs_count_query = select(func.count(Job.id)).join(Booking).join(User, Booking.customer_id == User.id).where(Job.status == 'completed')
 
     if email:
         order_query = order_query.where(User.email.ilike(f"%{email}%"))
         revenue_query = revenue_query.where(User.email.ilike(f"%{email}%"))
         orders_count_query = orders_count_query.where(User.email.ilike(f"%{email}%"))
+        jobs_count_query = jobs_count_query.where(User.email.ilike(f"%{email}%"))
 
     if date_from:
         try:
@@ -573,6 +575,7 @@ def reports_view():
             order_query = order_query.where(Order.created_at >= from_dt)
             revenue_query = revenue_query.where(Order.created_at >= from_dt)
             orders_count_query = orders_count_query.where(Order.created_at >= from_dt)
+            jobs_count_query = jobs_count_query.where(Job.completed_at >= from_dt)
         except ValueError:
             pass
 
@@ -582,20 +585,35 @@ def reports_view():
             order_query = order_query.where(Order.created_at <= to_dt)
             revenue_query = revenue_query.where(Order.created_at <= to_dt)
             orders_count_query = orders_count_query.where(Order.created_at <= to_dt)
+            jobs_count_query = jobs_count_query.where(Job.completed_at <= to_dt)
         except ValueError:
             pass
 
     total_revenue = db.session.scalar(revenue_query) or 0
     orders_paginated = db.paginate(order_query, page=page, per_page=20, error_out=False)
     
+    order_ids = [o.id for o in orders_paginated.items]
+    job_statuses = {}
+    if order_ids:
+        job_statuses = dict(
+            db.session.execute(
+                select(Booking.order_id, Job.status)
+                .join(Job, Booking.id == Job.booking_id)
+                .where(Booking.order_id.in_(order_ids))
+            ).all()
+        )
+
     total_orders_received = db.session.scalar(orders_count_query) or 0
+    total_jobs_completed = db.session.scalar(jobs_count_query) or 0
 
     return render_template(
         "admin/reports.html",
         title="Financial Reports",
         total_revenue=total_revenue,
         total_orders_received=total_orders_received,
+        total_jobs_completed=total_jobs_completed,
         orders=orders_paginated,
+        job_statuses=job_statuses,
         filters={
             "email": email or "",
             "date_from": date_from or "",
@@ -607,6 +625,7 @@ def reports_view():
 @role_required("Admin")
 def export_reports():
     from ..models.commerce import Order
+    from ..models.service import Booking, Job
     from ..models.user import User
     from ..services import audit_log
     from sqlalchemy import select
@@ -642,6 +661,17 @@ def export_reports():
     orders = db.session.scalars(query).all()
     count = len(orders)
     
+    order_ids = [o.id for o in orders]
+    job_statuses = {}
+    if order_ids:
+        job_statuses = dict(
+            db.session.execute(
+                select(Booking.order_id, Job.status)
+                .join(Job, Booking.id == Job.booking_id)
+                .where(Booking.order_id.in_(order_ids))
+            ).all()
+        )
+    
     audit_log(
         actor_id=session["user_id"],
         action="reports.exported",
@@ -662,13 +692,16 @@ def export_reports():
     
     si = StringIO()
     cw = csv.writer(si)
-    cw.writerow(["created_at", "order_id", "customer_email", "amount"])
+    cw.writerow(["created_at", "order_id", "customer_email", "amount", "job_status"])
     for order in orders:
+        j_status = job_statuses.get(order.id)
+        status_text = "completed" if j_status == "completed" else "uncompleted"
         cw.writerow([
             order.created_at.isoformat(),
             order.id,
             order.customer.email if order.customer else "Unknown",
-            f"{order.total_amount:.2f}"
+            f"{order.total_amount:.2f}",
+            status_text
         ])
         
     return Response(
