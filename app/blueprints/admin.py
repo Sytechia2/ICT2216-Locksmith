@@ -7,7 +7,7 @@ from markupsafe import Markup
 from datetime import datetime
 
 from ..extensions import db
-from ..models import InventoryMovement, InventoryRequest, Product
+from ..models import InventoryMovement, InventoryRequest, Product, Review
 from ..models.service import Booking, Job
 from ..models.user import User
 from ..security.decorators import role_required
