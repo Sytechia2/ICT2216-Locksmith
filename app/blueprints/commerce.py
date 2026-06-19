@@ -447,6 +447,19 @@ def checkout():
 
     _clear_cart()
 
+    audit_details = {
+        "item_count": sum(item["quantity"] for item in cart_items),
+        "total_amount": f"{Decimal(order.total_amount):.2f}",
+    }
+    
+    product_ids = [item["product"].id for item in cart_items if not item["product"].id.startswith("emergency_")]
+    if product_ids:
+        audit_details["product_ids"] = product_ids
+        
+    emergency_ids = [item["product"].id.replace("emergency_", "") for item in cart_items if item["product"].id.startswith("emergency_")]
+    if emergency_ids:
+        audit_details["emergency_booking_ids"] = emergency_ids
+
     audit_log(
         actor_id=user.id,
         action="ORDER_CREATED",
@@ -454,11 +467,7 @@ def checkout():
         target_id=order.id,
         source_ip=request.remote_addr,
         user_agent=request.user_agent.string,
-        details={
-            "item_count": sum(item["quantity"] for item in cart_items),
-            "product_ids": [item["product"].id for item in cart_items if not item["product"].id.startswith("emergency_")],
-            "total_amount": f"{Decimal(order.total_amount):.2f}",
-        },
+        details=audit_details,
     )
 
     return_payload = {

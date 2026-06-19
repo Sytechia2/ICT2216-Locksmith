@@ -22,6 +22,8 @@ admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
 @admin_bp.context_processor
 def inject_admin_helpers():
     def format_audit_value(val):
+        if isinstance(val, list):
+            return ", ".join(str(v) for v in val)
         if not isinstance(val, str):
             return val
         if 'T' in val and '+00:00' in val:
@@ -601,3 +603,76 @@ def reports_view():
         }
     )
 
+@admin_bp.get("/reports/export")
+@role_required("Admin")
+def export_reports():
+    from ..models.commerce import Order
+    from ..models.user import User
+    from ..services import audit_log
+    from sqlalchemy import select
+    from datetime import datetime, timezone
+    import csv
+    from io import StringIO
+    from flask import Response
+    
+    email = request.args.get("email", "").strip()
+    date_from = request.args.get("date_from", "").strip()
+    date_to = request.args.get("date_to", "").strip()
+
+    query = select(Order).join(User).where(Order.status == 'paid')
+
+    if email:
+        query = query.where(User.email.ilike(f"%{email}%"))
+
+    if date_from:
+        try:
+            from_dt = datetime.fromisoformat(date_from).replace(tzinfo=timezone.utc)
+            query = query.where(Order.created_at >= from_dt)
+        except ValueError:
+            pass
+
+    if date_to:
+        try:
+            to_dt = datetime.fromisoformat(date_to).replace(tzinfo=timezone.utc)
+            query = query.where(Order.created_at <= to_dt)
+        except ValueError:
+            pass
+
+    query = query.order_by(Order.created_at.desc())
+    orders = db.session.scalars(query).all()
+    count = len(orders)
+    
+    audit_log(
+        actor_id=session["user_id"],
+        action="reports.exported",
+        target_type="system",
+        target_id="financial_reports",
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={
+            "filters": {
+                "email": email,
+                "date_from": date_from,
+                "date_to": date_to,
+            },
+            "rows_exported": count
+        },
+    )
+    db.session.commit()
+    
+    si = StringIO()
+    cw = csv.writer(si)
+    cw.writerow(["created_at", "order_id", "customer_email", "amount"])
+    for order in orders:
+        cw.writerow([
+            order.created_at.isoformat(),
+            order.id,
+            order.customer.email if order.customer else "Unknown",
+            f"{order.total_amount:.2f}"
+        ])
+        
+    return Response(
+        si.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-disposition": "attachment; filename=financial_reports.csv"}
+    )
