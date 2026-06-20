@@ -331,8 +331,8 @@ def remove_cart_item(product_id: str):
         
         # Security Boundary: Only allow removal if it matches the current user's session
         if booking and user and booking.customer_id == user.id and booking.status == "pending_payment":
-            booking.status = "cancelled"
-            booking.cancelled_at = datetime.now(timezone.utc)
+            # Never paid/confirmed, so drop the draft entirely instead of leaving a cancelled record behind.
+            db.session.delete(booking)
             db.session.commit()
 
         if _wants_json_response():
@@ -387,7 +387,7 @@ def checkout():
 
     order = Order(
         customer_id=user.id,
-        status="paid",
+        status="completed",
         shipping_address=shipping_address,
         total_amount=total,
     )

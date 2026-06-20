@@ -46,13 +46,9 @@
                     <button class="button-primary" type="submit">Add to cart</button>
                 </form>
             {% elif product.stock_quantity > 0 and session.get('user_id') %}
-                <div class="product-purchase-form">
-                    <span class="muted">Staff accounts cannot place orders.</span>
-                </div>
+                <p class="muted">Staff accounts cannot place orders.</p>
             {% elif product.stock_quantity > 0 %}
-                <div class="product-purchase-form">
-                    <a class="button-primary" href="{{ url_for('auth.login') }}">Sign in to add to cart</a>
-                </div>
+                <a class="button-primary" href="{{ url_for('auth.login') }}">Sign in to add to cart</a>
             {% endif %}
 
             <dl class="product-assurances">
