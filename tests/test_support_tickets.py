@@ -134,3 +134,26 @@ def test_customer_can_post_followup_and_staff_can_complete_ticket(app, client):
         assert ticket.assigned_staff_id == staff_id
         messages = db.session.query(TicketMessage).filter_by(ticket_id=ticket_id).all()
         assert len(messages) == 2
+
+
+def test_staff_can_mark_completed_ticket_pending_again(app, client):
+    customer_id, customer_session = _create_user(app, "reopen", "reopen.support@example.com")
+    staff_id, staff_session = _create_user(app, "reopenadmin", "reopenadmin.support@example.com", role="Admin")
+
+    _login_user(client, customer_id, customer_session)
+    response = client.post(
+        "/support/tickets",
+        json={"subject": "Reopen test", "body": "Initial message"},
+    )
+    ticket_id = response.get_json()["id"]
+
+    _login_user(client, staff_id, staff_session, role="Admin")
+    assert client.post(f"/admin/tickets/{ticket_id}/complete").status_code == 302
+
+    pending_response = client.post(f"/admin/tickets/{ticket_id}/pending")
+    assert pending_response.status_code == 302
+
+    with app.app_context():
+        ticket = db.session.get(Ticket, ticket_id)
+        assert ticket.status == "pending"
+        assert ticket.assigned_staff_id == staff_id

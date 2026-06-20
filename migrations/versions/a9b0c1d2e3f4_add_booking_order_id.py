@@ -16,9 +16,16 @@ depends_on = None
 
 
 def upgrade():
+    bind = op.get_bind()
+    inspector = sa.inspect(bind)
+    booking_columns = {column["name"] for column in inspector.get_columns("bookings")}
+    booking_indexes = {index["name"] for index in inspector.get_indexes("bookings")}
+
     with op.batch_alter_table("bookings", schema=None) as batch_op:
-        batch_op.add_column(sa.Column("order_id", sa.String(length=36), nullable=True))
-        batch_op.create_index(batch_op.f("ix_bookings_order_id"), ["order_id"], unique=False)
+        if "order_id" not in booking_columns:
+            batch_op.add_column(sa.Column("order_id", sa.String(length=36), nullable=True))
+        if "ix_bookings_order_id" not in booking_indexes:
+            batch_op.create_index(batch_op.f("ix_bookings_order_id"), ["order_id"], unique=False)
 
 
 def downgrade():

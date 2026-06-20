@@ -396,6 +396,18 @@ def respond_ticket(ticket_id: str):
     return redirect(url_for("admin.ticket_detail", ticket_id=ticket.id))
 
 
+@admin_bp.post("/tickets/<ticket_id>/pending")
+@role_required(*STAFF_ROLES)
+def pending_ticket(ticket_id: str):
+    ticket = _get_ticket_or_404(ticket_id)
+    ticket.assigned_staff_id = session["user_id"]
+    ticket.status = "pending"
+    db.session.commit()
+
+    flash("Ticket marked pending.")
+    return redirect(url_for("admin.ticket_detail", ticket_id=ticket.id))
+
+
 @admin_bp.post("/tickets/<ticket_id>/complete")
 @role_required(*STAFF_ROLES)
 def complete_ticket(ticket_id: str):

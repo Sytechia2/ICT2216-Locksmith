@@ -7,7 +7,6 @@
     <p class="lead">Review unresolved tickets by default, or switch category.</p>
 
     <nav class="action-row" aria-label="Ticket categories">
-        <a class="button-secondary" href="{{ url_for('admin.tickets') }}">Unsettled</a>
         <a class="button-secondary" href="{{ url_for('admin.tickets', category='new') }}">New</a>
         <a class="button-secondary" href="{{ url_for('admin.tickets', category='pending') }}">Pending</a>
         <a class="button-secondary" href="{{ url_for('admin.tickets', category='completed') }}">Completed</a>
