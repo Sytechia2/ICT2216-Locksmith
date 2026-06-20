@@ -63,6 +63,13 @@ def test_technician_schedule_is_limited_to_current_technician(app, client):
     assert b"2026-06-16" in own_schedule.data
 
 
+def test_dead_service_schedule_route_is_removed(app, client):
+    # The /service/schedule route was an orphaned duplicate of /jobs/schedule
+    # (unfiltered query + missing template). It has been removed; guard against
+    # it being reintroduced.
+    assert client.get("/service/schedule").status_code == 404
+
+
 def test_thursday_unavailability_skips_technician_for_auto_allocation(app, client):
     tech_id, tech_session = _create_user(app, "tech", "tech.availability@example.com", role="Technician")
     _login_user(client, tech_id, tech_session)
