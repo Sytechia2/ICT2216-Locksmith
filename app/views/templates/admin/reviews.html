@@ -53,6 +53,13 @@
                                 <button type="submit" class="button-secondary">Reject</button>
                             </form>
                         </div>
+
+                        <form class="moderation-edit-form" method="POST" action="{{ url_for('admin.edit_review', review_id=review.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <label for="edit-body-{{ review.id }}">Edit review text before publishing</label>
+                            <textarea id="edit-body-{{ review.id }}" name="body" rows="3" required>{{ review.body }}</textarea>
+                            <button type="submit" class="button-secondary">Save edit &amp; publish</button>
+                        </form>
                     </article>
                 {% endfor %}
             </div>
