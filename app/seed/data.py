@@ -1,11 +1,49 @@
+"""Demo/seed data — the single source of truth for `flask seed`.
+
+Everything the seed runners need lives here as plain data structures so demo
+content can be edited in one place instead of across three scripts.
+"""
+import os
+from datetime import datetime, timezone
 from decimal import Decimal
 
-from app import create_app
-from app.extensions import db
-from app.models.catalogue import Product
+
+def staff_seed_data():
+    """Initial staff accounts (2 Admins + 2 Technicians).
+
+    Credentials come from ``SEED_*`` environment variables when present, with
+    local-dev fallbacks otherwise. Read at call time so env changes take effect
+    without re-importing.
+    """
+    return [
+        {
+            "role": "Admin",
+            "username": os.environ.get("SEED_ADMIN1_USERNAME", "admin1"),
+            "email": os.environ.get("SEED_ADMIN1_EMAIL", "admin1@teolocksmith.com"),
+            "password": os.environ.get("SEED_ADMIN1_PASSWORD", "ChangeMe!Admin1"),
+        },
+        {
+            "role": "Admin",
+            "username": os.environ.get("SEED_ADMIN2_USERNAME", "admin2"),
+            "email": os.environ.get("SEED_ADMIN2_EMAIL", "admin2@teolocksmith.com"),
+            "password": os.environ.get("SEED_ADMIN2_PASSWORD", "ChangeMe!Admin2"),
+        },
+        {
+            "role": "Technician",
+            "username": os.environ.get("SEED_TECH1_USERNAME", "tech1"),
+            "email": os.environ.get("SEED_TECH1_EMAIL", "tech1@teolocksmith.com"),
+            "password": os.environ.get("SEED_TECH1_PASSWORD", "ChangeMe!Tech1"),
+        },
+        {
+            "role": "Technician",
+            "username": os.environ.get("SEED_TECH2_USERNAME", "tech2"),
+            "email": os.environ.get("SEED_TECH2_EMAIL", "tech2@teolocksmith.com"),
+            "password": os.environ.get("SEED_TECH2_PASSWORD", "ChangeMe!Tech2"),
+        },
+    ]
 
 
-SAMPLE_PRODUCTS = [
+PRODUCTS = [
     # --- Locks ---
     {
         "name": "Classic Deadbolt",
@@ -175,34 +213,135 @@ SAMPLE_PRODUCTS = [
 ]
 
 
-def seed_products():
-    app = create_app()
+# Demo accounts for the service-jobs scenario. `other_*` exist to exercise
+# ownership / IDOR checks (their data must NOT surface for the temp technician).
+DEMO_USERS = {
+    "technician": {
+        "email": "temp.tech@example.com",
+        "username": "temptech",
+        "role": "Technician",
+        "password": "TempTechPass123!",
+        "full_name": "Temp Technician",
+    },
+    "customer": {
+        "email": "temp.customer@example.com",
+        "username": "tempcustomer",
+        "role": "Customer",
+        "password": "TempCustomerPass123!",
+        "full_name": "Temp Customer",
+    },
+    "admin": {
+        "email": "temp.admin@example.com",
+        "username": "tempadmin",
+        "role": "Admin",
+        "password": "TempAdminPass123!",
+        "full_name": "Temp Admin",
+    },
+    "other_customer": {
+        "email": "other.customer@example.com",
+        "username": "othercustomer",
+        "role": "Customer",
+        "password": "OtherCustomerPass123!",
+        "full_name": "Other Customer",
+    },
+    "other_technician": {
+        "email": "other.tech@example.com",
+        "username": "othertech",
+        "role": "Technician",
+        "password": "OtherTechPass123!",
+        "full_name": "Other Technician",
+    },
+}
 
-    with app.app_context():
-        created = 0
-        updated = 0
 
-        for item in SAMPLE_PRODUCTS:
-            product = Product.query.filter_by(slug=item["slug"]).first()
-            if product is None:
-                product = Product(**item, is_active=True)
-                db.session.add(product)
-                created += 1
-                continue
+# Jobs for the temp customer, all assigned to the temp technician.
+DEMO_JOBS = [
+    {
+        "service_type": "Emergency Lockout",
+        "scheduled_at": datetime(2026, 6, 12, 9, 30, tzinfo=timezone.utc),
+        "status": "assigned",
+        "customer_address": "123 Demo Street",
+        "lock_specification": "Demo deadbolt",
+    },
+    {
+        "service_type": "Key Duplication",
+        "scheduled_at": datetime(2026, 6, 12, 14, 0, tzinfo=timezone.utc),
+        "status": "in_progress",
+        "customer_address": "45 Workshop Lane",
+        "lock_specification": "Two brass house keys",
+    },
+    {
+        "service_type": "Lock Replacement",
+        "scheduled_at": datetime(2026, 6, 13, 10, 15, tzinfo=timezone.utc),
+        "status": "assigned",
+        "customer_address": "88 HDB Avenue",
+        "lock_specification": "Mortise lock replacement",
+    },
+    {
+        "service_type": "Nametag Engraving",
+        "scheduled_at": datetime(2026, 6, 14, 16, 30, tzinfo=timezone.utc),
+        "status": "completed",
+        "customer_address": "19 Office Park",
+        "lock_specification": "Acrylic nameplate",
+    },
+    {
+        "service_type": "Door Rekeying",
+        "scheduled_at": datetime(2026, 6, 16, 15, 0, tzinfo=timezone.utc),
+        "status": "completed",
+        "customer_address": "32 Review Road",
+        "lock_specification": "Rekey front door cylinder",
+    },
+    {
+        "service_type": "Window Lock Repair",
+        "scheduled_at": datetime(2026, 6, 17, 10, 45, tzinfo=timezone.utc),
+        "status": "completed",
+        "customer_address": "64 Review Road",
+        "lock_specification": "Repair sliding window latch",
+    },
+    {
+        "service_type": "Smart Lock Installation",
+        "scheduled_at": datetime(2026, 6, 15, 11, 0, tzinfo=timezone.utc),
+        "status": "cancelled",
+        "customer_address": "7 Condo View",
+        "lock_specification": "Wi-Fi smart lock",
+    },
+]
 
-            product.name = item["name"]
-            product.category = item["category"]
-            product.description = item["description"]
-            product.image_path = item["image_path"]
-            product.price = item["price"]
-            product.stock_quantity = item["stock_quantity"]
-            product.is_active = True
-            updated += 1
 
-        db.session.commit()
-        total = Product.query.count()
-        print(f"Seed complete. Created={created} Updated={updated} Total={total}")
+# A job owned by the other customer/technician — must stay invisible to the
+# temp technician (ownership/IDOR check).
+OTHER_BOOKING = {
+    "service_type": "Other Technician Job",
+    "scheduled_at": datetime(2026, 6, 12, 13, 0, tzinfo=timezone.utc),
+    "status": "assigned",
+    "customer_address": "99 Hidden Road",
+    "lock_specification": "Should not appear for temp technician",
+}
 
 
-if __name__ == "__main__":
-    seed_products()
+# Product orders for the temp customer, referenced by product slug.
+DEMO_PRODUCT_ORDERS = [
+    {
+        "shipping_address": "123 Demo Street",
+        "status": "completed",
+        "items": [
+            {"slug": "classic-deadbolt", "quantity": 1},
+            {"slug": "indoor-padlock", "quantity": 2},
+        ],
+    },
+    {
+        "shipping_address": "45 Workshop Lane",
+        "status": "completed",
+        "items": [
+            {"slug": "garage-remote", "quantity": 1},
+            {"slug": "window-alarm", "quantity": 1},
+        ],
+    },
+    {
+        "shipping_address": "88 HDB Avenue",
+        "status": "pending",
+        "items": [
+            {"slug": "smart-deadbolt", "quantity": 1},
+        ],
+    },
+]

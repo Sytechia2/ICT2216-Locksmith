@@ -99,7 +99,7 @@ class DeleteAccountForm(FlaskForm):
 class ReviewForm(FlaskForm):
     # ``target_type`` plus exactly one id selects what is being reviewed. The
     # ids below are NEVER trusted for purchase verification - the route
-    # re-checks ownership and completion server-side (W7-01 security note).
+    # re-checks ownership and completion server-side (security note).
     target_type = HiddenField('Target Type', validators=[DataRequired()])
     product_id = HiddenField('Product', validators=[Optional()])
     booking_id = HiddenField('Booking', validators=[Optional()])

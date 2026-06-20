@@ -1,8 +1,8 @@
-"""W7-06 — Admin booking reassignment + review moderation (edit).
+"""Admin booking reassignment + review moderation (edit).
 
 Reassignment overrides auto-allocation by moving an active job to another
 technician; doing so revokes the previous technician's address access (via the
-W6-07 gate) and grants it to the new one, and is audit-logged. Review edit lets
+SR-12 gate) and grants it to the new one, and is audit-logged. Review edit lets
 an admin clean a flagged review's text and publish it, also logged.
 """
 from datetime import datetime, timezone
@@ -11,56 +11,25 @@ from app.extensions import db
 from app.models import AuditLog, Booking, Job, Review, User
 
 
+from tests.factories import login as _login, make_job, make_review, make_user
+
+
 def _create_user(app, username, role="Customer"):
-    with app.app_context():
-        u = User(username=username, email=f"{username}@example.com",
-                 role=role, is_verified=True, is_active=True)
-        u.set_password("password123")
-        db.session.add(u)
-        db.session.commit()
-        return u.id, u.session_version
+    user = make_user(username, role, password="password123")
+    return user.id, user.session_version
 
 
 def _create_active_job(app, customer_id, technician_id, status="in_progress"):
-    with app.app_context():
-        booking = Booking(
-            customer_id=customer_id,
-            service_type="Key Replacement",
-            scheduled_at=datetime(2026, 6, 20, 9, 0, tzinfo=timezone.utc),
-            status="confirmed",
-            customer_address="123 Test Street",
-            lock_specification="Deadbolt",
-        )
-        db.session.add(booking)
-        db.session.flush()
-        job = Job(booking_id=booking.id, technician_id=technician_id, status=status)
-        db.session.add(job)
-        db.session.commit()
-        return booking.id, job.id
+    job = make_job(
+        customer_id, technician_id, status=status,
+        scheduled_at=datetime(2026, 6, 20, 9, 0, tzinfo=timezone.utc),
+    )
+    return job.booking_id, job.id
 
 
 def _create_flagged_review(app, customer_id):
-    with app.app_context():
-        review = Review(
-            customer_id=customer_id,
-            rating=1,
-            body="this is a damn terrible service",
-            status=Review.STATUS_FLAGGED,
-            is_verified_purchase=True,
-        )
-        db.session.add(review)
-        db.session.commit()
-        return review.id
-
-
-def _login(client, user_id, session_version, role):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        sess["role"] = role
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    review = make_review(customer_id, rating=1, body="this is a damn terrible service")
+    return review.id
 
 
 # --------------------------------------------------------------------------- #

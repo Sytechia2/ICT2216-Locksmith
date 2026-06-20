@@ -5,46 +5,21 @@ from app.extensions import db
 from app.models import AuditLog, Booking, Job, User
 from PIL import Image
 
+from tests.factories import login as login_as, make_job, make_user
+
 
 def create_user(username, role):
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        role=role,
-        is_verified=True,
-        is_active=True,
-    )
-    user.set_password("correct horse battery staple")
-    db.session.add(user)
-    return user
+    return make_user(username, role, password="correct horse battery staple",
+                     is_staff=False, commit=False)
 
 
 def create_job(customer, technician, service_type="Key Replacement", status="assigned"):
-    booking = Booking(
-        customer=customer,
-        service_type=service_type,
+    return make_job(
+        customer, technician,
+        service_type=service_type, status=status, booking_status="assigned",
         scheduled_at=datetime(2026, 6, 12, 9, 30, tzinfo=timezone.utc),
-        status="assigned",
-        customer_address="123 Test Street",
-        lock_specification="Deadbolt",
+        commit=False,
     )
-    job = Job(
-        booking=booking,
-        technician=technician,
-        status=status,
-    )
-    db.session.add_all([booking, job])
-    return job
-
-
-def login_as(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["role"] = user.role
-        sess["session_version"] = user.session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
 
 
 def test_technician_job_list_shows_only_their_active_jobs(client):

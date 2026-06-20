@@ -1,4 +1,4 @@
-"""Profanity detection for review submission (W7-01).
+"""Profanity detection for review submission.
 
 Self-contained and offline by design, mirroring the project's offline-first
 ethos (see ``app/utils/hibp.py``). No third-party dependency is introduced.

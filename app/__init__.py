@@ -125,5 +125,8 @@ def create_app(config_object="config.Config"):
     register_error_handlers(app)
 
     from . import models  # noqa: F401
+    from .seed.cli import register_cli
+
+    register_cli(app)
 
     return app

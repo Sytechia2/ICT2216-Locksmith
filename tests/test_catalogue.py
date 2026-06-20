@@ -9,6 +9,8 @@ from app.models.catalogue import Product
 from app.models.review import Review
 from app.models.user import User
 
+from tests.factories import login as login_as
+
 _SESSION_DIR = os.path.join(os.path.dirname(__file__), "_catalogue_session_cache")
 
 
@@ -87,13 +89,6 @@ def create_review(product, customer, **overrides):
     review = Review(**data)
     db.session.add(review)
     return review
-
-
-def login_as(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["role"] = user.role
-        sess["session_version"] = user.session_version
 
 
 def test_products_index_renders_for_anonymous_users(client):

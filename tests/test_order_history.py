@@ -6,53 +6,18 @@ from app.models import Order, OrderItem, Product
 from app.models.user import User
 
 
+from tests.factories import login as _login_user, make_order, make_product, make_user
+
+
 def _create_user(app, username, email):
-    with app.app_context():
-        user = User(username=username, email=email, is_verified=True)
-        user.set_password("password123")
-        db.session.add(user)
-        db.session.commit()
-        return user.id, user.session_version
-
-
-def _login_user(client, user_id, session_version):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    user = make_user(username, email=email, password="password123")
+    return user.id, user.session_version
 
 
 def _create_order(app, customer_id, product_name):
-    with app.app_context():
-        product = Product(
-            name=product_name,
-            slug=product_name.lower().replace(" ", "-"),
-            category="Locks",
-            description="Test product",
-            price=Decimal("49.90"),
-            stock_quantity=5,
-            is_active=True,
-        )
-        order = Order(
-            customer_id=customer_id,
-            status="paid",
-            shipping_address="123 Main St",
-            total_amount=Decimal("49.90"),
-        )
-        db.session.add_all([product, order])
-        db.session.flush()
-        db.session.add(
-            OrderItem(
-                order_id=order.id,
-                product_id=product.id,
-                quantity=1,
-                unit_price=Decimal("49.90"),
-            )
-        )
-        db.session.commit()
-        return order.id
+    product = make_product(product_name, commit=False)
+    order = make_order(customer_id, product=product)
+    return order.id
 
 
 def test_order_history_is_limited_to_logged_in_customer(app, client):

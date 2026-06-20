@@ -6,38 +6,17 @@ from app.models import AuditLog, Order, Product
 from app.models.user import User
 
 
+from tests.factories import login as _login_user, make_product, make_user
+
+
 def _create_user(app, username, email):
-    with app.app_context():
-        user = User(username=username, email=email, is_verified=True)
-        user.set_password("password123")
-        db.session.add(user)
-        db.session.commit()
-        return user.id, user.session_version
-
-
-def _login_user(client, user_id, session_version):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    user = make_user(username, email=email, password="password123")
+    return user.id, user.session_version
 
 
 def _create_product(app, name="Deadbolt", stock_quantity=5, is_active=True):
-    with app.app_context():
-        product = Product(
-            name=name,
-            slug=name.lower().replace(" ", "-"),
-            category="Locks",
-            description="Test product",
-            price=Decimal("49.90"),
-            stock_quantity=stock_quantity,
-            is_active=is_active,
-        )
-        db.session.add(product)
-        db.session.commit()
-        return product.id
+    product = make_product(name, stock_quantity=stock_quantity, is_active=is_active)
+    return product.id
 
 
 def test_checkout_creates_order_decrements_stock_and_clears_cart(app, client):

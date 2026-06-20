@@ -31,8 +31,8 @@ class Config:
     # Flask-Limiter storage
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
-    # Reviews (W7-01) - profanity handling: "moderate" flags the review for the
-    # admin moderation queue (W7-06); "reject" refuses the submission outright.
+    # Reviews profanity handling: "moderate" flags the review for the
+    # admin moderation queue; "reject" refuses the submission outright.
     REVIEW_PROFANITY_MODE = os.environ.get("REVIEW_PROFANITY_MODE", "moderate")
 
     # Flask-Session
