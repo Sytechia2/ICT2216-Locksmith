@@ -9,42 +9,21 @@ from app.extensions import db
 from app.models import AuditLog, Booking, Job, JobCancellationRequest, JobLog, User
 
 
+from tests.factories import login as login_as, make_job, make_user
+
+
 def create_user(username, role):
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        role=role,
-        is_verified=True,
-        is_active=True,
-    )
-    user.set_password("correct horse battery staple")
-    db.session.add(user)
-    return user
+    return make_user(username, role, password="correct horse battery staple",
+                     is_staff=False, commit=False)
 
 
 def create_job(customer, technician, status="in_progress"):
-    booking = Booking(
-        customer=customer,
-        service_type="Key Replacement",
+    return make_job(
+        customer, technician,
+        status=status, booking_status="confirmed",
         scheduled_at=datetime(2026, 6, 12, 9, 30, tzinfo=timezone.utc),
-        status="confirmed",
-        customer_address="123 Test Street",
-        lock_specification="Deadbolt",
+        commit=False,
     )
-    job = Job(booking=booking, technician=technician, status=status)
-    db.session.add_all([booking, job])
-    db.session.flush()  # populate UUID primary keys so job.id is usable
-    return job
-
-
-def login_as(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["role"] = user.role
-        sess["session_version"] = user.session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
 
 
 # --------------------------------------------------------------------------- #

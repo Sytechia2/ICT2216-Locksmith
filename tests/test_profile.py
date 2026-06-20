@@ -9,6 +9,8 @@ from app import create_app
 from app.extensions import db
 from app.models.user import User
 
+from tests.factories import login
+
 
 class ProfileTestConfig:
     TESTING = True
@@ -65,15 +67,8 @@ def make_user(app, **overrides):
 
 
 def login_session(client, app, user_id):
-    with app.app_context():
-        user = db.session.get(User, user_id)
-        version = user.session_version
-    now = datetime.now(timezone.utc).isoformat()
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = version
-        sess["created_at"] = now
-        sess["last_active"] = now
+    user = db.session.get(User, user_id)
+    login(client, user)
 
 
 def test_profile_requires_login(client):

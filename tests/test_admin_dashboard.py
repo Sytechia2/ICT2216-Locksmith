@@ -10,36 +10,12 @@ from app.models import AuditLog, Product, ServiceOffering
 from app.models.user import User
 
 
+from tests.factories import login as _login, make_user, totp_now as _totp
+
+
 def _create_user(username, role="Customer", active=True, totp=False):
-    user = User(
-        username=username,
-        email=f"{username}@example.com",
-        role=role,
-        is_verified=True,
-        is_active=active,
-        is_staff=role in ("Admin", "Technician"),
-    )
-    user.set_password("Password123!")
-    if totp:
-        user.totp_secret = pyotp.random_base32()
-        user.totp_enabled = True
-    db.session.add(user)
-    db.session.flush()
-    return user
-
-
-def _login(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["role"] = user.role
-        sess["session_version"] = user.session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
-
-
-def _totp(user):
-    return pyotp.TOTP(user.totp_secret).now()
+    return make_user(username, role, password="Password123!",
+                     is_active=active, totp=totp, commit=False)
 
 
 def test_admin_can_suspend_user_with_totp_and_login_is_blocked(client):
