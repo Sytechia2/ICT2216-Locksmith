@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from app.extensions import db
-from app.models import Ticket, TicketMessage
+from app.models import Booking, Order, Ticket, TicketMessage
 from app.models.user import User
 
 
@@ -24,6 +24,33 @@ def _login_user(client, user_id, session_version, role="Customer"):
         sess["last_active"] = now
 
 
+def _create_order(app, customer_id):
+    with app.app_context():
+        order = Order(
+            customer_id=customer_id,
+            status="paid",
+            shipping_address="123 Test Street",
+            total_amount=100,
+        )
+        db.session.add(order)
+        db.session.commit()
+        return order.id
+
+
+def _create_booking(app, customer_id):
+    with app.app_context():
+        booking = Booking(
+            customer_id=customer_id,
+            service_type="Lock repair",
+            scheduled_at=datetime.now(timezone.utc),
+            status="confirmed",
+            customer_address="123 Test Street",
+        )
+        db.session.add(booking)
+        db.session.commit()
+        return booking.id
+
+
 def test_ticket_creation_requires_login(client):
     response = client.post("/support/tickets", data={"subject": "Help", "body": "Locked out"})
     assert response.status_code == 302
@@ -36,6 +63,7 @@ def test_ticket_creation_requires_login(client):
 def test_customer_ticket_is_linked_to_authenticated_user_not_form_customer_id(app, client):
     alice_id, alice_session = _create_user(app, "alice", "alice.support@example.com")
     bob_id, _ = _create_user(app, "bob", "bob.support@example.com")
+    order_id = _create_order(app, alice_id)
     _login_user(client, alice_id, alice_session)
 
     response = client.post(
@@ -43,6 +71,7 @@ def test_customer_ticket_is_linked_to_authenticated_user_not_form_customer_id(ap
         data={
             "subject": "Address question",
             "body": "Please help",
+            "order_id": order_id,
             "customer_id": bob_id,
         },
     )
@@ -53,23 +82,66 @@ def test_customer_ticket_is_linked_to_authenticated_user_not_form_customer_id(ap
         ticket = db.session.query(Ticket).one()
         assert ticket.customer_id == alice_id
         assert ticket.customer_id != bob_id
+        assert ticket.order_id == order_id
+        assert ticket.booking_id is None
         assert ticket.messages[0].author_id == alice_id
+
+
+def test_customer_ticket_requires_customer_owned_order_or_booking(app, client):
+    alice_id, alice_session = _create_user(app, "owned", "owned.support@example.com")
+    bob_id, _ = _create_user(app, "other", "other.support@example.com")
+    bob_order_id = _create_order(app, bob_id)
+    _login_user(client, alice_id, alice_session)
+
+    missing_response = client.post(
+        "/support/tickets",
+        json={"subject": "Missing reference", "body": "Please help"},
+    )
+    assert missing_response.status_code == 400
+
+    other_customer_response = client.post(
+        "/support/tickets",
+        json={"subject": "Wrong order", "body": "Please help", "order_id": bob_order_id},
+    )
+    assert other_customer_response.status_code == 404
+
+    with app.app_context():
+        assert db.session.query(Ticket).count() == 0
+
+
+def test_customer_can_create_ticket_for_service_booking(app, client):
+    customer_id, customer_session = _create_user(app, "bookinguser", "booking.support@example.com")
+    booking_id = _create_booking(app, customer_id)
+    _login_user(client, customer_id, customer_session)
+
+    response = client.post(
+        "/support/tickets",
+        json={"subject": "Service question", "body": "Please help", "booking_id": booking_id},
+    )
+
+    assert response.status_code == 201
+
+    with app.app_context():
+        ticket = db.session.query(Ticket).one()
+        assert ticket.booking_id == booking_id
+        assert ticket.order_id is None
 
 
 def test_customer_ticket_rate_limit_is_five_per_day(app, client):
     user_id, session_version = _create_user(app, "limit", "limit.support@example.com")
+    order_id = _create_order(app, user_id)
     _login_user(client, user_id, session_version)
 
     for i in range(5):
         response = client.post(
             "/support/tickets",
-            json={"subject": f"Ticket {i}", "body": "Please help"},
+            json={"subject": f"Ticket {i}", "body": "Please help", "order_id": order_id},
         )
         assert response.status_code == 201
 
     response = client.post(
         "/support/tickets",
-        json={"subject": "Ticket 6", "body": "Please help"},
+        json={"subject": "Ticket 6", "body": "Please help", "order_id": order_id},
     )
 
     assert response.status_code == 429
@@ -78,11 +150,12 @@ def test_customer_ticket_rate_limit_is_five_per_day(app, client):
 def test_staff_can_respond_from_admin_tickets(app, client):
     customer_id, customer_session = _create_user(app, "customer", "customer.support@example.com")
     staff_id, staff_session = _create_user(app, "staff", "staff.support@example.com", role="Admin")
+    order_id = _create_order(app, customer_id)
 
     _login_user(client, customer_id, customer_session)
     response = client.post(
         "/support/tickets",
-        json={"subject": "Lock issue", "body": "My lock is stuck"},
+        json={"subject": "Lock issue", "body": "My lock is stuck", "order_id": order_id},
     )
     ticket_id = response.get_json()["id"]
 
@@ -110,11 +183,12 @@ def test_staff_can_respond_from_admin_tickets(app, client):
 def test_customer_can_post_followup_and_staff_can_complete_ticket(app, client):
     customer_id, customer_session = _create_user(app, "followup", "followup.support@example.com")
     staff_id, staff_session = _create_user(app, "admin", "admin.support@example.com", role="Admin")
+    order_id = _create_order(app, customer_id)
 
     _login_user(client, customer_id, customer_session)
     response = client.post(
         "/support/tickets",
-        json={"subject": "Follow up", "body": "Initial message"},
+        json={"subject": "Follow up", "body": "Initial message", "order_id": order_id},
     )
     ticket_id = response.get_json()["id"]
 
@@ -139,11 +213,12 @@ def test_customer_can_post_followup_and_staff_can_complete_ticket(app, client):
 def test_staff_can_mark_completed_ticket_pending_again(app, client):
     customer_id, customer_session = _create_user(app, "reopen", "reopen.support@example.com")
     staff_id, staff_session = _create_user(app, "reopenadmin", "reopenadmin.support@example.com", role="Admin")
+    order_id = _create_order(app, customer_id)
 
     _login_user(client, customer_id, customer_session)
     response = client.post(
         "/support/tickets",
-        json={"subject": "Reopen test", "body": "Initial message"},
+        json={"subject": "Reopen test", "body": "Initial message", "order_id": order_id},
     )
     ticket_id = response.get_json()["id"]
 

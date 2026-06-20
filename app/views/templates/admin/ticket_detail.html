@@ -5,6 +5,14 @@
     <p class="eyebrow">Admin support</p>
     <h1>{{ ticket.subject }}</h1>
     <p class="lead">Customer: {{ ticket.customer.email }} | Status: {{ ticket.status|title }}</p>
+    <p>
+        Related:
+        {% if ticket.order_id %}
+            Order {{ ticket.order_id }}
+        {% elif ticket.booking_id %}
+            Service {{ ticket.booking_id }}
+        {% endif %}
+    </p>
     <p><a class="button-secondary" href="{{ url_for('admin.tickets') }}">Back to tickets</a></p>
 
     <section class="profile-panel">

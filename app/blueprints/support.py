@@ -5,7 +5,8 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select
 
 from ..extensions import db
-from ..models import Ticket, TicketMessage
+from ..models import Order, Ticket, TicketMessage
+from ..models.service import Booking
 from ..models.user import User
 from ..security.decorators import login_required
 
@@ -27,6 +28,8 @@ def _ticket_to_dict(ticket: Ticket) -> dict:
         "customer_id": ticket.customer_id,
         "subject": ticket.subject,
         "status": ticket.status,
+        "order_id": ticket.order_id,
+        "booking_id": ticket.booking_id,
         "created_at": ticket.created_at.isoformat() if ticket.created_at else None,
         "messages": [
             {
@@ -57,6 +60,67 @@ def _get_customer_ticket_or_404(ticket_id: str, user: User) -> Ticket:
     return ticket
 
 
+def _customer_orders(user: User):
+    return db.session.scalars(
+        select(Order)
+        .where(Order.customer_id == user.id)
+        .order_by(Order.created_at.desc())
+    ).all()
+
+
+def _customer_bookings(user: User):
+    return db.session.scalars(
+        select(Booking)
+        .where(Booking.customer_id == user.id)
+        .order_by(Booking.scheduled_at.desc())
+    ).all()
+
+
+def _json_or_form_error(message: str, status_code: int):
+    if request.form:
+        flash(message)
+        return redirect(url_for("support.index"))
+    return jsonify({"error": message}), status_code
+
+
+def _selected_ticket_reference(user: User, payload):
+    reference = (payload.get("reference") or "").strip()
+    order_id = (payload.get("order_id") or "").strip()
+    booking_id = (payload.get("booking_id") or "").strip()
+
+    if reference:
+        try:
+            reference_type, reference_id = reference.split(":", 1)
+        except ValueError:
+            return None, None, "Please choose a valid order or service booking.", 400
+        if reference_type == "order":
+            order_id = reference_id.strip()
+            booking_id = ""
+        elif reference_type == "booking":
+            booking_id = reference_id.strip()
+            order_id = ""
+        else:
+            return None, None, "Please choose a valid order or service booking.", 400
+
+    if bool(order_id) == bool(booking_id):
+        return None, None, "Choose one order or service booking for this ticket.", 400
+
+    if order_id:
+        order = db.session.scalar(
+            select(Order).where(Order.id == order_id, Order.customer_id == user.id)
+        )
+        if order is None:
+            return None, None, "Order or service booking was not found.", 404
+        return order.id, None, None, None
+
+    booking = db.session.scalar(
+        select(Booking).where(Booking.id == booking_id, Booking.customer_id == user.id)
+    )
+    if booking is None:
+        return None, None, "Order or service booking was not found.", 404
+    return None, booking.id, None, None
+
+
 @support_bp.get("")
 @support_bp.get("/")
 @login_required
@@ -70,7 +134,13 @@ def index():
         .where(Ticket.customer_id == user.id)
         .order_by(Ticket.created_at.desc())
     ).all()
-    return render_template("support/index.html", title="Support", tickets=tickets)
+    return render_template(
+        "support/index.html",
+        title="Support",
+        tickets=tickets,
+        orders=_customer_orders(user),
+        bookings=_customer_bookings(user),
+    )
 
 
 @support_bp.post("/tickets")
@@ -98,14 +168,21 @@ def create_ticket():
     payload = request.get_json(silent=True) or request.form
     subject = (payload.get("subject") or "").strip()
     body = (payload.get("body") or "").strip()
+    order_id, booking_id, reference_error, reference_status = _selected_ticket_reference(user, payload)
+
+    if reference_error:
+        return _json_or_form_error(reference_error, reference_status)
 
     if not subject or not body:
-        if request.form:
-            flash("Subject and message are required.")
-            return redirect(url_for("support.index"))
-        return jsonify({"error": "subject and body are required"}), 400
+        return _json_or_form_error("Subject and message are required.", 400)
 
-    ticket = Ticket(customer_id=user.id, subject=subject[:160], status="new")
+    ticket = Ticket(
+        customer_id=user.id,
+        order_id=order_id,
+        booking_id=booking_id,
+        subject=subject[:160],
+        status="new",
+    )
     message = TicketMessage(ticket=ticket, author_id=user.id, body=body)
     db.session.add_all([ticket, message])
     db.session.commit()

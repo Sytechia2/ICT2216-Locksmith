@@ -8,18 +8,34 @@
 
     <section class="profile-panel">
         <h2>Open a ticket</h2>
-        <form method="POST" action="{{ url_for('support.create_ticket') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-            <div class="form-group">
-                <label for="subject">Subject</label>
-                <input id="subject" name="subject" type="text" maxlength="160" required>
-            </div>
-            <div class="form-group">
-                <label for="body">Message</label>
-                <textarea id="body" name="body" rows="5" required></textarea>
-            </div>
-            <button type="submit">Create ticket</button>
-        </form>
+        {% if orders or bookings %}
+            <form method="POST" action="{{ url_for('support.create_ticket') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="reference">Related order or service</label>
+                    <select id="reference" name="reference" required>
+                        <option value="">Select one</option>
+                        {% for order in orders %}
+                            <option value="order:{{ order.id }}">Order {{ order.id }} - {{ order.status|title }}</option>
+                        {% endfor %}
+                        {% for booking in bookings %}
+                            <option value="booking:{{ booking.id }}">Service {{ booking.id }} - {{ booking.service_type }} - {{ booking.status|title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="subject">Subject</label>
+                    <input id="subject" name="subject" type="text" maxlength="160" required>
+                </div>
+                <div class="form-group">
+                    <label for="body">Message</label>
+                    <textarea id="body" name="body" rows="5" required></textarea>
+                </div>
+                <button type="submit">Create ticket</button>
+            </form>
+        {% else %}
+            <p>You need an order or service booking before opening a support ticket.</p>
+        {% endif %}
     </section>
 
     <section class="profile-panel">
@@ -29,6 +45,7 @@
                 <thead>
                     <tr>
                         <th>Subject</th>
+                        <th>Related item</th>
                         <th>Status</th>
                         <th>Created</th>
                         <th>Action</th>
@@ -38,6 +55,15 @@
                     {% for ticket in tickets %}
                         <tr>
                             <td>{{ ticket.subject }}</td>
+                            <td>
+                                {% if ticket.order_id %}
+                                    Order {{ ticket.order_id }}
+                                {% elif ticket.booking_id %}
+                                    Service {{ ticket.booking_id }}
+                                {% else %}
+                                    -
+                                {% endif %}
+                            </td>
                             <td>{{ ticket.status|title }}</td>
                             <td>{{ ticket.created_at }}</td>
                             <td><a class="button-secondary" href="{{ url_for('support.detail', ticket_id=ticket.id) }}">View</a></td>

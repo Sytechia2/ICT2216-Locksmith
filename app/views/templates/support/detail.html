@@ -5,6 +5,14 @@
     <p class="eyebrow">Support ticket</p>
     <h1>{{ ticket.subject }}</h1>
     <p class="lead">Status: {{ ticket.status|title }}</p>
+    <p>
+        Related:
+        {% if ticket.order_id %}
+            Order {{ ticket.order_id }}
+        {% elif ticket.booking_id %}
+            Service {{ ticket.booking_id }}
+        {% endif %}
+    </p>
 
     <section class="profile-panel">
         <h2>Messages</h2>
