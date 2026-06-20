@@ -7,7 +7,15 @@ from flask import Flask, g, redirect, render_template, session, url_for
 from flask_session import Session
 from werkzeug.middleware.proxy_fix import ProxyFix
 
-from .blueprints import admin_bp, catalogue_bp, commerce_bp, jobs_bp, service_bp, support_bp
+from .blueprints import (
+    admin_bp,
+    catalogue_bp,
+    commerce_bp,
+    jobs_bp,
+    reviews_bp,
+    service_bp,
+    support_bp,
+)
 from .controllers.auth_controller import auth_bp, profile_bp
 from .controllers.main_controller import main_bp
 from .errors import register_error_handlers
@@ -78,7 +86,7 @@ def create_app(config_object="config.Config"):
             session.clear()
             return redirect(url_for("auth.login"))
 
-        # Role is resolved server-side from the DB each request — never trusted
+        # Role is resolved server-side from the DB each request - never trusted
         # from the cookie. role_required() reads this.
         g.role = user.role
 
@@ -92,6 +100,7 @@ def create_app(config_object="config.Config"):
     app.register_blueprint(jobs_bp)
     app.register_blueprint(service_bp)
     app.register_blueprint(support_bp)
+    app.register_blueprint(reviews_bp)
     app.register_blueprint(admin_bp)
 
     @app.context_processor

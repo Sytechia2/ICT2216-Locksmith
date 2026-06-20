@@ -67,6 +67,78 @@
     </div>
 </article>
 
+<section class="home-section product-review-preview" id="reviews">
+    <div class="section-title-row">
+        <div>
+            <p class="eyebrow">Customer reviews</p>
+            <h2>What buyers say</h2>
+        </div>
+    </div>
+
+    {% if review_preview %}
+        <div class="product-review-box">
+            <div class="product-review-summary">
+                <p class="product-review-score">{{ average_rating }}</p>
+                <div>
+                    <h3>Product Rating</h3>
+                    <p>{{ approved_review_count }} review{% if approved_review_count != 1 %}s{% endif %}</p>
+                </div>
+            </div>
+
+            <div class="product-review-strip">
+                {% for review in review_preview %}
+                    <article class="product-review-card">
+                        <div class="product-review-card-head">
+                            <span class="review-rating">{{ review.rating }} / 5</span>
+                            <span class="muted">{{ review.created_at.strftime("%d %b %Y") if review.created_at else "" }}</span>
+                        </div>
+                        <p class="product-review-author">{{ review.customer.username if review.customer else "Customer" }}</p>
+                        <p class="product-review-body">{{ review.body }}</p>
+                        {% if review.image_path %}
+                            <img class="product-review-image" src="{{ url_for('catalogue.review_image', review_id=review.id) }}" alt="Review photo for {{ product.name }}">
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+
+            <a class="text-link product-review-all-link" href="#all-product-reviews">View all reviews</a>
+        </div>
+
+        <aside class="product-review-modal" id="all-product-reviews" aria-labelledby="all-product-reviews-title">
+            <a class="product-review-modal-backdrop" href="#reviews" aria-label="Close reviews"></a>
+            <div class="product-review-modal-panel" role="dialog" aria-modal="true">
+                <div class="product-review-modal-head">
+                    <div>
+                        <p class="eyebrow">Customer reviews</p>
+                        <h2 id="all-product-reviews-title">{{ product.name }}</h2>
+                    </div>
+                    <a class="product-review-close" href="#reviews" aria-label="Close reviews">Close</a>
+                </div>
+                <div class="product-review-modal-list">
+                    {% for review in approved_reviews %}
+                        <article class="product-review-card product-review-card-full">
+                            <div class="product-review-card-head">
+                                <span class="review-rating">{{ review.rating }} / 5</span>
+                                <span class="muted">{{ review.created_at.strftime("%d %b %Y") if review.created_at else "" }}</span>
+                            </div>
+                            <p class="product-review-author">{{ review.customer.username if review.customer else "Customer" }}</p>
+                            <p class="product-review-body">{{ review.body }}</p>
+                            {% if review.image_path %}
+                                <img class="product-review-image" src="{{ url_for('catalogue.review_image', review_id=review.id) }}" alt="Review photo for {{ product.name }}">
+                            {% endif %}
+                        </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    {% else %}
+        <div class="product-review-empty">
+            <h3>No reviews yet</h3>
+            <p>No customer reviews have been posted for this product yet.</p>
+        </div>
+    {% endif %}
+</section>
+
 {% if related_products %}
 <section class="home-section related-products">
     <div class="section-title-row">

@@ -1,18 +1,40 @@
+import os
 from uuid import UUID
 
-from flask import Blueprint, abort, render_template, request
+from flask import Blueprint, abort, current_app, render_template, request, send_from_directory
 from sqlalchemy import or_, select
+from sqlalchemy.orm import selectinload
 
 from ..extensions import db
 from ..models.catalogue import Product
+from ..models.review import Review
 
 catalogue_bp = Blueprint("catalogue", __name__, url_prefix="/products")
 
 _PAGE_SIZE = 6
+_REVIEW_PREVIEW_LIMIT = 2
 
 
 def _base_product_query():
     return select(Product).where(Product.is_active.is_(True))
+
+
+def _approved_product_reviews(product_id: str):
+    return db.session.scalars(
+        select(Review)
+        .options(selectinload(Review.customer))
+        .where(
+            Review.product_id == product_id,
+            Review.status == Review.STATUS_APPROVED,
+        )
+        .order_by(Review.created_at.desc())
+    ).all()
+
+
+def _average_rating(reviews: list[Review]):
+    if not reviews:
+        return None
+    return round(sum(review.rating for review in reviews) / len(reviews), 1)
 
 
 @catalogue_bp.get("")
@@ -85,10 +107,37 @@ def detail(product_id: str):
         .order_by(Product.name.asc())
         .limit(4)
     ).all()
+    approved_reviews = _approved_product_reviews(product.id)
 
     return render_template(
         "catalogue/detail.html",
         title=product.name,
         product=product,
         related_products=related_products,
+        review_preview=approved_reviews[:_REVIEW_PREVIEW_LIMIT],
+        approved_reviews=approved_reviews,
+        average_rating=_average_rating(approved_reviews),
+        approved_review_count=len(approved_reviews),
+    )
+
+
+@catalogue_bp.get("/reviews/<review_id>/image")
+def review_image(review_id: str):
+    try:
+        UUID(review_id)
+    except ValueError:
+        abort(404)
+
+    review = db.session.get(Review, review_id)
+    if (
+        review is None
+        or review.product_id is None
+        or review.status != Review.STATUS_APPROVED
+        or not review.image_path
+    ):
+        abort(404)
+
+    return send_from_directory(
+        os.path.join(current_app.instance_path, "review_uploads"),
+        review.image_path,
     )

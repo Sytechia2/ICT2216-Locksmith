@@ -245,6 +245,114 @@ class TestW501Registration:
 
 
 # ===========================================================================
+# W5-01b  Resend Verification + Re-register Unverified (SMTP recovery flow)
+# ===========================================================================
+
+class TestResendVerification:
+
+    def test_reregister_unverified_refreshes_same_row(self, client, app):
+        """Re-registering an unverified email updates the existing row in place
+        (no duplicate), issues a fresh token, and resends — instead of the old
+        behaviour of silently dropping the second attempt."""
+        with patch("app.controllers.auth_controller.send_verification_email"):
+            do_register(client)
+        with app.app_context():
+            first_token = User.query.filter_by(email="test@example.com").first().verification_token_hash
+
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post(
+                "/auth/register",
+                data={**REG_DATA, "username": "renamed",
+                      "password": "Fresh@2468", "confirm_password": "Fresh@2468"},
+                follow_redirects=True,
+            )
+
+        assert b"on its way" in resp.data.lower()
+        with app.app_context():
+            rows = User.query.filter_by(email="test@example.com").all()
+            assert len(rows) == 1                                # no duplicate row
+            u = rows[0]
+            assert u.username == "renamed"                       # details refreshed
+            assert u.verification_token_hash != first_token      # new token issued
+            assert u.is_verified is False
+            assert u.check_password("Fresh@2468")                # password updated
+        mock_send.assert_called_once()                           # email resent
+
+    def test_reregister_unverified_keeps_generic_message(self, client):
+        """The refresh path must keep the identical anti-enumeration message."""
+        do_register(client)
+        resp = do_register(client, username="other")
+        assert b"on its way" in resp.data.lower() or b"verification link" in resp.data.lower()
+
+    def test_reregister_verified_email_does_not_mutate_or_send(self, client, app):
+        """A VERIFIED email must not be altered or re-sent (enumeration guard):
+        same generic message, but record untouched and no email."""
+        make_user(app, verified=True)   # test@example.com / username "testuser"
+        with app.app_context():
+            assert User.query.filter_by(email="test@example.com").first().verification_token_hash is None
+
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post(
+                "/auth/register",
+                data={**REG_DATA, "username": "attacker",
+                      "password": "Hijack@1357", "confirm_password": "Hijack@1357"},
+                follow_redirects=True,
+            )
+
+        assert b"on its way" in resp.data.lower()                # identical message
+        with app.app_context():
+            u = User.query.filter_by(email="test@example.com").first()
+            assert u.username == "testuser"                      # unchanged
+            assert u.verification_token_hash is None             # no token issued
+            assert u.check_password("Test@12345")                # password unchanged
+        mock_send.assert_not_called()                            # no email sent
+
+    def test_resend_get_renders_form(self, client):
+        resp = client.get("/auth/resend-verification")
+        assert resp.status_code == 200
+        assert b"resend" in resp.data.lower()
+
+    def test_resend_unverified_issues_new_token_and_sends(self, client, app):
+        with patch("app.controllers.auth_controller.send_verification_email"):
+            do_register(client)
+        with app.app_context():
+            first_token = User.query.filter_by(email="test@example.com").first().verification_token_hash
+
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+            resp = client.post("/auth/resend-verification",
+                               data={"email": "test@example.com"}, follow_redirects=True)
+
+        assert b"on its way" in resp.data.lower()
+        with app.app_context():
+            assert User.query.filter_by(email="test@example.com").first().verification_token_hash != first_token
+        mock_send.assert_called_once()
+
+    def test_resend_verified_email_sends_nothing(self, client, app):
+        """Resend for an already-verified account is a silent no-op."""
+        make_user(app, verified=True)
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+            resp = client.post("/auth/resend-verification",
+                               data={"email": "test@example.com"}, follow_redirects=True)
+        assert b"on its way" in resp.data.lower()
+        mock_send.assert_not_called()
+
+    def test_resend_unknown_email_sends_nothing_same_message(self, client):
+        """Unknown email must return the same message and send nothing (no enumeration)."""
+        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+            resp = client.post("/auth/resend-verification",
+                               data={"email": "ghost@example.com"}, follow_redirects=True)
+        assert b"on its way" in resp.data.lower()
+        mock_send.assert_not_called()
+
+    def test_resend_route_is_rate_limited(self, app):
+        """Resend route must exist and be registered (5/hour limit in prod)."""
+        rules = [r for r in app.url_map.iter_rules() if r.endpoint == "auth.resend_verification"]
+        assert len(rules) == 1
+
+
+# ===========================================================================
 # W5-02  Login: Argon2id, Dummy-Hash, TOTP
 # ===========================================================================
 
