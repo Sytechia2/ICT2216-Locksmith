@@ -25,6 +25,10 @@
                 <a href="{{ url_for('auth.availability') }}">Availability</a>
             {% elif g.role == 'Admin' %}
                 <a href="{{ url_for('main.index') }}">Workspace</a>
+                <a href="{{ url_for('admin.customers') }}">Customers</a>
+                <a href="{{ url_for('admin.staff') }}">Staff</a>
+                <a href="{{ url_for('admin.products') }}">Products</a>
+                <a href="{{ url_for('admin.services') }}">Services</a>
                 <a href="{{ url_for('admin.pending_bookings') }}">Assign jobs</a>
                 <a href="{{ url_for('admin.inventory') }}">Inventory</a>
                 <a href="{{ url_for('admin.review_queue') }}">Reviews</a>

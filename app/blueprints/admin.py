@@ -1,17 +1,538 @@
-from datetime import datetime, timezone
+import re
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from uuid import UUID
 
+import pyotp
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import select
 
-from ..extensions import db
-from ..models import InventoryMovement, InventoryRequest, Product, Review
+from ..controllers.auth_controller import _issue_invite
+from ..extensions import db, limiter
+from ..forms import AdminRoleForm, AdminTotpForm, ProductAdminForm, ServiceOfferingAdminForm, StaffInviteForm
+from ..models import InventoryMovement, InventoryRequest, Product, Review, ServiceOffering
 from ..models.service import Booking, Job
 from ..models.user import User
 from ..security.decorators import role_required
 from ..services import audit_log
 
+STAFF_ROLES = {"Technician", "Admin"}
+
+# Sensitive admin actions require step-up TOTP. Rate-limit them to blunt
+# brute-forcing of the 6-digit re-auth code (the limiter has no global default).
+_SENSITIVE_LIMIT = "10 per 15 minutes"
+
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(value)
+    except (ValueError, TypeError, AttributeError):
+        return False
+    return True
+
+
+def _slugify(value: str) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", (value or "").strip().lower()).strip("-")
+    return slug or "item"
+
+
+def _unique_slug(model, preferred_slug: str, existing_id: str | None = None) -> str:
+    base_slug = _slugify(preferred_slug)
+    slug = base_slug
+    suffix = 2
+    while True:
+        existing = db.session.scalar(select(model).where(model.slug == slug))
+        if existing is None or existing.id == existing_id:
+            return slug
+        slug = f"{base_slug}-{suffix}"
+        suffix += 1
+
+
+def _current_admin() -> User | None:
+    user_id = session.get("user_id")
+    if not user_id:
+        return None
+    return db.session.get(User, user_id)
+
+
+def _consume_totp_counter(totp: "pyotp.TOTP", token: str) -> int | None:
+    """Return the time-step counter the token matches within the ±1 window.
+
+    Prefers the newest matching step. Returns None if the token matches no step.
+    """
+    now = datetime.now(timezone.utc)
+    for offset in (1, 0, -1):
+        at = now + timedelta(seconds=offset * totp.interval)
+        if totp.at(at) == token:
+            return totp.timecode(at)
+    return None
+
+
+def _verify_admin_totp(action: str, target_type: str, target_id: str | None) -> bool:
+    admin = _current_admin()
+    token = request.form.get("token", "", type=str).strip()
+
+    if admin and admin.totp_enabled and admin.totp_secret and token:
+        totp = pyotp.TOTP(admin.totp_secret)
+        if totp.verify(token, valid_window=1):
+            counter = _consume_totp_counter(totp, token)
+            # Single use: reject a code whose step was already consumed, so an
+            # intercepted/reused code cannot authorise a second action.
+            if counter is not None and (
+                admin.last_totp_counter is None or counter > admin.last_totp_counter
+            ):
+                admin.last_totp_counter = counter
+                db.session.commit()
+                return True
+
+    audit_log(
+        actor_id=session.get("user_id"),
+        action=f"{action}.reauth_failed",
+        target_type=target_type,
+        target_id=target_id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"reason": "invalid_totp"},
+    )
+    flash("Enter a valid authentication code to continue.")
+    return False
+
+
+def _audit_admin_action(action: str, target_type: str, target_id: str | None, details: dict):
+    return audit_log(
+        actor_id=session.get("user_id"),
+        action=action,
+        target_type=target_type,
+        target_id=target_id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details=details,
+    )
+
+
+def _get_user_or_404(user_id: str) -> User:
+    if not _is_uuid(user_id):
+        abort(404)
+    user = db.session.get(User, user_id)
+    if user is None:
+        abort(404)
+    return user
+
+
+def _get_product_or_404(product_id: str) -> Product:
+    if not _is_uuid(product_id):
+        abort(404)
+    product = db.session.get(Product, product_id)
+    if product is None:
+        abort(404)
+    return product
+
+
+def _get_service_or_404(service_id: str) -> ServiceOffering:
+    if not _is_uuid(service_id):
+        abort(404)
+    service = db.session.get(ServiceOffering, service_id)
+    if service is None:
+        abort(404)
+    return service
+
+
+def _account_redirect(user: User):
+    """Send suspend/reactivate actions back to the page they came from."""
+    return redirect(url_for("admin.staff" if user.is_staff else "admin.customers"))
+
+
+# --- Customer management (self-registered, non-staff accounts) ----------------
+
+@admin_bp.get("/customers")
+@role_required("Admin")
+def customers():
+    customers = db.session.scalars(
+        select(User)
+        .where(User.is_staff.is_(False))
+        .order_by(User.created_at.desc(), User.username.asc())
+    ).all()
+    return render_template(
+        "admin/customers.html",
+        title="Customer Management",
+        customers=customers,
+        totp_form=AdminTotpForm(),
+    )
+
+
+# --- Staff management (provisioned Technician/Admin accounts) -----------------
+
+@admin_bp.get("/staff")
+@role_required("Admin")
+def staff():
+    staff = db.session.scalars(
+        select(User)
+        .where(User.is_staff.is_(True))
+        .order_by(User.role.asc(), User.username.asc())
+    ).all()
+    return render_template(
+        "admin/staff.html",
+        title="Staff Management",
+        staff=staff,
+        invite_form=StaffInviteForm(),
+        role_form=AdminRoleForm(),
+        totp_form=AdminTotpForm(),
+    )
+
+
+@admin_bp.post("/staff/new")
+@role_required("Admin")
+@limiter.limit(_SENSITIVE_LIMIT, methods=["POST"])
+def create_staff():
+    form = StaffInviteForm()
+    if not form.validate_on_submit():
+        for field_errors in form.errors.values():
+            for message in field_errors:
+                flash(message)
+        return redirect(url_for("admin.staff"))
+
+    role = form.role.data
+    if role not in STAFF_ROLES:
+        abort(400)
+    if not _verify_admin_totp("admin.staff_invited", "User", None):
+        return redirect(url_for("admin.staff"))
+
+    username = form.username.data.strip()
+    email = form.email.data.strip().lower()
+    existing = db.session.scalar(
+        select(User).where((User.email == email) | (User.username == username))
+    )
+    if existing is not None:
+        flash("A user with that username or email already exists.")
+        return redirect(url_for("admin.staff"))
+
+    user = User(
+        username=username,
+        email=email,
+        role=role,
+        is_staff=True,
+        is_verified=False,
+        is_active=True,
+        totp_enabled=False,
+    )
+    db.session.add(user)
+    db.session.commit()
+    _issue_invite(user)
+    _audit_admin_action(
+        "admin.staff_invited",
+        "User",
+        user.id,
+        {"username": user.username, "email": user.email, "role": user.role},
+    )
+    flash(f"Invite sent to {user.email} for a {role} account.")
+    return redirect(url_for("admin.staff"))
+
+
+@admin_bp.post("/staff/<user_id>/role")
+@role_required("Admin")
+@limiter.limit(_SENSITIVE_LIMIT, methods=["POST"])
+def change_staff_role(user_id):
+    user = _get_user_or_404(user_id)
+    if not user.is_staff:
+        abort(404)
+    new_role = request.form.get("role", "", type=str).strip()
+    if new_role not in STAFF_ROLES:
+        abort(400)
+    if user.id == session.get("user_id") and new_role != "Admin":
+        flash("You cannot remove your own admin role.")
+        return redirect(url_for("admin.staff"))
+    if not _verify_admin_totp("admin.staff_role_changed", "User", user.id):
+        return redirect(url_for("admin.staff"))
+    if user.role == new_role:
+        flash("Role is unchanged.")
+        return redirect(url_for("admin.staff"))
+
+    old_role = user.role
+    user.role = new_role
+    user.session_version += 1
+    db.session.commit()
+    _audit_admin_action(
+        "admin.staff_role_changed",
+        "User",
+        user.id,
+        {"username": user.username, "old_role": old_role, "new_role": new_role},
+    )
+    flash(f"{user.username}'s role was changed to {new_role}.")
+    return redirect(url_for("admin.staff"))
+
+
+# --- Suspend / reactivate (shared by both customer and staff pages) -----------
+
+@admin_bp.post("/users/<user_id>/suspend")
+@role_required("Admin")
+@limiter.limit(_SENSITIVE_LIMIT, methods=["POST"])
+def suspend_user(user_id):
+    user = _get_user_or_404(user_id)
+    if user.id == session.get("user_id"):
+        flash("You cannot suspend your own admin account.")
+        return _account_redirect(user)
+    if not _verify_admin_totp("admin.user_suspended", "User", user.id):
+        return _account_redirect(user)
+    if not user.is_active:
+        flash("User is already suspended.")
+        return _account_redirect(user)
+
+    user.is_active = False
+    user.suspended_at = datetime.now(timezone.utc)
+    user.session_version += 1
+    db.session.commit()
+    _audit_admin_action(
+        "admin.user_suspended",
+        "User",
+        user.id,
+        {"username": user.username, "role": user.role},
+    )
+    flash(f"{user.username} has been suspended.")
+    return _account_redirect(user)
+
+
+@admin_bp.post("/users/<user_id>/reactivate")
+@role_required("Admin")
+def reactivate_user(user_id):
+    user = _get_user_or_404(user_id)
+    if user.is_active:
+        flash("User is already active.")
+        return _account_redirect(user)
+
+    user.is_active = True
+    user.suspended_at = None
+    user.session_version += 1
+    db.session.commit()
+    _audit_admin_action(
+        "admin.user_reactivated",
+        "User",
+        user.id,
+        {"username": user.username, "role": user.role},
+    )
+    flash(f"{user.username} has been reactivated.")
+    return _account_redirect(user)
+
+
+@admin_bp.get("/products")
+@role_required("Admin")
+def products():
+    products = db.session.scalars(select(Product).order_by(Product.category.asc(), Product.name.asc())).all()
+    return render_template("admin/products.html", title="Product Management", products=products)
+
+
+@admin_bp.route("/products/new", methods=["GET", "POST"])
+@role_required("Admin")
+def create_product():
+    form = ProductAdminForm()
+    form.is_active.data = True if request.method == "GET" else form.is_active.data
+    if form.validate_on_submit():
+        product = Product(
+            name=form.name.data.strip(),
+            slug=_unique_slug(Product, form.slug.data or form.name.data),
+            category=form.category.data.strip(),
+            description=(form.description.data or "").strip() or None,
+            image_path=(form.image_path.data or "").strip() or None,
+            price=form.price.data,
+            stock_quantity=form.stock_quantity.data,
+            is_active=bool(form.is_active.data),
+        )
+        db.session.add(product)
+        db.session.commit()
+        _audit_admin_action(
+            "admin.product_created",
+            "Product",
+            product.id,
+            {"name": product.name, "slug": product.slug, "is_active": product.is_active},
+        )
+        flash("Product created.")
+        return redirect(url_for("admin.products"))
+    return render_template("admin/product_form.html", title="New Product", form=form, product=None)
+
+
+@admin_bp.route("/products/<product_id>/edit", methods=["GET", "POST"])
+@role_required("Admin")
+def edit_product(product_id):
+    product = _get_product_or_404(product_id)
+    form = ProductAdminForm(obj=product)
+    if form.validate_on_submit():
+        before = {
+            "name": product.name,
+            "slug": product.slug,
+            "category": product.category,
+            "price": f"{Decimal(product.price):.2f}",
+            "stock_quantity": product.stock_quantity,
+            "is_active": product.is_active,
+        }
+        product.name = form.name.data.strip()
+        product.slug = _unique_slug(Product, form.slug.data or form.name.data, existing_id=product.id)
+        product.category = form.category.data.strip()
+        product.description = (form.description.data or "").strip() or None
+        product.image_path = (form.image_path.data or "").strip() or None
+        product.price = form.price.data
+        product.stock_quantity = form.stock_quantity.data
+        product.is_active = bool(form.is_active.data)
+        db.session.commit()
+        _audit_admin_action(
+            "admin.product_updated",
+            "Product",
+            product.id,
+            {
+                "before": before,
+                "after": {
+                    "name": product.name,
+                    "slug": product.slug,
+                    "category": product.category,
+                    "price": f"{Decimal(product.price):.2f}",
+                    "stock_quantity": product.stock_quantity,
+                    "is_active": product.is_active,
+                },
+            },
+        )
+        flash("Product updated.")
+        return redirect(url_for("admin.products"))
+    return render_template("admin/product_form.html", title="Edit Product", form=form, product=product)
+
+
+@admin_bp.post("/products/<product_id>/deactivate")
+@role_required("Admin")
+@limiter.limit(_SENSITIVE_LIMIT, methods=["POST"])
+def deactivate_product(product_id):
+    product = _get_product_or_404(product_id)
+    if not _verify_admin_totp("admin.product_deactivated", "Product", product.id):
+        return redirect(url_for("admin.products"))
+    product.is_active = False
+    db.session.commit()
+    _audit_admin_action(
+        "admin.product_deactivated",
+        "Product",
+        product.id,
+        {"name": product.name, "slug": product.slug},
+    )
+    flash("Product deactivated.")
+    return redirect(url_for("admin.products"))
+
+
+@admin_bp.post("/products/<product_id>/reactivate")
+@role_required("Admin")
+def reactivate_product(product_id):
+    product = _get_product_or_404(product_id)
+    product.is_active = True
+    db.session.commit()
+    _audit_admin_action(
+        "admin.product_reactivated",
+        "Product",
+        product.id,
+        {"name": product.name, "slug": product.slug},
+    )
+    flash("Product reactivated.")
+    return redirect(url_for("admin.products"))
+
+
+@admin_bp.get("/services")
+@role_required("Admin")
+def services():
+    services = db.session.scalars(select(ServiceOffering).order_by(ServiceOffering.name.asc())).all()
+    return render_template("admin/services.html", title="Service Management", services=services)
+
+
+@admin_bp.route("/services/new", methods=["GET", "POST"])
+@role_required("Admin")
+def create_service():
+    form = ServiceOfferingAdminForm()
+    form.is_active.data = True if request.method == "GET" else form.is_active.data
+    if form.validate_on_submit():
+        service = ServiceOffering(
+            name=form.name.data.strip(),
+            slug=_unique_slug(ServiceOffering, form.slug.data or form.name.data),
+            description=(form.description.data or "").strip() or None,
+            base_price=form.base_price.data,
+            is_active=bool(form.is_active.data),
+        )
+        db.session.add(service)
+        db.session.commit()
+        _audit_admin_action(
+            "admin.service_created",
+            "ServiceOffering",
+            service.id,
+            {"name": service.name, "slug": service.slug, "is_active": service.is_active},
+        )
+        flash("Service created.")
+        return redirect(url_for("admin.services"))
+    return render_template("admin/service_form.html", title="New Service", form=form, service=None)
+
+
+@admin_bp.route("/services/<service_id>/edit", methods=["GET", "POST"])
+@role_required("Admin")
+def edit_service(service_id):
+    service = _get_service_or_404(service_id)
+    form = ServiceOfferingAdminForm(obj=service)
+    if form.validate_on_submit():
+        before = {
+            "name": service.name,
+            "slug": service.slug,
+            "base_price": f"{Decimal(service.base_price):.2f}" if service.base_price is not None else None,
+            "is_active": service.is_active,
+        }
+        service.name = form.name.data.strip()
+        service.slug = _unique_slug(ServiceOffering, form.slug.data or form.name.data, existing_id=service.id)
+        service.description = (form.description.data or "").strip() or None
+        service.base_price = form.base_price.data
+        service.is_active = bool(form.is_active.data)
+        db.session.commit()
+        _audit_admin_action(
+            "admin.service_updated",
+            "ServiceOffering",
+            service.id,
+            {
+                "before": before,
+                "after": {
+                    "name": service.name,
+                    "slug": service.slug,
+                    "base_price": f"{Decimal(service.base_price):.2f}" if service.base_price is not None else None,
+                    "is_active": service.is_active,
+                },
+            },
+        )
+        flash("Service updated.")
+        return redirect(url_for("admin.services"))
+    return render_template("admin/service_form.html", title="Edit Service", form=form, service=service)
+
+
+@admin_bp.post("/services/<service_id>/deactivate")
+@role_required("Admin")
+@limiter.limit(_SENSITIVE_LIMIT, methods=["POST"])
+def deactivate_service(service_id):
+    service = _get_service_or_404(service_id)
+    if not _verify_admin_totp("admin.service_deactivated", "ServiceOffering", service.id):
+        return redirect(url_for("admin.services"))
+    service.is_active = False
+    db.session.commit()
+    _audit_admin_action(
+        "admin.service_deactivated",
+        "ServiceOffering",
+        service.id,
+        {"name": service.name, "slug": service.slug},
+    )
+    flash("Service deactivated.")
+    return redirect(url_for("admin.services"))
+
+
+@admin_bp.post("/services/<service_id>/reactivate")
+@role_required("Admin")
+def reactivate_service(service_id):
+    service = _get_service_or_404(service_id)
+    service.is_active = True
+    db.session.commit()
+    _audit_admin_action(
+        "admin.service_reactivated",
+        "ServiceOffering",
+        service.id,
+        {"name": service.name, "slug": service.slug},
+    )
+    flash("Service reactivated.")
+    return redirect(url_for("admin.services"))
 
 
 @admin_bp.get("/bookings")

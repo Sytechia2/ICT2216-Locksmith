@@ -29,7 +29,7 @@ from app.forms import (
 )
 from app.models.user import User, _ph
 from app.security.decorators import login_required
-from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email
+from app.services.notify import send_email, send_verification_email, send_reset_email, send_lockout_email, send_staff_invite_email
 from app.services.availability import DAY_KEYS, get_availability, set_availability
 from app.utils.hibp import is_pwned_password
 from app.utils.urls import external_url
@@ -72,6 +72,23 @@ def _issue_verification(user: User) -> None:
         send_verification_email(user.email, token)
     except Exception:
         logger.exception("Verification email failed for %s", user.email)
+
+
+def _issue_invite(user: User) -> None:
+    """Mint a staff onboarding invite token, persist it, and email the link.
+
+    Mirrors the reset-password token lifecycle (hashed at rest, 24h expiry,
+    single-use). The invited account has no password until the recipient sets
+    one via the accept-invite link.
+    """
+    token = secrets.token_urlsafe(32)
+    user.invite_token_hash = _hash_token(token)
+    user.invite_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=24)
+    db.session.commit()
+    try:
+        send_staff_invite_email(user.email, token, user.role)
+    except Exception:
+        logger.exception("Staff invite email failed for %s", user.email)
 
 
 def _current_user():
@@ -309,6 +326,10 @@ def login():
             flash("Please verify your email before logging in.")
             return render_template('auth/login.html', form=form)
 
+        if not user.is_active:
+            flash("This account is suspended. Contact support for assistance.")
+            return render_template('auth/login.html', form=form)
+
         session.clear()
 
         requires_totp = user.role in ('Admin', 'Technician')
@@ -471,6 +492,41 @@ def reset_password(token):
         return redirect(url_for('auth.login'))
 
     return render_template('auth/reset_password.html', form=form)
+
+
+@auth_bp.route('/accept-invite/<token>', methods=['GET', 'POST'])
+def accept_invite(token):
+    token_hash = _hash_token(token)
+    user = User.query.filter_by(invite_token_hash=token_hash).first()
+
+    if user is None:
+        flash("This invite link is invalid or has already been used.")
+        return redirect(url_for('auth.login'))
+
+    if user.invite_token_expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        flash("This invite link has expired. Ask an administrator to re-invite you.")
+        return redirect(url_for('auth.login'))
+
+    form = ResetPasswordForm()
+    if form.validate_on_submit():
+        api_key = current_app.config.get("HIBP_API_KEY", "")
+        if is_pwned_password(form.password.data, api_key):
+            form.password.errors.append(
+                "This password has appeared in a data breach. Please choose a different one."
+            )
+            return render_template('auth/accept_invite.html', form=form, username=user.username)
+
+        user.set_password(form.password.data)
+        user.invite_token_hash = None
+        user.invite_token_expires_at = None
+        user.is_verified = True
+        user.session_version += 1
+        db.session.commit()
+
+        flash("Account activated. Please log in to finish setting up two-factor authentication.")
+        return redirect(url_for('auth.login'))
+
+    return render_template('auth/accept_invite.html', form=form, username=user.username)
 
 
 @auth_bp.route('/profile')

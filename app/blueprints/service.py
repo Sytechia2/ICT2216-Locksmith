@@ -8,7 +8,7 @@ from flask import Blueprint, abort, flash, jsonify, redirect, render_template, r
 from sqlalchemy import select, func, text
 
 from ..extensions import db
-from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, JobCancellationRequest, JobLog, Product
+from ..models import Booking, InventoryRequest, InventoryRequestItem, Job, JobCancellationRequest, JobLog, Product, ServiceOffering
 from ..models.user import User
 from ..security.decorators import login_required, role_required
 from ..services import audit_log
@@ -22,6 +22,20 @@ service_bp = Blueprint("service", __name__, url_prefix="/service")
 ACTIVE_JOB_STATUSES = ("assigned", "in_progress")
 BOOKING_RATE_LIMIT_PER_DAY = 10
 MIN_BOOKING_NOTICE = timedelta(days=1)
+DEFAULT_SERVICE_TYPES = (
+    "Lockout Assistance",
+    "Lock Replacement",
+    "Lock Installation",
+    "Lock Repair",
+    "Lock Rekeying",
+    "Deadbolt Installation",
+    "Smart Lock Installation",
+    "Key Duplication",
+    "Car Lockout",
+    "Safe Opening",
+    "Master Key System Setup",
+    "Access Control Installation",
+)
 # Directory path entirely outside the application source tree
 BASE_DIR = os.path.abspath(os.path.dirname(os.path.dirname(__file__)))
 UPLOAD_DIR = os.path.join(BASE_DIR, "instance", "job_uploads")
@@ -213,7 +227,7 @@ def initialize_service_dependencies():
 
 @service_bp.get("")
 @service_bp.get("/")
-@login_required
+@role_required("Customer")
 def index():
     user = _current_user()
     if not user:
@@ -241,11 +255,18 @@ def index():
     # 3. Slice dataset records
     stmt_sliced = stmt_base.offset((current_page - 1) * per_page).limit(per_page)
     bookings = db.session.scalars(stmt_sliced).all()
+    service_offerings = db.session.scalars(
+        select(ServiceOffering)
+        .where(ServiceOffering.is_active.is_(True))
+        .order_by(ServiceOffering.name.asc())
+    ).all()
 
     return render_template(
         "service/bookings.html", 
         title="Services", 
         bookings=bookings,
+        service_offerings=service_offerings,
+        default_service_types=DEFAULT_SERVICE_TYPES,
         current_page=current_page,
         total_pages=total_pages,
         total_bookings=total_bookings,
@@ -254,7 +275,7 @@ def index():
     )
 
 @service_bp.get("/bookings")
-@login_required
+@role_required("Customer")
 def list_bookings():
     user = _current_user()
     if not user:
@@ -265,7 +286,7 @@ def list_bookings():
 
 
 @service_bp.post("/bookings")
-@login_required
+@role_required("Customer")
 def create_booking():
     user = _current_user()
     if not user:
@@ -348,7 +369,7 @@ def create_booking():
 
 
 @service_bp.post("/bookings/<booking_id>/cancel")
-@login_required
+@role_required("Customer")
 def cancel_booking(booking_id):
     user = _current_user()
     if not user:
@@ -389,7 +410,7 @@ def cancel_booking(booking_id):
 
 
 @service_bp.get("/bookings/<booking_id>/edit")
-@login_required
+@role_required("Customer")
 def edit_booking(booking_id):
     user = _current_user()
     if not user:
@@ -405,7 +426,7 @@ def edit_booking(booking_id):
 
 
 @service_bp.post("/bookings/<booking_id>/reschedule")
-@login_required
+@role_required("Customer")
 def reschedule_booking_form(booking_id):
     user = _current_user()
     if not user:
@@ -455,7 +476,7 @@ def reschedule_booking_form(booking_id):
 
 
 @service_bp.patch("/bookings/<booking_id>/reschedule")
-@login_required
+@role_required("Customer")
 def reschedule_booking(booking_id):
     user = _current_user()
     if not user:
@@ -1018,7 +1039,7 @@ def update_job_status(job_id):
     return redirect(url_for("service.jobs"))
 
 @service_bp.post("/emergency-lockout")
-@login_required
+@role_required("Customer")
 def emergency_lockout():
     user = _current_user()
     if not user:

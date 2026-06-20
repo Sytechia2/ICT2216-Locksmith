@@ -35,6 +35,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_staff: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     suspended_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
 
     role: Mapped[str] = mapped_column(String(20), default="Customer", nullable=False)
@@ -43,6 +44,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
     totp_secret: Mapped[str | None] = mapped_column(String(32))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Time-step counter of the last successfully consumed step-up TOTP code.
+    # Used to make per-action admin re-auth codes single-use (replay guard).
+    last_totp_counter: Mapped[int | None] = mapped_column(Integer)
+
+    invite_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
+    invite_token_expires_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
 
     verification_token_hash: Mapped[str | None] = mapped_column(String(64), index=True)
     verification_token_expires_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
