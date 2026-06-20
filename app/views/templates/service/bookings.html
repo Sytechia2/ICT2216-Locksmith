@@ -27,18 +27,15 @@
                     <label for="service_type">Service type</label>
                     <select id="service_type" name="service_type" required>
                         <option value="" disabled selected>Select a service&hellip;</option>
-                        <option value="Lockout Assistance">Lockout Assistance</option>
-                        <option value="Lock Replacement">Lock Replacement</option>
-                        <option value="Lock Installation">Lock Installation</option>
-                        <option value="Lock Repair">Lock Repair</option>
-                        <option value="Lock Rekeying">Lock Rekeying</option>
-                        <option value="Deadbolt Installation">Deadbolt Installation</option>
-                        <option value="Smart Lock Installation">Smart Lock Installation</option>
-                        <option value="Key Duplication">Key Duplication</option>
-                        <option value="Car Lockout">Car Lockout</option>
-                        <option value="Safe Opening">Safe Opening</option>
-                        <option value="Master Key System Setup">Master Key System Setup</option>
-                        <option value="Access Control Installation">Access Control Installation</option>
+                        {% if service_offerings %}
+                            {% for service in service_offerings %}
+                                <option value="{{ service.name }}">{{ service.name }}</option>
+                            {% endfor %}
+                        {% else %}
+                            {% for service_type in default_service_types %}
+                                <option value="{{ service_type }}">{{ service_type }}</option>
+                            {% endfor %}
+                        {% endif %}
                     </select>
                 </div>
                 <div class="form-group">

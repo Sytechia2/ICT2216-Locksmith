@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Customer management</h1>
+            <p class="lead">Review customer accounts, suspend access, and reactivate users. Staff accounts are managed separately.</p>
+        </div>
+    </div>
+
+    <section class="booking-panel staff-table-panel">
+        <div class="booking-table-wrap">
+            <table class="data-table booking-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Status</th>
+                        <th>Access</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in customers %}
+                        <tr>
+                            <td>
+                                <strong>{{ user.username }}</strong>
+                                <span class="booking-id">{{ user.email }}</span>
+                            </td>
+                            <td>
+                                <span class="status-badge status-{{ 'confirmed' if user.is_active else 'cancelled' }}">
+                                    {{ "Active" if user.is_active else "Suspended" }}
+                                </span>
+                                {% if not user.is_verified %}
+                                    <span class="muted">Unverified</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if user.is_active %}
+                                    <form class="assignment-form" method="POST" action="{{ url_for('admin.suspend_user', user_id=user.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="text" name="token" inputmode="numeric" autocomplete="one-time-code" placeholder="TOTP code">
+                                        <button class="button-danger-small" type="submit">Suspend</button>
+                                    </form>
+                                {% else %}
+                                    <form method="POST" action="{{ url_for('admin.reactivate_user', user_id=user.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button class="button-primary compact-button" type="submit">Reactivate</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="3">No customers found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}

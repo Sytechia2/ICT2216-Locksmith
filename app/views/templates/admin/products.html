@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page inventory-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Product catalogue</h1>
+            <p class="lead">Create, update, deactivate, and restore catalogue products.</p>
+        </div>
+        <a class="button-primary" href="{{ url_for('admin.create_product') }}">New product</a>
+    </div>
+
+    <section class="booking-panel staff-table-panel">
+        <div class="booking-table-wrap">
+            <table class="data-table booking-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>Stock</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for product in products %}
+                        <tr>
+                            <td>
+                                <strong>{{ product.name }}</strong>
+                                <span class="booking-id">{{ product.slug }}</span>
+                            </td>
+                            <td>{{ product.category }}</td>
+                            <td>${{ "%.2f"|format(product.price) }}</td>
+                            <td>{{ product.stock_quantity }}</td>
+                            <td>
+                                <span class="status-badge status-{{ 'confirmed' if product.is_active else 'cancelled' }}">
+                                    {{ "Active" if product.is_active else "Inactive" }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="booking-actions">
+                                    <a class="button-secondary compact-link" href="{{ url_for('admin.edit_product', product_id=product.id) }}">Edit</a>
+                                    {% if product.is_active %}
+                                        <form class="assignment-form" method="POST" action="{{ url_for('admin.deactivate_product', product_id=product.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="text" name="token" inputmode="numeric" autocomplete="one-time-code" placeholder="TOTP code">
+                                            <button class="button-danger-small" type="submit">Deactivate</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('admin.reactivate_product', product_id=product.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="button-primary compact-button" type="submit">Reactivate</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="6">No products found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}

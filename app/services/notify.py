@@ -35,6 +35,22 @@ def send_reset_email(to_email: str, token: str) -> None:
     _send_email_sync(to_email, subject, body)
 
 
+def send_staff_invite_email(to_email: str, token: str, role: str) -> None:
+    accept_url = external_url("auth.accept_invite", token=token)
+    subject = "You've been invited to the Locksmith staff portal"
+    body = (
+        "Hello,\n\n"
+        f"An administrator has created a {role} account for you.\n"
+        "Click the link below to set your password and activate your account:\n\n"
+        f"{accept_url}\n\n"
+        "This link expires in 24 hours and can only be used once.\n"
+        "After setting your password you'll be asked to set up an authenticator "
+        "app for two-factor authentication.\n\n"
+        "If you weren't expecting this, you can ignore this email."
+    )
+    _send_email_sync(to_email, subject, body)
+
+
 def send_lockout_email(to_email: str, duration_minutes: int, unlock_url: str) -> None:
     subject = "Your Locksmith account has been locked"
     body = (

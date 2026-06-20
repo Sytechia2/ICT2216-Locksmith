@@ -2,7 +2,7 @@
 import phonenumbers
 from flask_wtf import FlaskForm
 from flask_wtf.file import FileField
-from wtforms import StringField, PasswordField, DateField, HiddenField, IntegerField, TextAreaField
+from wtforms import BooleanField, DecimalField, SelectField, StringField, PasswordField, DateField, HiddenField, IntegerField, TextAreaField
 from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional, NumberRange
 import re
 
@@ -112,3 +112,51 @@ class ReviewForm(FlaskForm):
         validators=[DataRequired(), Length(min=10, max=2000)],
     )
     image = FileField('Review photo', validators=[Optional()])
+
+
+class AdminTotpForm(FlaskForm):
+    token = StringField('Authentication Code', validators=[
+        DataRequired(),
+        Length(min=6, max=6, message='Code must be exactly 6 digits.'),
+    ])
+
+
+STAFF_ROLE_CHOICES = [
+    ('Technician', 'Technician'),
+    ('Admin', 'Admin'),
+]
+
+
+class AdminRoleForm(AdminTotpForm):
+    # Role changes apply to existing staff only — Customer is intentionally not a
+    # selectable target so self-registered customers can never be promoted here.
+    role = SelectField(
+        'Role',
+        choices=STAFF_ROLE_CHOICES,
+        validators=[DataRequired()],
+    )
+
+
+class StaffInviteForm(AdminTotpForm):
+    username = StringField('Username', validators=[DataRequired(), Length(min=3, max=80)])
+    email = StringField('Email', validators=[DataRequired(), Email()])
+    role = SelectField('Role', choices=STAFF_ROLE_CHOICES, validators=[DataRequired()])
+
+
+class ProductAdminForm(FlaskForm):
+    name = StringField('Name', validators=[DataRequired(), Length(max=120)])
+    slug = StringField('Slug', validators=[Optional(), Length(max=140)])
+    category = StringField('Category', validators=[DataRequired(), Length(max=80)])
+    description = TextAreaField('Description', validators=[Optional(), Length(max=4000)])
+    image_path = StringField('Image path', validators=[Optional(), Length(max=255)])
+    price = DecimalField('Price', places=2, validators=[DataRequired(), NumberRange(min=0)])
+    stock_quantity = IntegerField('Stock quantity', validators=[DataRequired(), NumberRange(min=0)])
+    is_active = BooleanField('Active')
+
+
+class ServiceOfferingAdminForm(FlaskForm):
+    name = StringField('Name', validators=[DataRequired(), Length(max=120)])
+    slug = StringField('Slug', validators=[Optional(), Length(max=140)])
+    description = TextAreaField('Description', validators=[Optional(), Length(max=4000)])
+    base_price = DecimalField('Base price', places=2, validators=[Optional(), NumberRange(min=0)])
+    is_active = BooleanField('Active')

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page inventory-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Service catalogue</h1>
+            <p class="lead">Manage the service types customers can book.</p>
+        </div>
+        <a class="button-primary" href="{{ url_for('admin.create_service') }}">New service</a>
+    </div>
+
+    <section class="booking-panel staff-table-panel">
+        <div class="booking-table-wrap">
+            <table class="data-table booking-table">
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Base price</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service in services %}
+                        <tr>
+                            <td>
+                                <strong>{{ service.name }}</strong>
+                                <span class="booking-id">{{ service.slug }}</span>
+                            </td>
+                            <td>{% if service.base_price is not none %}${{ "%.2f"|format(service.base_price) }}{% else %}Not set{% endif %}</td>
+                            <td>
+                                <span class="status-badge status-{{ 'confirmed' if service.is_active else 'cancelled' }}">
+                                    {{ "Active" if service.is_active else "Inactive" }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="booking-actions">
+                                    <a class="button-secondary compact-link" href="{{ url_for('admin.edit_service', service_id=service.id) }}">Edit</a>
+                                    {% if service.is_active %}
+                                        <form class="assignment-form" method="POST" action="{{ url_for('admin.deactivate_service', service_id=service.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <input type="text" name="token" inputmode="numeric" autocomplete="one-time-code" placeholder="TOTP code">
+                                            <button class="button-danger-small" type="submit">Deactivate</button>
+                                        </form>
+                                    {% else %}
+                                        <form method="POST" action="{{ url_for('admin.reactivate_service', service_id=service.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button class="button-primary compact-button" type="submit">Reactivate</button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4">No services found.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</section>
+{% endblock %}
