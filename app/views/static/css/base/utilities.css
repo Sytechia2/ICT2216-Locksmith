@@ -1,0 +1,91 @@
+.data-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.data-table th,
+.data-table td {
+    padding: 16px 12px;
+    border-bottom-color: var(--line);
+}
+
+.data-table th {
+    color: var(--muted);
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.data-table td {
+    color: #3e4944;
+    font-size: 12px;
+}
+
+.panel-divider {
+    width: 100%;
+    margin: 24px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+}
+
+/* Styles the active page anchor to match the other buttons' dimensions while flipping the colors */
+.pagination a.current-page {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+}
+
+/* Securely hides the generic built-in browser browse window component */
+.sr-only-input {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0, 0, 0, 0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+}
+
+/* Formats your proxy button wrapper cleanly to fit the style of your form fields */
+.file-upload-trigger-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 11px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background-color: var(--paper);
+    color: var(--accent);
+    font-size: 13px;
+    font-weight: 750;
+    cursor: pointer;
+    transition: background-color 160ms ease, border-color 160ms ease, transform 160ms ease;
+    width: fit-content;
+}
+
+.file-upload-trigger-btn:hover {
+    background-color: var(--soft);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+/* presentation typography placeholder tracking selected parameters */
+.file-name-placeholder {
+    display: inline-block;
+    margin-left: 12px;
+    font-size: 13px;
+    color: var(--muted);
+    font-style: italic;
+    vertical-align: middle;
+}
+
+/* Color transition indicator highlighting successful attachment values */
+.file-name-placeholder.file-selected {
+    color: var(--ink);
+    font-weight: 700;
+    font-style: normal;
+}

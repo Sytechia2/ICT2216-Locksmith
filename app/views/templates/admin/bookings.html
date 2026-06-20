@@ -120,5 +120,64 @@
             </div>
         </div>
     {% endif %}
+
+    <div class="booking-header" style="margin-top: 2.5rem;">
+        <div>
+            <h2>Cancellation requests</h2>
+            <p class="lead">{{ cancellation_requests|length }} request{{ 's' if cancellation_requests|length != 1 }} awaiting review.</p>
+        </div>
+    </div>
+
+    {% if cancellation_requests %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Technician</th>
+                            <th>Reason</th>
+                            <th>Requested</th>
+                            <th>Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cancellation_request in cancellation_requests %}
+                            <tr>
+                                <td>
+                                    <strong>{{ cancellation_request.job.booking.service_type }}</strong>
+                                    <span class="booking-id">{{ cancellation_request.job_id }}</span>
+                                </td>
+                                <td>{{ cancellation_request.job.booking.customer.username }}</td>
+                                <td>{{ cancellation_request.technician.username }}</td>
+                                <td>{{ cancellation_request.reason }}</td>
+                                <td class="nowrap">{{ cancellation_request.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                <td>
+                                    <div class="action-button-group">
+                                        <form method="POST" action="{{ url_for('admin.approve_cancellation_request', request_id=cancellation_request.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="button-primary compact-button">Approve</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.reject_cancellation_request', request_id=cancellation_request.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="button-secondary compact-button">Reject</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-empty">
+                <h3>No cancellation requests.</h3>
+                <p>Technicians haven't requested any job cancellations.</p>
+            </div>
+        </div>
+    {% endif %}
 </section>
 {% endblock %}

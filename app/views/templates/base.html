@@ -6,7 +6,29 @@
     <meta name="theme-color" content="#173f35">
     <meta name="description" content="Shop reliable security hardware and manage professional locksmith services with Teo Locksmith.">
     <title>{{ title or "Teo Locksmith" }}</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <!-- Base -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/variables.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/forms.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/buttons.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/components/cards.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/layout/header-footer.css') }}">
+    <!-- Pages -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/booking.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/availability.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile-staff.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/jobs.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/shop.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/cart-checkout.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/staff-extras.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/staff-dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/auth.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/reviews.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/pages/profile-storefront.css') }}">
+    <!-- Vendor overrides -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/vendor/intl-tel-dropdown.css') }}">
+    <!-- Responsive + utilities (must load last) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/responsive.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/base/utilities.css') }}">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="{% if g.role in ['Admin', 'Technician'] %}staff-surface role-{{ g.role|lower }}{% else %}storefront-surface{% endif %}{% if request.blueprint == 'auth' and not session.get('user_id') %} auth-surface{% endif %}">
