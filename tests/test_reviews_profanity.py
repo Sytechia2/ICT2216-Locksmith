@@ -1,4 +1,4 @@
-"""Review profanity handling and rate limiting (W7-01).
+"""Review profanity handling and rate limiting.
 
 Profanity reject mode (Option A) refuses the submission; moderate mode (Option B,
 default) flags it for the admin queue. Rate limiting enforces SR-18 (5 reviews

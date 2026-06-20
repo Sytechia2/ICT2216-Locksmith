@@ -1,6 +1,6 @@
-"""Tests for W6-10 remaining scope: job log (FR-31) + technician cancel request (FR-34).
+"""Tests for the job detail view: job log (FR-31) + technician cancel request (FR-34).
 
-The inventory-request part of W6-10 is already covered elsewhere (Bryan's W7-08).
+The inventory-request part of the job detail view is covered elsewhere.
 """
 
 from datetime import datetime, timezone

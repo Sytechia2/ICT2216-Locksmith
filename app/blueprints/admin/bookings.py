@@ -73,10 +73,10 @@ def assign_booking(booking_id):
 @admin_bp.post("/bookings/<booking_id>/reassign")
 @role_required("Admin")
 def reassign_booking(booking_id):
-    """W7-06: manually move an already-assigned job to a different technician,
-    overriding the auto-allocation (W6-04). Changing the existing job's
+    """Manually move an already-assigned job to a different technician,
+    overriding the auto-allocation. Changing the existing job's
     technician_id immediately revokes the previous technician's address access
-    via the W6-07 gate and grants it to the new one. Logged (SR-16)."""
+    via the SR-12 gate and grants it to the new one. Logged (SR-16)."""
     booking = db.session.get(Booking, booking_id)
     if booking is None or booking.job is None:
         abort(404)
@@ -107,7 +107,7 @@ def reassign_booking(booking_id):
     job.started_at = None
     job.completed_at = None
 
-    # W7-06 / SR-16: every reassignment is a privileged decision and is logged.
+    # SR-16: every reassignment is a privileged decision and is logged.
     # audit_log commits the session, persisting the reassignment atomically.
     audit_log(
         actor_id=session["user_id"],

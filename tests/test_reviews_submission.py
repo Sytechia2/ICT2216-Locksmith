@@ -1,4 +1,4 @@
-"""Verified-purchase review submission (W7-01).
+"""Verified-purchase review submission.
 
 Covers the eligibility rules: product/service verified-purchase success and
 failure, duplicate prevention, direct-POST bypass attempts, authentication,

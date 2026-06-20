@@ -1,4 +1,4 @@
-"""Optional review image upload (W7-02).
+"""Optional review image upload.
 
 Uploads reuse the shared Pillow re-encode path: images are saved, EXIF is
 stripped on re-encode, and magic-byte mismatches are rejected.

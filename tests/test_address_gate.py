@@ -1,4 +1,4 @@
-"""W6-07 — Context-gated address access (SR-12).
+"""Context-gated address access (SR-12).
 
 A Technician may see a Customer's address + lock specification only for a job
 assigned to them while it is active (assigned/in_progress). Completed/cancelled

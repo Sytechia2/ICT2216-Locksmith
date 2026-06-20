@@ -1,8 +1,8 @@
-"""W7-06 — Admin booking reassignment + review moderation (edit).
+"""Admin booking reassignment + review moderation (edit).
 
 Reassignment overrides auto-allocation by moving an active job to another
 technician; doing so revokes the previous technician's address access (via the
-W6-07 gate) and grants it to the new one, and is audit-logged. Review edit lets
+SR-12 gate) and grants it to the new one, and is audit-logged. Review edit lets
 an admin clean a flagged review's text and publish it, also logged.
 """
 from datetime import datetime, timezone

@@ -1,4 +1,4 @@
-"""Review moderation queue (W7-01 follow-up, Option 1).
+"""Review moderation queue.
 
 Clean reviews are auto-approved at submission time; profanity-flagged reviews
 land here as "flagged" for an admin to approve (publish), reject, or edit.
@@ -75,7 +75,7 @@ def reject_review(review_id):
 @admin_bp.post("/reviews/<review_id>/edit")
 @role_required("Admin")
 def edit_review(review_id):
-    """W7-06: admin edits a flagged review's text (e.g. to remove the offending
+    """Admin edits a flagged review's text (e.g. to remove the offending
     content) and publishes the cleaned version. Logged like approve/reject."""
     review = _get_review_or_404(review_id)
     if review.status != Review.STATUS_FLAGGED:
@@ -90,7 +90,7 @@ def edit_review(review_id):
     review.body = new_body
     review.status = Review.STATUS_APPROVED
 
-    # W7-06 / SR-16: editing is a moderation decision — logged like the others.
+    # SR-16: editing is a moderation decision — logged like the others.
     # audit_log commits the session, persisting the edit atomically.
     audit_log(
         actor_id=session["user_id"],

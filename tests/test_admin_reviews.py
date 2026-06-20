@@ -1,4 +1,4 @@
-"""Tests for the admin review moderation queue (W7-01 Option 1 follow-up).
+"""Tests for the admin review moderation queue.
 
 Clean reviews auto-publish at submission; profanity-flagged reviews land in the
 admin queue here for approve (publish) / reject. Includes an XSS-escaping check.
