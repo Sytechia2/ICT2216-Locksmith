@@ -1,0 +1,6 @@
+/* Specific layout rule to force exactly 4 columns for technician jobs */
+.jobs-grid {
+    display: grid !important;
+    grid-template-columns: repeat(4, 1fr) !important;
+    gap: 1rem !important;
+}

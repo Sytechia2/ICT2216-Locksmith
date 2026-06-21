@@ -1,13 +1,16 @@
-"""Booking assignment and reassignment."""
+"""Booking assignment, reassignment, and cancellation request review."""
+from datetime import datetime, timezone
+
 from flask import abort, flash, redirect, render_template, request, session, url_for
 
 from app.extensions import db
-from app.models.service import Booking, Job
+from app.models.service import Booking, Job, JobCancellationRequest
 from app.models.user import User
 from app.security.decorators import role_required
 from app.services import audit_log
 
 from . import admin_bp
+from ._helpers import _get_job_cancellation_request_or_404
 
 
 @admin_bp.get("/bookings")
@@ -32,12 +35,20 @@ def pending_bookings():
         .order_by(User.username.asc())
         .all()
     )
+    cancellation_requests = (
+        JobCancellationRequest.query
+        .filter_by(status=JobCancellationRequest.STATUS_PENDING)
+        .join(JobCancellationRequest.job)
+        .order_by(JobCancellationRequest.created_at.asc())
+        .all()
+    )
     return render_template(
         "admin/bookings.html",
         title="Assign Jobs",
         bookings=bookings,
         active_bookings=active_bookings,
         technicians=technicians,
+        cancellation_requests=cancellation_requests,
     )
 
 
@@ -124,4 +135,61 @@ def reassign_booking(booking_id):
     )
 
     flash(f"Job reassigned to {new_technician.username}. Previous technician's access revoked.")
+    return redirect(url_for("admin.pending_bookings"))
+
+
+@admin_bp.post("/cancellation-requests/<request_id>/approve")
+@role_required("Admin")
+def approve_cancellation_request(request_id):
+    cancellation_request = _get_job_cancellation_request_or_404(request_id)
+    if cancellation_request.status != JobCancellationRequest.STATUS_PENDING:
+        abort(400)
+
+    job = cancellation_request.job
+    booking = job.booking
+    now = datetime.now(timezone.utc)
+
+    job.status = "cancelled"
+    booking.status = "cancelled"
+    booking.cancelled_at = now
+    cancellation_request.status = JobCancellationRequest.STATUS_APPROVED
+    cancellation_request.reviewed_by_id = session["user_id"]
+    cancellation_request.reviewed_at = now
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.cancellation_approved",
+        target_type="JobCancellationRequest",
+        target_id=cancellation_request.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": job.id, "booking_id": booking.id, "technician_id": cancellation_request.technician_id},
+    )
+    flash("Cancellation request approved. The job and booking have been cancelled.")
+    return redirect(url_for("admin.pending_bookings"))
+
+
+@admin_bp.post("/cancellation-requests/<request_id>/reject")
+@role_required("Admin")
+def reject_cancellation_request(request_id):
+    cancellation_request = _get_job_cancellation_request_or_404(request_id)
+    if cancellation_request.status != JobCancellationRequest.STATUS_PENDING:
+        abort(400)
+
+    cancellation_request.status = JobCancellationRequest.STATUS_REJECTED
+    cancellation_request.reviewed_by_id = session["user_id"]
+    cancellation_request.reviewed_at = datetime.now(timezone.utc)
+    db.session.commit()
+
+    audit_log(
+        actor_id=session["user_id"],
+        action="job.cancellation_rejected",
+        target_type="JobCancellationRequest",
+        target_id=cancellation_request.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"job_id": cancellation_request.job_id, "technician_id": cancellation_request.technician_id},
+    )
+    flash("Cancellation request rejected. The job remains active.")
     return redirect(url_for("admin.pending_bookings"))

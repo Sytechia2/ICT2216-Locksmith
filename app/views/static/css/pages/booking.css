@@ -1,0 +1,165 @@
+/* Service booking page */
+.booking-page {
+    display: grid;
+    gap: 1.25rem;
+}
+
+.booking-header {
+    align-items: start;
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.booking-empty h3 {
+    margin: 0;
+}
+
+.booking-table th {
+    white-space: nowrap;
+}
+
+.booking-table td {
+    vertical-align: middle;
+}
+
+.booking-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.booking-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.booking-actions form {
+    margin: 0;
+}
+
+.muted {
+    color: #64748b;
+}
+
+.booking-empty {
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+    color: #475569;
+    margin-top: 1.25rem;
+    padding: 1.25rem;
+}
+
+.booking-empty p {
+    margin: 0.4rem 0 0;
+}
+
+.booking-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+}
+
+.booking-panel {
+    padding: 30px;
+    border-radius: var(--radius-md);
+}
+
+.booking-form-panel {
+    position: static;
+}
+
+.booking-panel-heading {
+    min-height: 96px;
+}
+
+.booking-panel-heading h2 {
+    font-size: 31px;
+}
+
+.booking-panel-heading p {
+    max-width: 500px;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.booking-form {
+    display: grid;
+    gap: 14px;
+    margin-top: 22px;
+}
+
+.booking-form .form-group {
+    margin-bottom: 0;
+}
+
+.booking-form label span {
+    color: var(--muted);
+    font-weight: 500;
+}
+
+.booking-form button {
+    min-height: 44px;
+    width: 100%;
+    margin-top: 6px;
+}
+
+.emergency-panel {
+    border-color: #d6cab8;
+    background: #eee8dd;
+}
+
+.emergency-panel input {
+    border-color: #c8bca9;
+}
+
+.booking-history {
+    margin-top: 36px;
+}
+
+.booking-list-panel {
+    padding: 24px 28px 20px;
+}
+
+.booking-list-panel .cart-panel-heading {
+    min-height: 0;
+    margin-bottom: 8px;
+    padding: 0 0 20px;
+    align-items: flex-start;
+}
+
+.booking-list-panel .cart-panel-heading p {
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.booking-table-wrap {
+    margin: 0;
+    overflow-x: auto;
+}
+
+.booking-id {
+    color: var(--muted);
+    display: block;
+    font-size: 9px;
+    font-weight: 500;
+    margin-top: 0.25rem;
+    max-width: 220px;
+    overflow-wrap: anywhere;
+}
+
+.narrow-page {
+    max-width: 760px;
+    margin: 0 auto;
+}
+
+.reschedule-panel {
+    margin-top: 28px;
+}
+
+.reschedule-panel form {
+    margin-top: 24px;
+}

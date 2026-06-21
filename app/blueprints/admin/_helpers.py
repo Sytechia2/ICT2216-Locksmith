@@ -6,6 +6,7 @@ from flask import abort, flash, redirect, request, session, url_for
 
 from app.extensions import db
 from app.models import InventoryRequest, Product, Review, ServiceOffering
+from app.models.service import JobCancellationRequest
 from app.models.user import User
 from app.services import audit_log
 from app.utils.identifiers import is_uuid
@@ -113,6 +114,15 @@ def _get_inventory_request_or_404(request_id: str) -> InventoryRequest:
     if inventory_request is None:
         abort(404)
     return inventory_request
+
+
+def _get_job_cancellation_request_or_404(request_id: str) -> JobCancellationRequest:
+    if not is_uuid(request_id):
+        abort(404)
+    cancellation_request = db.session.get(JobCancellationRequest, request_id)
+    if cancellation_request is None:
+        abort(404)
+    return cancellation_request
 
 
 def _get_review_or_404(review_id: str) -> Review:

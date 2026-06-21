@@ -1,31 +1,35 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="auth-container">
-    <div class="auth-card">
-        <h2>Activate your staff account</h2>
-        <p class="muted">Welcome, {{ username }}. Set a password to activate your account. You'll set up two-factor authentication the first time you log in.</p>
-
-        <form method="POST" novalidate>
-            {{ form.hidden_tag() }}
-
-            <div class="form-group">
-                {{ form.password.label }}
-                {{ form.password(placeholder="Password") }}
-                {% for error in form.password.errors %}
-                    <span class="error">{{ error }}</span>
-                {% endfor %}
-            </div>
-
-            <div class="form-group">
-                {{ form.confirm_password.label }}
-                {{ form.confirm_password(placeholder="Confirm Password") }}
-                {% for error in form.confirm_password.errors %}
-                    <span class="error">{{ error }}</span>
-                {% endfor %}
-            </div>
-
-            <button type="submit">Activate account</button>
-        </form>
+<section class="auth-page">
+    <div class="auth-intro">
+        <p class="eyebrow">Secure account access</p>
+        <h1>Activate your account.</h1>
+        <p>Welcome, {{ username }}. Set a password to activate your account. You'll set up two-factor authentication the first time you log in.</p>
     </div>
-</div>
+    <form class="auth-card" method="POST" novalidate>
+        {{ form.hidden_tag() }}
+        <div class="auth-card-heading">
+            <p class="eyebrow">Staff onboarding</p>
+            <h2>Activate your account</h2>
+        </div>
+
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(placeholder="Password") }}
+            {% for error in form.password.errors %}
+                <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <div class="form-group">
+            {{ form.confirm_password.label }}
+            {{ form.confirm_password(placeholder="Confirm Password") }}
+            {% for error in form.confirm_password.errors %}
+                <span class="error">{{ error }}</span>
+            {% endfor %}
+        </div>
+
+        <button class="button-primary auth-submit" type="submit">Activate account</button>
+    </form>
+</section>
 {% endblock %}
