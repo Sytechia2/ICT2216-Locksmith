@@ -6,22 +6,12 @@ from app.models.user import User
 from app.services.availability import set_availability
 
 
+from tests.factories import login as _login_user, make_user
+
+
 def _create_user(app, username, email):
-    with app.app_context():
-        user = User(username=username, email=email, is_verified=True)
-        user.set_password("password123")
-        db.session.add(user)
-        db.session.commit()
-        return user.id, user.session_version
-
-
-def _login_user(client, user_id, session_version):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    user = make_user(username, email=email, password="password123")
+    return user.id, user.session_version
 
 
 def test_create_booking_sets_pending_status_and_logs_audit(app, client):

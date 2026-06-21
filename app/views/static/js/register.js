@@ -10,7 +10,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.querySelector("form").addEventListener("submit", function () {
         const fullNumber = iti.getNumber();
-        console.log("Phone submitted:", fullNumber);
         phoneInput.value = fullNumber;
     });
 });

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>{{ "Edit service" if service else "New service" }}</h1>
+            <p class="lead">Control which service types customers can choose when booking.</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('admin.services') }}">Back to services</a>
+    </div>
+
+    <section class="booking-panel booking-form-panel">
+        <form class="booking-form" method="POST">
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+                {{ form.name.label }}
+                {{ form.name() }}
+                {% for error in form.name.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.slug.label }}
+                {{ form.slug(placeholder="auto-generated if blank") }}
+                {% for error in form.slug.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.description.label }}
+                {{ form.description(rows=5) }}
+                {% for error in form.description.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <div class="form-group">
+                {{ form.base_price.label }}
+                {{ form.base_price(step="0.01", min="0") }}
+                {% for error in form.base_price.errors %}<span class="form-error">{{ error }}</span>{% endfor %}
+            </div>
+            <label class="checkbox-row">
+                {{ form.is_active() }}
+                <span>Active for booking</span>
+            </label>
+            <button class="button-primary" type="submit">Save service</button>
+        </form>
+    </section>
+</section>
+{% endblock %}

@@ -1,4 +1,4 @@
-"""Verified-purchase reviews + profanity filter (W7-01).
+"""Verified-purchase reviews + profanity filter.
 
 Security model
 --------------
@@ -13,7 +13,7 @@ Security model
       ``status == "completed"``.
   A direct POST that skips the UI therefore still fails verification.
 * Profanity: configurable via ``REVIEW_PROFANITY_MODE`` (``moderate`` flags the
-  review for the W7-06 moderation queue; ``reject`` refuses it outright).
+  review for the moderation queue; ``reject`` refuses it outright).
 * Rate limit: 5 reviews per account per hour (SR-18), keyed on the account.
 * CSRF: enforced via Flask-WTF ``ReviewForm`` (global CSRFProtect).
 * Every outcome is written to the audit log.
@@ -49,7 +49,7 @@ from ..services.profanity import MODE_REJECT, find_profanity, get_profanity_mode
 
 reviews_bp = Blueprint("reviews", __name__, url_prefix="/reviews")
 
-# Verified-purchase predicates (assignment-mandated literal values, see W7-01).
+# Verified-purchase predicates (assignment-mandated literal values).
 ORDER_COMPLETED = "completed"
 JOB_COMPLETED = "completed"
 
@@ -127,7 +127,7 @@ def _eligible_services(user: User):
 
 
 def _has_completed_product_purchase(user: User, product_id: str) -> bool:
-    """Server-side verified-purchase check for a product (W7-01)."""
+    """Server-side verified-purchase check for a product."""
     order_id = db.session.scalar(
         select(Order.id)
         .join(OrderItem, OrderItem.order_id == Order.id)

@@ -1,0 +1,178 @@
+/* Profile page (staff/technician) */
+.staff-surface .profile-shell {
+    display: grid;
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+    max-width: 1120px;
+    margin: 24px auto;
+}
+
+.staff-surface .profile-summary,
+.staff-surface .profile-panel {
+    background: #fff;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 24px;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+}
+
+.staff-surface .profile-summary {
+    position: sticky;
+    top: 24px;
+}
+
+.staff-surface .profile-kicker {
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+}
+
+.staff-surface .profile-summary h1 {
+    font-size: 28px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.staff-surface .profile-email {
+    color: #475569;
+    margin: 8px 0 20px;
+    overflow-wrap: anywhere;
+}
+
+.staff-surface .profile-status-list {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 24px;
+}
+
+.staff-surface .profile-status-list div {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid #eef2f7;
+    padding-bottom: 10px;
+}
+
+.staff-surface .profile-status-list dt {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.staff-surface .profile-status-list dd {
+    color: #111827;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+}
+
+.staff-surface .profile-content {
+    display: grid;
+    gap: 20px;
+}
+
+.staff-surface .profile-panel h2 {
+    font-size: 20px;
+    margin: 0 0 18px;
+}
+
+.staff-surface .profile-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.staff-surface .profile-panel input {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-size: 14px;
+}
+
+.staff-surface .profile-panel input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.14);
+    outline: none;
+}
+
+.staff-surface .profile-panel button,
+.staff-surface .secondary-button,
+.staff-surface .danger-button {
+    align-items: center;
+    border: none;
+    border-radius: 8px;
+    box-sizing: border-box;
+    cursor: pointer;
+    display: inline-flex;
+    font-size: 14px;
+    font-weight: 700;
+    justify-content: center;
+    line-height: 1.2;
+    min-height: 42px;
+    padding: 11px 16px;
+    text-decoration: none;
+}
+
+.staff-surface .profile-panel button {
+    background: #2563eb;
+    color: #fff;
+}
+
+.staff-surface .profile-panel button:hover {
+    background: #1d4ed8;
+}
+
+.staff-surface .secondary-button {
+    background: #f1f5f9;
+    color: #0f172a;
+    width: 100%;
+}
+
+.staff-surface .secondary-button:hover {
+    background: #e2e8f0;
+}
+
+.staff-surface .danger-panel {
+    border-color: #fecaca;
+}
+
+.staff-surface .danger-button {
+    background: #dc2626 !important;
+    color: #fff;
+}
+
+.staff-surface .danger-button:hover {
+    background: #b91c1c !important;
+}
+
+.staff-surface .profile-note {
+    color: #475569;
+    margin: 0 0 16px;
+}
+
+.staff-surface .totp-setup {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+}
+
+.staff-surface .totp-setup img {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    height: 160px;
+    width: 160px;
+}
+
+.staff-surface .totp-setup code {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 3px 6px;
+    overflow-wrap: anywhere;
+}

@@ -3,27 +3,17 @@ from decimal import Decimal
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from ..extensions import db
 from ..models import InventoryMovement, Order, OrderItem, Product, Booking
 from ..models.user import User
-from ..security.decorators import login_required
+from ..security.decorators import role_required
 from ..services import audit_log
 from app.blueprints.service import activate_emergency_booking
 
 commerce_bp = Blueprint("commerce", __name__)
 _CART_SESSION_KEY = "cart"
-
-@commerce_bp.before_app_request
-def ensure_booking_order_column():
-    """Safely injects the order_id column for emergency tracking without requiring a full DB rebuild."""
-    try:
-        db.session.execute(text("ALTER TABLE bookings ADD COLUMN order_id VARCHAR(36);"))
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-
 
 def _wants_json_response():
     return request.is_json or request.accept_mimetypes.best == "application/json"
@@ -191,7 +181,7 @@ def _parse_product_id(product_id: str):
 @commerce_bp.get("/commerce/")
 @commerce_bp.get("/orders")
 @commerce_bp.get("/orders/")
-@login_required
+@role_required("Customer")
 def index():
     user = _current_user()
     if not user:
@@ -207,7 +197,7 @@ def index():
 
 
 @commerce_bp.get("/orders/<order_id>")
-@login_required
+@role_required("Customer")
 def detail(order_id: str):
     user = _current_user()
     if not user:
@@ -236,13 +226,13 @@ def detail(order_id: str):
 
 @commerce_bp.get("/cart")
 @commerce_bp.get("/cart/")
-@login_required
+@role_required("Customer")
 def cart():
     return _cart_response()
 
 
 @commerce_bp.post("/cart/items/<product_id>")
-@login_required
+@role_required("Customer")
 def add_to_cart(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -287,7 +277,7 @@ def add_to_cart(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/update")
-@login_required
+@role_required("Customer")
 def update_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         if _wants_json_response():
@@ -327,7 +317,7 @@ def update_cart_item(product_id: str):
 
 
 @commerce_bp.post("/cart/items/<product_id>/remove")
-@login_required
+@role_required("Customer")
 def remove_cart_item(product_id: str):
     if product_id.startswith("emergency_"):
         try:
@@ -341,8 +331,8 @@ def remove_cart_item(product_id: str):
         
         # Security Boundary: Only allow removal if it matches the current user's session
         if booking and user and booking.customer_id == user.id and booking.status == "pending_payment":
-            booking.status = "cancelled"
-            booking.cancelled_at = datetime.now(timezone.utc)
+            # Never paid/confirmed, so drop the draft entirely instead of leaving a cancelled record behind.
+            db.session.delete(booking)
             db.session.commit()
 
         if _wants_json_response():
@@ -363,7 +353,7 @@ def remove_cart_item(product_id: str):
 
 
 @commerce_bp.post("/checkout")
-@login_required
+@role_required("Customer")
 def checkout():
     user = _current_user()
     if not user:
@@ -397,7 +387,7 @@ def checkout():
 
     order = Order(
         customer_id=user.id,
-        status="paid",
+        status="completed",
         shipping_address=shipping_address,
         total_amount=total,
     )

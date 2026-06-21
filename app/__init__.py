@@ -82,7 +82,7 @@ def create_app(config_object="config.Config"):
         from app.models.user import User
 
         user = db.session.get(User, user_id)
-        if user is None or session.get("session_version") != user.session_version:
+        if user is None or not user.is_active or session.get("session_version") != user.session_version:
             session.clear()
             return redirect(url_for("auth.login"))
 
@@ -125,5 +125,8 @@ def create_app(config_object="config.Config"):
     register_error_handlers(app)
 
     from . import models  # noqa: F401
+    from .seed.cli import register_cli
+
+    register_cli(app)
 
     return app
