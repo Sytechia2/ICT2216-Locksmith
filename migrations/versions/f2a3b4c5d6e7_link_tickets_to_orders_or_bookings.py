@@ -1,7 +1,7 @@
 """link tickets to orders or bookings
 
-Revision ID: b1c2d3e4f5a6
-Revises: a9b0c1d2e3f4
+Revision ID: f2a3b4c5d6e7
+Revises: c3d4e5f6a7b8
 Create Date: 2026-06-20 00:00:00.000000
 
 """
@@ -9,8 +9,8 @@ from alembic import op
 import sqlalchemy as sa
 
 
-revision = "b1c2d3e4f5a6"
-down_revision = "a9b0c1d2e3f4"
+revision = "f2a3b4c5d6e7"
+down_revision = "c3d4e5f6a7b8"
 branch_labels = None
 depends_on = None
 
