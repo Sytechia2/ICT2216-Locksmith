@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Admin support</p>
+    <h1>{{ ticket.subject }}</h1>
+    <p class="lead">Customer: {{ ticket.customer.email }} | Status: {{ ticket.status|title }}</p>
+    <p>
+        Related:
+        {% if ticket.order_id %}
+            Order {{ ticket.order_id }}
+        {% elif ticket.booking_id %}
+            Service {{ ticket.booking_id }}
+        {% endif %}
+    </p>
+    <p><a class="button-secondary" href="{{ url_for('admin.tickets') }}">Back to tickets</a></p>
+
+    <section class="profile-panel">
+        <h2>Thread</h2>
+        {% for message in ticket.messages %}
+            <article class="profile-note">
+                <strong>{{ message.author.email }}</strong>
+                <p>{{ message.body }}</p>
+            </article>
+        {% endfor %}
+    </section>
+
+    <section class="profile-panel">
+        <h2>Staff response</h2>
+        <form method="POST" action="{{ url_for('admin.respond_ticket', ticket_id=ticket.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="body">Message</label>
+                <textarea id="body" name="body" rows="5" required></textarea>
+            </div>
+            <button type="submit">Send response</button>
+        </form>
+    </section>
+
+    <div class="action-row">
+        {% if ticket.status != "pending" %}
+            <form method="POST" action="{{ url_for('admin.pending_ticket', ticket_id=ticket.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button-secondary" type="submit">Mark pending</button>
+            </form>
+        {% endif %}
+        {% if ticket.status != "completed" %}
+            <form method="POST" action="{{ url_for('admin.complete_ticket', ticket_id=ticket.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="button-secondary" type="submit">Mark completed</button>
+            </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

@@ -13,6 +13,8 @@ class Ticket(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False)
     assigned_staff_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"))
+    order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
+    booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"), index=True)
     subject: Mapped[str] = mapped_column(String(160), nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="open", nullable=False, index=True)
     closed_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
@@ -22,6 +24,8 @@ class Ticket(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
         foreign_keys=[customer_id],
     )
     assigned_staff: Mapped["User | None"] = relationship(foreign_keys=[assigned_staff_id])
+    order: Mapped["Order | None"] = relationship(foreign_keys=[order_id])
+    booking: Mapped["Booking | None"] = relationship(foreign_keys=[booking_id])
     messages: Mapped[list["TicketMessage"]] = relationship(
         back_populates="ticket",
         cascade="all, delete-orphan",

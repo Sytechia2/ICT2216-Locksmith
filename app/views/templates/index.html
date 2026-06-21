@@ -22,8 +22,10 @@
             <a class="dashboard-card" href="{{ url_for('auth.availability') }}"><b>03</b><span>Availability</span><small>Set working days and assignment hours</small><em>Update hours &rarr;</em></a>
             <a class="dashboard-card" href="{{ url_for('auth.profile') }}"><b>04</b><span>Staff profile</span><small>Review account security and contact details</small><em>Open profile &rarr;</em></a>
         {% else %}
-            <a class="dashboard-card dashboard-card-primary" href="{{ url_for('admin.pending_bookings') }}"><b>01</b><span>Assign pending jobs</span><small>Match unassigned customer bookings to technicians</small><em>Open assignment queue &rarr;</em></a>
-            <a class="dashboard-card" href="{{ url_for('auth.profile') }}"><b>02</b><span>Admin profile</span><small>Review account security and administrator details</small><em>Open profile &rarr;</em></a>
+            <a class="dashboard-card dashboard-card-primary" href="{{ url_for('admin.tickets') }}"><b>01</b><span>Tickets</span><small>Review unresolved customer support tickets</small><em>Open tickets &rarr;</em></a>
+            <a class="dashboard-card" href="{{ url_for('admin.pending_bookings') }}"><b>02</b><span>Assign pending jobs</span><small>Match unassigned customer bookings to technicians</small><em>Open assignment queue &rarr;</em></a>
+            <a class="dashboard-card" href="{{ url_for('admin.review_queue') }}"><b>03</b><span>Reviews</span><small>Moderate customer reviews waiting for approval</small><em>Open reviews &rarr;</em></a>
+            <a class="dashboard-card" href="{{ url_for('auth.profile') }}"><b>04</b><span>Admin profile</span><small>Review account security and administrator details</small><em>Open profile &rarr;</em></a>
         {% endif %}
     </div>
 </section>
@@ -44,7 +46,7 @@
         <a class="dashboard-card dashboard-card-primary" href="{{ url_for('catalogue.index') }}"><b>01</b><span>Shop products</span><small>Browse locks, accessories, and security hardware</small><em>Open catalogue &rarr;</em></a>
         <a class="dashboard-card" href="{{ url_for('service.index') }}"><b>02</b><span>Book a service</span><small>Arrange installations, repairs, rekeying, and urgent assistance</small><em>Open bookings &rarr;</em></a>
         <a class="dashboard-card" href="{{ url_for('commerce.index') }}"><b>03</b><span>Order history</span><small>Review past purchases and checkout summaries</small><em>View orders &rarr;</em></a>
-        <a class="dashboard-card" href="{{ url_for('auth.profile') }}"><b>04</b><span>Profile &amp; security</span><small>Update contact details and security settings</small><em>Open profile &rarr;</em></a>
+        <a class="dashboard-card" href="{{ url_for('support.index') }}"><b>04</b><span>Tickets</span><small>Create and review support tickets</small><em>Open support &rarr;</em></a>
     </div>
 </section>
 {% else %}
