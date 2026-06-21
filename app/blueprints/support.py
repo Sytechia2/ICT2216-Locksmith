@@ -2,17 +2,26 @@ from datetime import datetime, timezone
 from uuid import UUID
 
 from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask_limiter.util import get_remote_address
 from sqlalchemy import select
 
-from ..extensions import db
+from ..extensions import db, limiter
 from ..models import Order, Ticket, TicketMessage
 from ..models.service import Booking
 from ..models.user import User
 from ..security.decorators import login_required
+from ..services import audit_log
 
 support_bp = Blueprint("support", __name__, url_prefix="/support")
 
 TICKET_RATE_LIMIT_PER_DAY = 5
+MAX_SUBJECT_LENGTH = 160
+MAX_MESSAGE_LENGTH = 5000
+
+
+def _ticket_rate_key():
+    """Per-account key for support rate limits (not per-IP)."""
+    return session.get("user_id") or get_remote_address()
 
 
 def _current_user():
@@ -176,6 +185,12 @@ def create_ticket():
     if not subject or not body:
         return _json_or_form_error("Subject and message are required.", 400)
 
+    if len(subject) > MAX_SUBJECT_LENGTH:
+        return _json_or_form_error(f"Subject must be {MAX_SUBJECT_LENGTH} characters or fewer.", 400)
+
+    if len(body) > MAX_MESSAGE_LENGTH:
+        return _json_or_form_error(f"Message must be {MAX_MESSAGE_LENGTH} characters or fewer.", 400)
+
     ticket = Ticket(
         customer_id=user.id,
         order_id=order_id,
@@ -186,6 +201,16 @@ def create_ticket():
     message = TicketMessage(ticket=ticket, author_id=user.id, body=body)
     db.session.add_all([ticket, message])
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="support.ticket_created",
+        target_type="Ticket",
+        target_id=ticket.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={"order_id": order_id, "booking_id": booking_id},
+    )
 
     if request.form:
         flash("Support ticket created.")
@@ -206,6 +231,7 @@ def detail(ticket_id: str):
 
 
 @support_bp.post("/tickets/<ticket_id>/messages")
+@limiter.limit("30 per hour", methods=["POST"], key_func=_ticket_rate_key)
 @login_required
 def add_message(ticket_id: str):
     user = _current_user()
@@ -222,9 +248,23 @@ def add_message(ticket_id: str):
         flash("Message is required.")
         return redirect(url_for("support.detail", ticket_id=ticket.id))
 
+    if len(body) > MAX_MESSAGE_LENGTH:
+        flash(f"Message must be {MAX_MESSAGE_LENGTH} characters or fewer.")
+        return redirect(url_for("support.detail", ticket_id=ticket.id))
+
     ticket.status = "new"
     db.session.add(TicketMessage(ticket_id=ticket.id, author_id=user.id, body=body))
     db.session.commit()
+
+    audit_log(
+        actor_id=user.id,
+        action="support.message_added",
+        target_type="Ticket",
+        target_id=ticket.id,
+        source_ip=request.remote_addr,
+        user_agent=request.headers.get("User-Agent"),
+        details={},
+    )
 
     flash("Message added.")
     return redirect(url_for("support.detail", ticket_id=ticket.id))
