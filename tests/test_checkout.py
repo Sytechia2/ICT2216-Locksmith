@@ -47,7 +47,7 @@ def test_checkout_creates_order_decrements_stock_and_clears_cart(app, client):
 
     assert checkout_response.status_code == 201
     body = checkout_response.get_json()
-    assert body["status"] == "paid"
+    assert body["status"] == "completed"
     assert body["total_amount"] == "99.80"
 
     with app.app_context():
