@@ -1,6 +1,6 @@
 """
-W5-01 to W5-05 integration tests.
-Run: pytest tests/test_w5_auth.py -v
+Authentication integration tests.
+Run: pytest tests/test_auth.py -v
 """
 import hashlib
 import secrets
@@ -122,7 +122,7 @@ def sha256(token: str) -> str:
 
 
 # ===========================================================================
-# W5-01  Registration + Email Verification
+# Registration + Email Verification
 # ===========================================================================
 
 class TestW501Registration:
@@ -245,7 +245,7 @@ class TestW501Registration:
 
 
 # ===========================================================================
-# W5-01b  Resend Verification + Re-register Unverified (SMTP recovery flow)
+# Resend Verification + Re-register Unverified (SMTP recovery flow)
 # ===========================================================================
 
 class TestResendVerification:
@@ -353,7 +353,7 @@ class TestResendVerification:
 
 
 # ===========================================================================
-# W5-02  Login: Argon2id, Dummy-Hash, TOTP
+# Login: Argon2id, Dummy-Hash, TOTP
 # ===========================================================================
 
 class TestW502Login:
@@ -470,7 +470,7 @@ class TestW502Login:
 
 
 # ===========================================================================
-# W5-03  Password Reset
+# Password Reset
 # ===========================================================================
 
 class TestW503PasswordReset:
@@ -602,7 +602,7 @@ class TestW503PasswordReset:
 
 
 # ===========================================================================
-# W5-04  Account Lockout + Rate Limits
+# Account Lockout + Rate Limits
 # ===========================================================================
 
 class TestW504Lockout:
@@ -724,7 +724,7 @@ class TestW504Lockout:
 
 
 # ===========================================================================
-# W5-05  Session Management
+# Session Management
 # ===========================================================================
 
 class TestW505Sessions:
@@ -806,5 +806,5 @@ class TestW505Sessions:
             assert u.role == "Customer"
 
     def test_session_cookie_secure_off_over_http(self, app):
-        """Secure flag must be False in dev (HTTP) — W5-05 expected note."""
+        """Secure flag must be False in dev (HTTP) — expected note."""
         assert app.config.get("SESSION_COOKIE_SECURE") is False

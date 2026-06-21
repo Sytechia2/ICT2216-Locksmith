@@ -1,4 +1,4 @@
-"""Tests for the admin review moderation queue (W7-01 Option 1 follow-up).
+"""Tests for the admin review moderation queue.
 
 Clean reviews auto-publish at submission; profanity-flagged reviews land in the
 admin queue here for approve (publish) / reject. Includes an XSS-escaping check.
@@ -11,40 +11,21 @@ from app.extensions import db
 from app.models import AuditLog, Product, Review
 from app.models.user import User
 
+from tests.factories import login as login_as, make_product, make_review, make_user
+
 
 def create_user(username, role):
-    user = User(username=username, email=f"{username}@example.com",
-                role=role, is_verified=True, is_active=True)
-    user.set_password("correct horse battery staple")
-    db.session.add(user)
-    return user
+    return make_user(username, role, password="correct horse battery staple",
+                     is_staff=False, commit=False)
 
 
 def create_product(name="Queue Lock"):
-    product = Product(name=name, slug=name.lower().replace(" ", "-"), category="Locks",
-                      description="x", price=Decimal("10.00"), stock_quantity=5, is_active=True)
-    db.session.add(product)
-    return product
+    return make_product(name, description="x", price=Decimal("10.00"), commit=False)
 
 
 def create_review(customer, product, body="This is a flagged review body.",
                   status=Review.STATUS_FLAGGED):
-    db.session.flush()  # populate customer.id / product.id before referencing them
-    review = Review(customer_id=customer.id, product_id=product.id, rating=4,
-                    body=body, status=status, is_verified_purchase=True)
-    db.session.add(review)
-    db.session.flush()
-    return review
-
-
-def login_as(client, user):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user.id
-        sess["role"] = user.role
-        sess["session_version"] = user.session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    return make_review(customer, product=product, body=body, status=status, commit=False)
 
 
 def test_admin_sees_flagged_review_in_queue(client):

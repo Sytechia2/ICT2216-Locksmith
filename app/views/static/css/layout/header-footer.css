@@ -1,0 +1,300 @@
+.site-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    padding: 0;
+    border-bottom: 1px solid rgba(23, 32, 29, 0.09);
+    background: rgba(247, 247, 242, 0.94);
+    backdrop-filter: blur(18px);
+}
+
+.site-nav {
+    display: grid;
+    grid-template-columns: minmax(190px, 1fr) auto minmax(190px, 1fr);
+    align-items: center;
+    gap: 2rem;
+    width: min(var(--container), calc(100% - 48px));
+    min-height: 78px;
+    margin: 0 auto;
+}
+
+.brand {
+    display: inline-flex;
+    align-items: center;
+    justify-self: start;
+    gap: 11px;
+    color: var(--ink);
+    text-decoration: none;
+}
+
+.brand-mark {
+    position: relative;
+    display: inline-block;
+    width: 31px;
+    height: 31px;
+    border-radius: 50%;
+    background: var(--accent);
+}
+
+.brand-mark::before {
+    content: "";
+    position: absolute;
+    top: 7px;
+    left: 9px;
+    width: 13px;
+    height: 12px;
+    border: 2px solid #fff;
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+}
+
+.brand-mark span {
+    position: absolute;
+    left: 8px;
+    bottom: 6px;
+    width: 15px;
+    height: 11px;
+    border-radius: 3px;
+    background: #fff;
+}
+
+.brand-copy {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    font-size: 17px;
+    font-weight: 850;
+    letter-spacing: 0.08em;
+}
+
+.brand-copy small {
+    font-size: 9px;
+    font-weight: 750;
+    letter-spacing: 0.2em;
+}
+
+.nav-links {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2rem;
+}
+
+.nav-links a {
+    position: relative;
+    color: #35403b;
+    font-size: 14px;
+    font-weight: 650;
+    text-decoration: none;
+}
+
+.nav-links a::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: -8px;
+    left: 0;
+    height: 1px;
+    transform: scaleX(0);
+    background: var(--accent);
+    transition: transform 160ms ease;
+}
+
+.nav-links a:hover::after {
+    transform: scaleX(1);
+}
+
+.nav-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.cart-link,
+.account-menu summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    min-height: 42px;
+    border: 1px solid var(--line);
+    border-radius: 50px;
+    background: var(--paper);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.cart-link {
+    position: relative;
+}
+
+.cart-link:hover,
+.account-menu summary:hover {
+    border-color: #a9b6b0;
+    transform: translateY(-1px);
+}
+
+.cart-link svg,
+.account-avatar svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.7;
+}
+
+.cart-count {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    display: grid;
+    place-items: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border: 2px solid var(--canvas);
+    border-radius: 20px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+}
+
+.account-menu {
+    position: relative;
+}
+
+.account-menu summary {
+    gap: 8px;
+    padding: 0 14px 0 10px;
+    list-style: none;
+}
+
+.account-menu summary::-webkit-details-marker {
+    display: none;
+}
+
+.account-avatar {
+    display: grid;
+    place-items: center;
+}
+
+.account-label {
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    display: grid;
+    min-width: 190px;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--paper);
+    box-shadow: var(--shadow-lg);
+}
+
+.account-dropdown a {
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    color: #35403b;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.account-dropdown a:hover {
+    background: var(--soft);
+    color: var(--accent);
+}
+
+.site-main {
+    width: min(var(--container), calc(100% - 48px));
+    min-height: 60vh;
+    margin: 0 auto;
+    padding: 0 0 32px;
+}
+
+.flash-stack {
+    position: relative;
+    z-index: 5;
+    padding-top: 18px;
+}
+
+.flash-message {
+    max-width: none;
+    margin: 0;
+    padding: 13px 16px;
+    border: 1px solid #bad3c7;
+    border-radius: var(--radius-sm);
+    background: #eaf3ee;
+    color: var(--accent-dark);
+    text-align: left;
+}
+
+.site-footer {
+    margin: 0;
+    padding: 64px max(24px, calc((100% - var(--container)) / 2));
+    border: 0;
+    background: #14241f;
+    color: #cbd6d1;
+    font-size: 14px;
+}
+
+.footer-grid {
+    display: grid;
+    grid-template-columns: minmax(260px, 1.8fr) repeat(2, minmax(180px, 1fr));
+    gap: 48px;
+}
+
+.footer-grid > div:first-child p {
+    max-width: 430px;
+}
+
+.footer-grid h2 {
+    margin: 4px 0 14px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.footer-grid a {
+    color: #fff;
+    text-decoration: none;
+}
+
+.footer-brand {
+    margin-bottom: 18px;
+    color: #fff;
+}
+
+.footer-brand .brand-mark {
+    background: #d8b77d;
+}
+
+.footer-brand .brand-mark::before {
+    border-color: #14241f;
+}
+
+.footer-brand .brand-mark span {
+    background: #14241f;
+}
+
+.footer-legal {
+    margin: 46px 0 0;
+    padding-top: 24px;
+    border-top: 1px solid rgba(255,255,255,0.12);
+    color: #8fa099;
+    font-size: 12px;
+}

@@ -9,7 +9,7 @@ class Review(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     __tablename__ = "reviews"
 
     # Moderation states stored in ``status`` (indexed). ``FLAGGED`` reviews form
-    # the moderation queue consumed by the admin tooling in W7-06.
+    # the moderation queue consumed by the admin tooling.
     STATUS_PENDING = "pending"
     STATUS_APPROVED = "approved"
     STATUS_FLAGGED = "flagged"

@@ -6,43 +6,21 @@ from app.models.user import User
 from app.services.availability import available_technicians_for
 
 
+from tests.factories import login as _login_user, make_job, make_user
+
+
 def _create_user(app, username, email, role="Customer"):
-    with app.app_context():
-        user = User(username=username, email=email, role=role, is_verified=True)
-        user.set_password("password123")
-        db.session.add(user)
-        db.session.commit()
-        return user.id, user.session_version
-
-
-def _login_user(client, user_id, session_version):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    user = make_user(username, role, email=email, password="password123")
+    return user.id, user.session_version
 
 
 def _create_job(app, customer_id, technician_id, scheduled_at, status="assigned"):
-    with app.app_context():
-        booking = Booking(
-            customer_id=customer_id,
-            service_type="Lock repair",
-            scheduled_at=scheduled_at,
-            status="confirmed",
-            customer_address="123 Main St",
-        )
-        db.session.add(booking)
-        db.session.flush()
-        job = Job(
-            booking_id=booking.id,
-            technician_id=technician_id,
-            status=status,
-        )
-        db.session.add(job)
-        db.session.commit()
-        return job.id
+    job = make_job(
+        customer_id, technician_id, status=status,
+        service_type="Lock repair", scheduled_at=scheduled_at,
+        customer_address="123 Main St", lock_specification=None,
+    )
+    return job.id
 
 
 def test_technician_schedule_is_limited_to_current_technician(app, client):
@@ -83,6 +61,13 @@ def test_technician_schedule_is_limited_to_current_technician(app, client):
     assert own_schedule.status_code == 200
     assert tech_b_job_id.encode() not in own_schedule.data
     assert b"2026-06-16" in own_schedule.data
+
+
+def test_dead_service_schedule_route_is_removed(app, client):
+    # The /service/schedule route was an orphaned duplicate of /jobs/schedule
+    # (unfiltered query + missing template). It has been removed; guard against
+    # it being reintroduced.
+    assert client.get("/service/schedule").status_code == 404
 
 
 def test_thursday_unavailability_skips_technician_for_auto_allocation(app, client):

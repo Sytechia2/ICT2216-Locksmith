@@ -1,5 +1,5 @@
 from .audit_log import AuditLog
-from .catalogue import Product
+from .catalogue import Product, ServiceOffering
 from .commerce import Order, OrderItem
 from .inventory import InventoryMovement, InventoryRequest, InventoryRequestItem
 from .review import Review
@@ -21,6 +21,7 @@ __all__ = [
     "Product",
     "Review",
     "Role",
+    "ServiceOffering",
     "Session",
     "Ticket",
     "TicketMessage",

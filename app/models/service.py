@@ -73,7 +73,7 @@ class Job(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
 
 class JobLog(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
-    """Append-only technician notes/observations for a job (W6-10, FR-31).
+    """Append-only technician notes/observations for a job (FR-31).
 
     There is intentionally no edit or delete route. Each entry is attributed to
     the authenticated technician server-side - never from client input.
@@ -93,10 +93,10 @@ class JobLog(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
 
 class JobCancellationRequest(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
-    """Technician-raised job cancellation request (W6-10, FR-34).
+    """Technician-raised job cancellation request (FR-34).
 
     Does NOT cancel the job. Creates a pending record for an Admin to approve or
-    reject in the moderation queue (W7-06). Mirrors the InventoryRequest pattern.
+    reject in the moderation queue. Mirrors the InventoryRequest pattern.
     """
 
     __tablename__ = "job_cancellation_requests"

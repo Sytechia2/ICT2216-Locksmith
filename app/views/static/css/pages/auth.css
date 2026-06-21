@@ -1,0 +1,228 @@
+/* Shared authentication experience */
+.auth-surface .site-footer {
+    margin-top: 0;
+}
+
+.auth-page {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(430px, 0.72fr);
+    gap: 70px;
+    align-items: center;
+    min-height: 720px;
+    padding: 70px 0;
+}
+
+.auth-intro {
+    max-width: 640px;
+}
+
+.auth-intro h1 {
+    margin: 0 0 22px;
+    font-size: clamp(56px, 7vw, 90px);
+}
+
+.auth-intro > p:not(.eyebrow) {
+    max-width: 550px;
+    color: var(--muted);
+    font-size: 17px;
+}
+
+.auth-trust-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 32px;
+}
+
+.auth-trust-list span {
+    padding: 8px 11px;
+    border: 1px solid #cbd4cf;
+    border-radius: 30px;
+    color: #4b5752;
+    font-size: 10px;
+    font-weight: 750;
+}
+
+.auth-page .auth-card,
+.auth-page .totp-modal {
+    width: 100%;
+    max-width: none;
+    padding: 38px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: #fff;
+    box-shadow: var(--shadow-sm);
+}
+
+.auth-card-heading {
+    margin-bottom: 28px;
+}
+
+.auth-card-heading h2 {
+    margin: 0 0 9px;
+    font-size: 38px;
+    text-align: left;
+}
+
+.auth-card-heading > p:last-child {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.auth-page-register {
+    grid-template-columns: minmax(0, 0.72fr) minmax(560px, 0.9fr);
+}
+
+.register-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+}
+
+.register-form-wide {
+    grid-column: 1 / -1;
+}
+
+.auth-page .auth-card .form-group {
+    margin-bottom: 16px;
+}
+
+.auth-page .auth-card input {
+    min-height: 52px;
+    margin: 0;
+    padding: 12px 14px;
+    border: 1px solid #cbd4cf;
+    border-radius: var(--radius-sm);
+}
+
+.auth-page .auth-card input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(29, 88, 73, 0.1);
+}
+
+.auth-page .auth-card > button[type="submit"],
+.auth-page .auth-card form > button[type="submit"],
+.auth-submit {
+    width: 100%;
+    min-height: 50px;
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 50px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.auth-links {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 20px;
+    font-size: 11px;
+}
+
+.auth-links a,
+.auth-card .auth-links a {
+    display: inline;
+    margin: 0;
+    color: var(--accent);
+    font-weight: 800;
+    text-align: left;
+}
+
+.auth-page-security .auth-intro {
+    align-self: center;
+}
+
+.auth-security-visual {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    width: fit-content;
+    margin-top: 34px;
+    padding: 20px 24px;
+    border-radius: var(--radius-md);
+    background: var(--accent-dark);
+    color: #fff;
+}
+
+.auth-shield {
+    position: relative;
+    width: 38px;
+    height: 45px;
+    border-radius: 18px 18px 22px 22px;
+    background: #fff;
+}
+
+.auth-shield::after {
+    content: "";
+    position: absolute;
+    top: 9px;
+    left: 10px;
+    width: 18px;
+    height: 22px;
+    border-radius: 9px 9px 12px 12px;
+    background: var(--accent-dark);
+}
+
+.auth-code-input {
+    width: 100%;
+    max-width: 220px;
+    font-size: 24px !important;
+    font-weight: 750;
+    letter-spacing: 0.28em;
+    text-align: center;
+}
+
+.auth-page .auth-card .totp-digit {
+    min-height: 44px;
+    padding: 0;
+}
+
+.auth-page .auth-card .iti {
+    display: block;
+    width: 100%;
+}
+
+.auth-page .auth-card .iti input {
+    width: 100%;
+}
+
+.auth-help {
+    margin: 18px 0 0;
+    color: var(--muted);
+    font-size: 10px;
+    text-align: center;
+}
+
+.totp-manual-details {
+    margin-bottom: 18px;
+}
+
+.auth-page .totp-step-title {
+    color: var(--ink);
+}
+
+.auth-page .totp-step-desc {
+    color: var(--muted);
+}
+
+.auth-page .totp-manual-toggle {
+    color: var(--accent);
+}
+
+.auth-page .totp-submit {
+    width: auto !important;
+    min-height: 46px;
+    padding: 12px 20px;
+    background: var(--accent);
+    color: #fff;
+}
+
+.auth-page .totp-submit:hover {
+    background: var(--accent-dark);
+}

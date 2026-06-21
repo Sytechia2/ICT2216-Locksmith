@@ -11,55 +11,60 @@
     </div>
 
     <section class="booking-panel staff-table-panel">
+        <h2>Flagged reviews</h2>
         {% if flagged_reviews %}
-        <div class="inventory-request-history">
-            {% for review in flagged_reviews %}
-            <article class="moderation-card">
-                <div class="inventory-request-head">
-                    <span class="status-badge status-flagged">Flagged</span>
-                    <strong>{{ review.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
-                </div>
-                <dl class="detail-list">
-                    <div>
-                        <dt>Reviewer</dt>
-                        <dd>{{ review.customer.username if review.customer else "Unknown" }}</dd>
-                    </div>
-                    <div>
-                        <dt>Target</dt>
-                        <dd>
-                            {% if review.product %}{{ review.product.name }}
-                            {% elif review.booking %}{{ review.booking.service_type }}
-                            {% else %}-{% endif %}
-                        </dd>
-                    </div>
-                    <div>
-                        <dt>Rating</dt>
-                        <dd>{{ review.rating }} / 5</dd>
-                    </div>
-                </dl>
+            <div class="inventory-request-history">
+                {% for review in flagged_reviews %}
+                    <article class="moderation-card">
+                        <div class="inventory-request-head">
+                            <span class="status-badge status-flagged">Flagged</span>
+                            <strong>{{ review.created_at.strftime("%d %b %Y, %H:%M") }}</strong>
+                        </div>
+                        <dl class="detail-list">
+                            <div>
+                                <dt>Reviewer</dt>
+                                <dd>{{ review.customer.username if review.customer else "Unknown" }}</dd>
+                            </div>
+                            <div>
+                                <dt>Target</dt>
+                                <dd>
+                                    {% if review.product %}{{ review.product.name }}
+                                    {% elif review.booking %}{{ review.booking.service_type }}
+                                    {% else %}-{% endif %}
+                                </dd>
+                            </div>
+                            <div>
+                                <dt>Rating</dt>
+                                <dd>{{ review.rating }} / 5</dd>
+                            </div>
+                        </dl>
 
-                {# review.body is rendered with Jinja auto-escaping (no |safe),
-                so any HTML/script in user input is shown as inert text (XSS-safe). #}
-                <blockquote class="review-body">{{ review.body }}</blockquote>
+                        {# review.body is rendered with Jinja auto-escaping (no |safe),
+                           so any HTML/script in user input is shown as inert text (XSS-safe). #}
+                        <blockquote class="review-body">{{ review.body }}</blockquote>
 
-                <div class="moderation-actions">
-                    <form method="POST" action="{{ url_for('admin.approve_review', review_id=review.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="button-primary">Approve &amp; publish</button>
-                    </form>
-                    <form method="POST" action="{{ url_for('admin.reject_review', review_id=review.id) }}">
-                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                        <button type="submit" class="button-secondary">Reject</button>
-                    </form>
-                </div>
-            </article>
-            {% endfor %}
-        </div>
+                        <div class="moderation-actions">
+                            <form method="POST" action="{{ url_for('admin.approve_review', review_id=review.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="button-primary">Approve &amp; publish</button>
+                            </form>
+                            <form method="POST" action="{{ url_for('admin.reject_review', review_id=review.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="button-secondary">Reject</button>
+                            </form>
+                        </div>
+
+                        <form class="moderation-edit-form" method="POST" action="{{ url_for('admin.edit_review', review_id=review.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <label for="edit-body-{{ review.id }}">Edit review text before publishing</label>
+                            <textarea id="edit-body-{{ review.id }}" name="body" rows="3" required>{{ review.body }}</textarea>
+                            <button type="submit" class="button-secondary">Save edit &amp; publish</button>
+                        </form>
+                    </article>
+                {% endfor %}
+            </div>
         {% else %}
-        <div class="booking-empty">
-            <h3>No flagged reviews.</h3>
-            <p>There are no flagged reviews awaiting moderation.</p>
-        </div>
+            <p>No flagged reviews awaiting moderation.</p>
         {% endif %}
     </section>
 </section>

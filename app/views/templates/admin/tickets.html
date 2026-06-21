@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section">
+    <p class="eyebrow">Admin</p>
+    <h1>Support tickets</h1>
+    <p class="lead">Review unresolved tickets by default, or switch category.</p>
+
+    <nav class="action-row" aria-label="Ticket categories">
+        <a class="button-secondary" href="{{ url_for('admin.tickets', category='new') }}">New</a>
+        <a class="button-secondary" href="{{ url_for('admin.tickets', category='pending') }}">Pending</a>
+        <a class="button-secondary" href="{{ url_for('admin.tickets', category='completed') }}">Completed</a>
+    </nav>
+
+    {% if tickets %}
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Customer</th>
+                    <th>Related item</th>
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                    <tr>
+                        <td>{{ ticket.subject }}</td>
+                        <td>{{ ticket.customer.email }}</td>
+                        <td>
+                            {% if ticket.order_id %}
+                                Order {{ ticket.order_id }}
+                            {% elif ticket.booking_id %}
+                                Service {{ ticket.booking_id }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td>{{ ticket.status|title }}</td>
+                        <td>{{ ticket.created_at }}</td>
+                        <td><a class="button-secondary" href="{{ url_for('admin.ticket_detail', ticket_id=ticket.id) }}">Respond</a></td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p>No support tickets found.</p>
+    {% endif %}
+</section>
+{% endblock %}

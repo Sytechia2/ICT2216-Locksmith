@@ -21,12 +21,14 @@
         {% endif %}
         <div class="product-card-bottom">
             <p class="product-price">${{ "%.2f"|format(product.price) }}</p>
-            {% if product.stock_quantity > 0 %}
+            {% if product.stock_quantity > 0 and g.role == 'Customer' %}
                 <form method="post" action="{{ url_for('commerce.add_to_cart', product_id=product.id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="quantity" value="1">
                     <button class="product-add-button" type="submit">Add to cart</button>
                 </form>
+            {% elif product.stock_quantity > 0 and session.get('user_id') %}
+                <span class="product-stock-note">Customer only</span>
             {% else %}
                 <span class="product-stock-note">Unavailable</span>
             {% endif %}

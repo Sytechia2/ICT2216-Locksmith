@@ -1,4 +1,4 @@
-"""W6-07 — Context-gated address access (SR-12).
+"""Context-gated address access (SR-12).
 
 A Technician may see a Customer's address + lock specification only for a job
 assigned to them while it is active (assigned/in_progress). Completed/cancelled
@@ -12,43 +12,22 @@ from app.models import AuditLog, Booking, Job
 from app.models.user import User
 
 
+from tests.factories import login as _login, make_job, make_user
+
+
 def _create_user(app, username, role="Customer"):
-    with app.app_context():
-        u = User(username=username, email=f"{username}@example.com",
-                 role=role, is_verified=True, is_active=True)
-        u.set_password("password123")
-        db.session.add(u)
-        db.session.commit()
-        return u.id, u.session_version
+    user = make_user(username, role, password="password123")
+    return user.id, user.session_version
 
 
 def _create_job(app, customer_id, technician_id, status="assigned",
                 scheduled_at=None, address="123 Test Street", lock="Deadbolt"):
-    with app.app_context():
-        booking = Booking(
-            customer_id=customer_id,
-            service_type="Key Replacement",
-            scheduled_at=scheduled_at or datetime.fromisoformat("2026-06-18T09:30:00+00:00"),
-            status="confirmed",
-            customer_address=address,
-            lock_specification=lock,
-        )
-        db.session.add(booking)
-        db.session.flush()
-        job = Job(booking_id=booking.id, technician_id=technician_id, status=status)
-        db.session.add(job)
-        db.session.commit()
-        return job.id
-
-
-def _login(client, user_id, session_version, role):
-    with client.session_transaction() as sess:
-        sess["user_id"] = user_id
-        sess["session_version"] = session_version
-        sess["role"] = role
-        now = datetime.now(timezone.utc).isoformat()
-        sess["created_at"] = now
-        sess["last_active"] = now
+    job = make_job(
+        customer_id, technician_id, status=status,
+        scheduled_at=scheduled_at or datetime.fromisoformat("2026-06-18T09:30:00+00:00"),
+        customer_address=address, lock_specification=lock,
+    )
+    return job.id
 
 
 # --------------------------------------------------------------------------- #

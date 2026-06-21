@@ -1,4 +1,4 @@
-"""add job logs and job cancellation requests (W6-10)
+"""add job logs and job cancellation requests
 
 Revision ID: f8a9b0c1d2e3
 Revises: e7f8a9b0c1d2

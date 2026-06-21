@@ -16,7 +16,8 @@ depends_on = None
 
 
 def upgrade():
-    op.execute("ALTER TABLE jobs ADD COLUMN IF NOT EXISTS completion_image VARCHAR(255)")
+    with op.batch_alter_table("jobs", schema=None) as batch_op:
+        batch_op.add_column(sa.Column("completion_image", sa.String(length=255), nullable=True))
 
 
 def downgrade():
