@@ -4,6 +4,11 @@
     gap: 1.25rem;
 }
 
+.booking-page .page-heading {
+    min-height: auto;
+    padding-bottom: 0;
+}
+
 .booking-header {
     align-items: start;
     display: flex;
@@ -17,10 +22,20 @@
 
 .booking-table th {
     white-space: nowrap;
+    text-align: center;
+}
+
+.booking-table th:nth-child(3) {
+    width: 35%;
+}
+
+.booking-table th:nth-child(5) {
+    width: 25%;
 }
 
 .booking-table td {
     vertical-align: middle;
+    text-align: center;
 }
 
 .booking-table tbody tr:hover {
@@ -29,6 +44,7 @@
 
 .booking-actions {
     align-items: center;
+    justify-content: center;
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
@@ -70,12 +86,9 @@
     position: static;
 }
 
-.booking-panel-heading {
-    min-height: 96px;
-}
-
 .booking-panel-heading h2 {
     font-size: 31px;
+    margin-top: 0;
 }
 
 .booking-panel-heading p {
@@ -116,7 +129,7 @@
 }
 
 .booking-history {
-    margin-top: 36px;
+    margin-top: 24px;
 }
 
 .booking-list-panel {

@@ -22,11 +22,11 @@
 .product-detail,
 .page-section,
 .service-page {
-    padding-top: 58px;
+    padding-top: 24px;
 }
 
 .page-section {
-    padding-bottom: 24px;
+    padding-bottom: 0;
 }
 
 .shop-heading {
@@ -373,7 +373,7 @@
 }
 
 .pagination {
-    margin: 54px 0 20px;
+    margin: 54px 0 0;
 }
 
 .pagination a {

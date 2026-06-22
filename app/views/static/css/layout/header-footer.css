@@ -220,7 +220,7 @@
     width: min(var(--container), calc(100% - 48px));
     min-height: 60vh;
     margin: 0 auto;
-    padding: 0 0 72px;
+    padding: 0 0 32px;
 }
 
 .flash-stack {
