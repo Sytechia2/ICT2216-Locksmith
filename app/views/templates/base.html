@@ -55,6 +55,8 @@
                 <a href="{{ url_for('admin.inventory') }}">Inventory</a>
                 <a href="{{ url_for('admin.tickets') }}">Tickets</a>
                 <a href="{{ url_for('admin.review_queue') }}">Reviews</a>
+                <a href="{{ url_for('admin.audit_log_view') }}">Audit Log</a>
+                <a href="{{ url_for('admin.reports_view') }}">Reports</a>
             {% else %}
                 <a href="{{ url_for('catalogue.index') }}">Shop</a>
                 <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Services</a>

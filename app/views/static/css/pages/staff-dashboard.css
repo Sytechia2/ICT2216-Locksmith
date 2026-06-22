@@ -150,7 +150,7 @@
 }
 
 .staff-dashboard {
-    min-height: 680px;
+    min-height: auto;
 }
 
 .staff-dashboard h1 {

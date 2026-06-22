@@ -1,4 +1,4 @@
-/* Profile page (staff/technician) */
+/* Profile page (staff/technician) */
 .staff-surface .profile-shell {
     display: grid;
     grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
@@ -15,6 +15,11 @@
     border-radius: 8px;
     padding: 24px;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+    scroll-margin-top: 160px;
+}
+
+.staff-surface .profile-security-group {
+    scroll-margin-top: 160px;
 }
 
 .staff-surface .profile-summary {
@@ -118,12 +123,12 @@
 }
 
 .staff-surface .profile-panel button {
-    background: #2563eb;
+    background: var(--accent);
     color: #fff;
 }
 
 .staff-surface .profile-panel button:hover {
-    background: #1d4ed8;
+    background: var(--accent-dark);
 }
 
 .staff-surface .secondary-button {
@@ -175,4 +180,40 @@
     border-radius: 6px;
     padding: 3px 6px;
     overflow-wrap: anywhere;
+}
+
+.staff-surface .profile-section-nav {
+    display: grid;
+    margin-bottom: 24px;
+}
+
+.staff-surface .profile-section-nav a {
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    color: #46534d;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.staff-surface .profile-section-nav a:hover {
+    color: var(--accent);
+}
+
+.staff-surface .profile-tools {
+    display: grid;
+    margin-bottom: 24px;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--soft);
+}
+
+.staff-surface .profile-tools a {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 0;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 750;
+    text-decoration: none;
 }
