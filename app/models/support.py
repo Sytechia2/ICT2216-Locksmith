@@ -16,7 +16,7 @@ class Ticket(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     order_id: Mapped[str | None] = mapped_column(ForeignKey("orders.id"), index=True)
     booking_id: Mapped[str | None] = mapped_column(ForeignKey("bookings.id"), index=True)
     subject: Mapped[str] = mapped_column(String(160), nullable=False)
-    status: Mapped[str] = mapped_column(String(30), default="open", nullable=False, index=True)
+    status: Mapped[str] = mapped_column(String(30), default="new", nullable=False, index=True)
     closed_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
 
     customer: Mapped["User"] = relationship(

@@ -18,7 +18,7 @@
         <h2>Messages</h2>
         {% for message in ticket.messages %}
             <article class="profile-note">
-                <strong>{{ message.author.email }}</strong>
+                <strong>{% if message.author_id == ticket.customer_id %}You{% else %}Support team{% endif %}</strong>
                 <p>{{ message.body }}</p>
             </article>
         {% endfor %}

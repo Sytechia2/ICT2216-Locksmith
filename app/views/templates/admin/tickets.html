@@ -4,7 +4,7 @@
 <section class="page-section">
     <p class="eyebrow">Admin</p>
     <h1>Support tickets</h1>
-    <p class="lead">Review unresolved tickets by default, or switch category.</p>
+    <p class="lead">Your queue: tickets assigned to you and the unassigned intake pool. Customer contact is masked here.</p>
 
     <nav class="action-row" aria-label="Ticket categories">
         <a class="button-secondary" href="{{ url_for('admin.tickets', category='new') }}">New</a>
@@ -18,6 +18,7 @@
                 <tr>
                     <th>Subject</th>
                     <th>Customer</th>
+                    <th>Contact</th>
                     <th>Related item</th>
                     <th>Status</th>
                     <th>Created</th>
@@ -28,7 +29,8 @@
                 {% for ticket in tickets %}
                     <tr>
                         <td>{{ ticket.subject }}</td>
-                        <td>{{ ticket.customer.email }}</td>
+                        <td>{{ ticket.customer.email | mask_email }}</td>
+                        <td>{{ ticket.customer.address | address_district }} &middot; {{ ticket.customer.phone | mask_phone }}</td>
                         <td>
                             {% if ticket.order_id %}
                                 Order {{ ticket.order_id }}
@@ -39,14 +41,14 @@
                             {% endif %}
                         </td>
                         <td>{{ ticket.status|title }}</td>
-                        <td>{{ ticket.created_at }}</td>
+                        <td>{{ ticket.created_at.strftime("%d %b %Y, %H:%M") if ticket.created_at else "" }}</td>
                         <td><a class="button-secondary" href="{{ url_for('admin.ticket_detail', ticket_id=ticket.id) }}">Respond</a></td>
                     </tr>
                 {% endfor %}
             </tbody>
         </table>
     {% else %}
-        <p>No support tickets found.</p>
+        <p>No support tickets in your queue.</p>
     {% endif %}
 </section>
 {% endblock %}
