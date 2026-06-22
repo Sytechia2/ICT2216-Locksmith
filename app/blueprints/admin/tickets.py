@@ -1,7 +1,7 @@
-"""Support ticket triage (W7-03) plus W7-04 controls.
+"""Support ticket triage and staff queue access controls.
 
-W7-04 adds:
-* Queue RBAC (MUC-D4-03): a staff member only sees tickets in their own queue -
+Provides:
+* Queue access control: a staff member only sees tickets in their own queue -
   tickets assigned to them, plus the unassigned intake pool. Tickets assigned to
   another staff member are hidden (404 so their existence is not even leaked),
   both in the list and on direct access.
@@ -33,7 +33,7 @@ TICKET_CATEGORIES = {
 }
 
 
-# --- PII masking filters (W7-04) -----------------------------------------
+# --- PII masking filters -------------------------------------------------
 @admin_bp.app_template_filter("mask_email")
 def mask_email(value: str | None) -> str:
     if not value or "@" not in value:
@@ -61,7 +61,7 @@ def address_district(value: str | None) -> str:
     return parts[-1] if parts else "hidden"
 
 
-# --- Queue access control (W7-04, MUC-D4-03) -----------------------------
+# --- Queue access control ------------------------------------------------
 def _ticket_in_my_queue(ticket: Ticket) -> bool:
     """In-queue if the ticket is unassigned or assigned to the current staff."""
     return ticket.assigned_staff_id in (None, session.get("user_id"))

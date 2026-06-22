@@ -1,4 +1,4 @@
-"""Security hardening tests for the W7-03 support feature.
+"""Security hardening tests for the support feature.
 
 Covers: cross-customer IDOR, oversized-body rejection (customer + staff),
 audit logging of ticket actions, staff-email non-disclosure to customers,

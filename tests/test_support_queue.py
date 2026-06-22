@@ -1,6 +1,6 @@
-"""Tests for W7-04: support queue RBAC + PII masking + view auditing + XSS.
+"""Tests for the support queue: RBAC + PII masking + view auditing + XSS.
 
-Builds on W7-03 support tickets. STAFF_ROLES = {Technician, Admin}.
+STAFF_ROLES = {Technician, Admin}.
 """
 from datetime import datetime, timezone
 
@@ -52,7 +52,7 @@ def login_as(client, user):
         sess["last_active"] = now
 
 
-# --- Queue RBAC (MUC-D4-03) ---------------------------------------------
+# --- Queue access control ----------------------------------------------
 def test_staff_queue_hides_other_staffs_tickets(client):
     cust = create_user("qcust", "Customer")
     staff_a = create_user("staff_a", "Technician")
@@ -158,7 +158,7 @@ def test_non_staff_cannot_access_ticket_queue(client):
 def test_freshly_created_ticket_appears_in_default_queue(client):
     """A ticket created with the MODEL DEFAULT status must show in the queue.
 
-    Guards the status mismatch the lead flagged: the model used to default to
+    Guards a status mismatch: the model used to default to
     "open" while the queue only showed new/pending, hiding such tickets.
     """
     cust = create_user("dcust", "Customer")
