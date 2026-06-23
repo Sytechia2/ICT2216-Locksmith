@@ -9,6 +9,12 @@ from app.extensions import db
 from app.models import Booking, Job, ServiceOffering
 from app.models.user import User
 from app.security.decorators import role_required
+from app.security.input_limits import (
+    BOOKING_ADDRESS_MAX,
+    BOOKING_LOCK_SPEC_MAX,
+    BOOKING_SERVICE_TYPE_MAX,
+    too_long,
+)
 from app.services import audit_log
 from app.services.availability import auto_allocate_technician_for
 
@@ -201,6 +207,18 @@ def create_booking():
             return redirect(url_for("service.index"))
         return jsonify({"error": "service_type, scheduled_at, and customer_address are required"}), 400
 
+    # Bound the free-text inputs server-side. These arrive as raw form/JSON
+    # (no WTForms layer), so the length contract is enforced here.
+    if (
+        too_long(service_type, BOOKING_SERVICE_TYPE_MAX)
+        or too_long(customer_address, BOOKING_ADDRESS_MAX)
+        or too_long(lock_specification, BOOKING_LOCK_SPEC_MAX)
+    ):
+        if request.form:
+            flash("One or more fields exceed the maximum allowed length.")
+            return redirect(url_for("service.index"))
+        return jsonify({"error": "One or more fields exceed the maximum allowed length"}), 400
+
     if not _has_minimum_booking_notice(scheduled_at):
         if request.form:
             flash("Bookings must be made at least 1 day in advance.")
@@ -330,6 +348,10 @@ def reschedule_booking_form(booking_id):
 
     if not scheduled_at and not customer_address:
         flash("Scheduled date/time or new address is required to reschedule.")
+        return redirect(url_for("service.edit_booking", booking_id=booking.id))
+
+    if too_long(customer_address, BOOKING_ADDRESS_MAX):
+        flash("Address exceeds the maximum allowed length.")
         return redirect(url_for("service.edit_booking", booking_id=booking.id))
 
     if scheduled_at:

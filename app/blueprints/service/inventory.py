@@ -7,6 +7,12 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import InventoryRequest, InventoryRequestItem, Product
 from app.security.decorators import role_required
+from app.security.input_limits import (
+    INVENTORY_NOTES_MAX,
+    INVENTORY_REQUEST_QTY_MAX,
+    parse_bounded_int,
+    too_long,
+)
 from app.services import audit_log
 
 from . import service_bp
@@ -44,6 +50,9 @@ def inventory_request_form(job_id):
 def create_inventory_request(job_id):
     job = _get_technician_active_job_or_404(job_id)
     notes = request.form.get("notes", "", type=str).strip()
+    if too_long(notes, INVENTORY_NOTES_MAX):
+        flash(f"Notes cannot exceed {INVENTORY_NOTES_MAX} characters.")
+        return redirect(url_for("service.inventory_request_form", job_id=job.id))
 
     requested_items = []
     for key, value in request.form.items():
@@ -52,10 +61,10 @@ def create_inventory_request(job_id):
         product_id = key.removeprefix("quantity_")
         try:
             UUID(product_id)
-            quantity = int(value or 0)
         except (ValueError, TypeError):
             continue
-        if quantity > 0:
+        quantity = parse_bounded_int(value or 0, minimum=1, maximum=INVENTORY_REQUEST_QTY_MAX)
+        if quantity is not None:
             requested_items.append((product_id, quantity))
 
     if not requested_items:

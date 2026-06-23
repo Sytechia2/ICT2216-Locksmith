@@ -8,6 +8,12 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import InventoryMovement, InventoryRequest, Product
 from app.security.decorators import role_required
+from app.security.input_limits import (
+    INVENTORY_ADJUST_ABS_MAX,
+    INVENTORY_NOTES_MAX,
+    parse_bounded_int,
+    too_long,
+)
 from app.services import audit_log
 
 from . import admin_bp
@@ -52,10 +58,14 @@ def adjust_inventory(product_id):
     if product is None:
         abort(404)
 
-    try:
-        quantity_delta = int(request.form.get("quantity_delta", "0"))
-    except ValueError:
-        quantity_delta = 0
+    quantity_delta = parse_bounded_int(
+        request.form.get("quantity_delta", "0"),
+        minimum=-INVENTORY_ADJUST_ABS_MAX,
+        maximum=INVENTORY_ADJUST_ABS_MAX,
+    )
+    if quantity_delta is None:
+        flash("Stock adjustment must be a whole number within the allowed range.")
+        return redirect(url_for("admin.inventory"))
 
     notes = request.form.get("notes", "", type=str).strip()
     if quantity_delta == 0:
@@ -63,6 +73,9 @@ def adjust_inventory(product_id):
         return redirect(url_for("admin.inventory"))
     if not notes:
         flash("A reason is required for inventory adjustments.")
+        return redirect(url_for("admin.inventory"))
+    if too_long(notes, INVENTORY_NOTES_MAX):
+        flash(f"Reason cannot exceed {INVENTORY_NOTES_MAX} characters.")
         return redirect(url_for("admin.inventory"))
     if product.stock_quantity + quantity_delta < 0:
         flash("Stock adjustment cannot reduce inventory below zero.")
@@ -110,10 +123,13 @@ def bulk_adjust_inventory():
         if not raw_delta:
             continue
 
-        try:
-            quantity_delta = int(raw_delta)
-        except ValueError:
-            flash("Stock adjustments must be whole numbers.")
+        quantity_delta = parse_bounded_int(
+            raw_delta,
+            minimum=-INVENTORY_ADJUST_ABS_MAX,
+            maximum=INVENTORY_ADJUST_ABS_MAX,
+        )
+        if quantity_delta is None:
+            flash("Stock adjustments must be whole numbers within the allowed range.")
             return redirect(url_for("admin.inventory"))
 
         if quantity_delta == 0:
@@ -122,6 +138,9 @@ def bulk_adjust_inventory():
         notes = request.form.get(f"notes_{product.id}", "", type=str).strip()
         if not notes:
             flash(f"A reason is required for {product.name}.")
+            return redirect(url_for("admin.inventory"))
+        if too_long(notes, INVENTORY_NOTES_MAX):
+            flash(f"Reason for {product.name} cannot exceed {INVENTORY_NOTES_MAX} characters.")
             return redirect(url_for("admin.inventory"))
         if product.stock_quantity + quantity_delta < 0:
             flash(f"Stock adjustment cannot reduce {product.name} below zero.")
@@ -238,6 +257,9 @@ def reject_inventory_request(request_id):
         abort(400)
 
     notes = request.form.get("notes", "", type=str).strip()
+    if too_long(notes, INVENTORY_NOTES_MAX):
+        flash(f"Reason cannot exceed {INVENTORY_NOTES_MAX} characters.")
+        return redirect(url_for("admin.inventory"))
     inventory_request.status = "rejected"
     inventory_request.reviewed_by_id = session["user_id"]
     inventory_request.reviewed_at = datetime.now(timezone.utc)

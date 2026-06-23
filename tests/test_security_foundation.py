@@ -13,10 +13,26 @@ def test_week4_blueprints_are_registered(app):
 def test_security_headers_are_added(client):
     response = client.get("/")
 
-    assert response.headers["Content-Security-Policy"] == "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'"
+    csp = response.headers["Content-Security-Policy"]
+    # Hardened, locked-down policy: every fetch source pinned to 'self', no
+    # inline/eval, no object or frame embedding.
+    assert "default-src 'self'" in csp
+    assert "script-src 'self'" in csp
+    assert "style-src 'self'" in csp
+    assert "object-src 'none'" in csp
+    assert "base-uri 'self'" in csp
+    assert "form-action 'self'" in csp
+    assert "frame-ancestors 'none'" in csp
+    assert "frame-src 'none'" in csp
+    assert "'unsafe-inline'" not in csp
+    assert "'unsafe-eval'" not in csp
+
     assert response.headers["Referrer-Policy"] == "strict-origin-when-cross-origin"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert response.headers["X-Frame-Options"] == "DENY"
+    assert "camera=()" in response.headers["Permissions-Policy"]
+    # Enforcing by default (not report-only).
+    assert "Content-Security-Policy-Report-Only" not in response.headers
 
 
 def test_hsts_is_added_for_https(client):
