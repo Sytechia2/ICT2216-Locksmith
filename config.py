@@ -31,6 +31,12 @@ class Config:
     # Flask-Limiter storage
     RATELIMIT_STORAGE_URI = os.environ.get("RATELIMIT_STORAGE_URI", "memory://")
 
+    # Content Security Policy rollout. Set CSP_REPORT_ONLY=true in production
+    # for the initial soak period so violations are reported (via CSP_REPORT_URI)
+    # without breaking the page, then switch it off to enforce the policy.
+    CSP_REPORT_ONLY = os.environ.get("CSP_REPORT_ONLY", "false").lower() == "true"
+    CSP_REPORT_URI = os.environ.get("CSP_REPORT_URI", "")
+
     # Reviews profanity handling: "moderate" flags the review for the
     # admin moderation queue; "reject" refuses the submission outright.
     REVIEW_PROFANITY_MODE = os.environ.get("REVIEW_PROFANITY_MODE", "moderate")

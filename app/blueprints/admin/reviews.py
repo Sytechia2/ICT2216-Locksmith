@@ -9,6 +9,7 @@ from sqlalchemy import select
 from app.extensions import db
 from app.models import Review
 from app.security.decorators import role_required
+from app.security.input_limits import REVIEW_BODY_MAX, too_long
 from app.services import audit_log
 
 from . import admin_bp
@@ -84,6 +85,9 @@ def edit_review(review_id):
     new_body = request.form.get("body", "").strip()
     if not new_body:
         flash("Review text cannot be empty.")
+        return redirect(url_for("admin.review_queue"))
+    if too_long(new_body, REVIEW_BODY_MAX):
+        flash(f"Review text cannot exceed {REVIEW_BODY_MAX} characters.")
         return redirect(url_for("admin.review_queue"))
 
     previous_status = review.status
