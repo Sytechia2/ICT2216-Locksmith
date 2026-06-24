@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from flask import render_template, request, session, Response
 from sqlalchemy import select, func
-import defusedcsv as csv
+from defusedcsv import csv
 from io import StringIO
 
 from app.extensions import db
