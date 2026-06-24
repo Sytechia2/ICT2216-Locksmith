@@ -26,12 +26,12 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     password_hash: Mapped[str | None] = mapped_column(String(256))
 
-    first_name: Mapped[str | None] = mapped_column(String(50))
-    last_name: Mapped[str | None] = mapped_column(String(50))
-    full_name: Mapped[str | None] = mapped_column(String(120))
-    phone: Mapped[str | None] = mapped_column(String(30))
+    first_name: Mapped[str | None] = mapped_column(AES256EncryptedText)
+    last_name: Mapped[str | None] = mapped_column(AES256EncryptedText)
+    full_name: Mapped[str | None] = mapped_column(AES256EncryptedText)
+    phone: Mapped[str | None] = mapped_column(AES256EncryptedText)
     address: Mapped[str | None] = mapped_column(AES256EncryptedText)
-    availability_preferences: Mapped[str | None] = mapped_column(Text)
+    availability_preferences: Mapped[str | None] = mapped_column(AES256EncryptedText)
     date_of_birth: Mapped[Date | None] = mapped_column(Date)
 
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
@@ -43,7 +43,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     role_id: Mapped[str | None] = mapped_column(ForeignKey("roles.id"))
     role_record: Mapped[Role | None] = relationship(back_populates="users")
 
-    totp_secret: Mapped[str | None] = mapped_column(String(32))
+    totp_secret: Mapped[str | None] = mapped_column(AES256EncryptedText)
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Time-step counter of the last successfully consumed step-up TOTP code.
     # Used to make per-action admin re-auth codes single-use (replay guard).

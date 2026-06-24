@@ -87,29 +87,41 @@ def test_role_required_rejects_wrong_role(app, client):
     assert response.status_code == 403
 
 
-def test_encryption_at_rest_for_address(app):
+def test_encryption_at_rest_for_sensitive_fields(app):
     from sqlalchemy import text
     with app.app_context():
         user = User(
-            username="encryption-test",
-            email="encrypt@example.com",
+            username="encryption-test-2",
+            email="encrypt2@example.com",
             role="customer",
             address="123 Super Secret St",
+            first_name="Jane",
+            phone="555-1234",
+            totp_secret="JBSWY3DPEHPK3PXP"
         )
         db.session.add(user)
         db.session.commit()
 
         # Query the database bypassing the ORM to get the raw row
-        result = db.session.execute(text("SELECT address FROM users WHERE id = :user_id"), {"user_id": user.id}).fetchone()
-        raw_address = result[0]
+        result = db.session.execute(text("SELECT address, first_name, phone, totp_secret FROM users WHERE id = :user_id"), {"user_id": user.id}).fetchone()
+        raw_address, raw_first_name, raw_phone, raw_totp_secret = result
 
-        # Ensure the raw address in the DB is NOT the plaintext
+        # Ensure the raw fields in the DB are NOT the plaintext
         assert raw_address != "123 Super Secret St"
+        assert raw_first_name != "Jane"
+        assert raw_phone != "555-1234"
+        assert raw_totp_secret != "JBSWY3DPEHPK3PXP"
 
-        # Ensure it is base64 encoded string (length depends on IV + ciphertext)
+        # Ensure they are base64 encoded strings (length depends on IV + ciphertext)
         assert len(raw_address) > 10
+        assert len(raw_first_name) > 10
+        assert len(raw_phone) > 10
+        assert len(raw_totp_secret) > 10
 
         # Read back via ORM to ensure it is decrypted correctly
         db.session.expire_all()
         reloaded_user = db.session.get(User, user.id)
         assert reloaded_user.address == "123 Super Secret St"
+        assert reloaded_user.first_name == "Jane"
+        assert reloaded_user.phone == "555-1234"
+        assert reloaded_user.totp_secret == "JBSWY3DPEHPK3PXP"
