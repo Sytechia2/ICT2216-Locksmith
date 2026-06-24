@@ -4,6 +4,7 @@ from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Index, Integer, Stri
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..extensions import db
+from ..security.encryption import AES256EncryptedText
 from .base import TimestampMixin, UUIDPrimaryKeyMixin
 
 _ph = PasswordHasher(memory_cost=19456, time_cost=2, parallelism=1)
@@ -29,7 +30,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     last_name: Mapped[str | None] = mapped_column(String(50))
     full_name: Mapped[str | None] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(30))
-    address: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(AES256EncryptedText)
     availability_preferences: Mapped[str | None] = mapped_column(Text)
     date_of_birth: Mapped[Date | None] = mapped_column(Date)
 

@@ -85,3 +85,31 @@ def test_role_required_rejects_wrong_role(app, client):
     response = client.get("/admin/bookings")
 
     assert response.status_code == 403
+
+
+def test_encryption_at_rest_for_address(app):
+    from sqlalchemy import text
+    with app.app_context():
+        user = User(
+            username="encryption-test",
+            email="encrypt@example.com",
+            role="customer",
+            address="123 Super Secret St",
+        )
+        db.session.add(user)
+        db.session.commit()
+
+        # Query the database bypassing the ORM to get the raw row
+        result = db.session.execute(text("SELECT address FROM users WHERE id = :user_id"), {"user_id": user.id}).fetchone()
+        raw_address = result[0]
+
+        # Ensure the raw address in the DB is NOT the plaintext
+        assert raw_address != "123 Super Secret St"
+
+        # Ensure it is base64 encoded string (length depends on IV + ciphertext)
+        assert len(raw_address) > 10
+
+        # Read back via ORM to ensure it is decrypted correctly
+        db.session.expire_all()
+        reloaded_user = db.session.get(User, user.id)
+        assert reloaded_user.address == "123 Super Secret St"

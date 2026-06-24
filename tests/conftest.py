@@ -16,8 +16,7 @@ class TestConfig:
     SESSION_USE_SIGNER = True
     SESSION_PERMANENT = False
     RATELIMIT_ENABLED = False
-
-
+    DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 @pytest.fixture
 def app():
     app = create_app(TestConfig)

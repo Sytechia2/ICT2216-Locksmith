@@ -2,6 +2,7 @@ from sqlalchemy import ForeignKey, Integer, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..extensions import db
+from ..security.encryption import AES256EncryptedText
 from .base import TimestampMixin, UUIDPrimaryKeyMixin
 
 
@@ -10,7 +11,7 @@ class Order(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
 
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
     status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)
-    shipping_address: Mapped[str] = mapped_column(Text, nullable=False)
+    shipping_address: Mapped[str] = mapped_column(AES256EncryptedText, nullable=False)
     total_amount: Mapped[Numeric] = mapped_column(Numeric(10, 2), nullable=False)
 
     customer: Mapped["User"] = relationship(back_populates="orders")
