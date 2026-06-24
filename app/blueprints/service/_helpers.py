@@ -56,7 +56,7 @@ def _ensure_emergency_pool_user():
             is_active=True,
             is_verified=True
         )
-        pool_user.set_password(os.urandom(32).hex())
+        pool_user.set_password(os.urandom(32).hex())  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; input is cryptographically random, not user-supplied
         db.session.add(pool_user)
         db.session.flush()
     return pool_user

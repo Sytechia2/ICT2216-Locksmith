@@ -48,6 +48,13 @@ jobs:
           config: >-
             p/python
             p/owasp-top-ten
+            p/secrets
+            p/security-audit
+            p/flask
+            p/sql-injection
+            p/xss
+            p/insecure-transport
+            p/command-injection
 
   docker:
     name: Docker Compose

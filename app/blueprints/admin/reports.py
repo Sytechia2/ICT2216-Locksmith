@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from flask import render_template, request, session, Response
 from sqlalchemy import select, func
-import csv
+import defusedcsv as csv
 from io import StringIO
 
 from app.extensions import db
@@ -151,7 +151,7 @@ def export_reports():
     for order in orders:
         j_status = job_statuses.get(order.id)
         status_text = "completed" if j_status == "completed" else "uncompleted"
-        cw.writerow([
+        cw.writerow([  # nosemgrep: python.flask.security.injection.csv-writer-injection.csv-writer-injection -- using defusedcsv (aliased as csv) which sanitises formula injection
             order.created_at.isoformat(),
             order.id,
             order.customer.email if order.customer else "Unknown",
