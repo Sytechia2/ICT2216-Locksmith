@@ -18,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
@@ -37,17 +37,26 @@ jobs:
   semgrep:
     name: Semgrep
     runs-on: ubuntu-24.04
+    container:
+      image: semgrep/semgrep
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Run Semgrep
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: >-
-            p/python
-            p/owasp-top-ten
+      - name: Run Semgrep (full scan)
+        run: >-
+          semgrep scan
+          --config p/python
+          --config p/owasp-top-ten
+          --config p/secrets
+          --config p/security-audit
+          --config p/flask
+          --config p/sql-injection
+          --config p/xss
+          --config p/insecure-transport
+          --config p/command-injection
+          --error
 
   docker:
     name: Docker Compose
@@ -55,7 +64,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate Compose config
         run: docker compose --env-file .env.example config
@@ -70,7 +79,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Create local TLS certificate
         run: |
@@ -95,7 +104,7 @@ jobs:
           exit 1
 
       - name: Run ZAP baseline
-        uses: zaproxy/action-baseline@v0.14.0
+        uses: zaproxy/action-baseline@v0.15.0
         with:
           target: https://localhost
           allow_issue_writing: false

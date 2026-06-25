@@ -22,7 +22,7 @@ def validate_phone(form, field):
     if not field.data:
         return
     try:
-        parsed = phonenumbers.parse(field.data)
+        parsed = phonenumbers.parse(field.data, "SG")
         if not phonenumbers.is_valid_number(parsed):
             raise ValidationError('Please enter a valid phone number.')
     except phonenumbers.NumberParseException:

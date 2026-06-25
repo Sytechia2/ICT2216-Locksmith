@@ -76,7 +76,7 @@ def run_live_simulation():
             print("[+] User not found. Creating new live test user...")
             password = secrets.token_urlsafe(16)
             user = User(username="live_sim_customer", email="live_sim@example.com", role="Customer", is_active=True, is_verified=True)
-            user.set_password(password)
+            user.set_password(password)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; password is cryptographically random (secrets.token_urlsafe), not user input
             db.session.add(user)
             db.session.commit()
             print(f"[+] Created live test user: {user.id}")

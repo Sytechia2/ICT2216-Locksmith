@@ -185,7 +185,7 @@ def register():
                 date_of_birth=form.date_of_birth.data,
                 is_verified=False,
             )
-            user.set_password(form.password.data)
+            user.set_password(form.password.data)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; WTForms validates password strength before this call
             db.session.add(user)
             _issue_verification(user)
         elif not existing.is_verified:
@@ -198,7 +198,7 @@ def register():
             existing.phone = form.phone.data
             existing.address = form.address.data
             existing.date_of_birth = form.date_of_birth.data
-            existing.set_password(form.password.data)
+            existing.set_password(form.password.data)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; WTForms validates password strength before this call
             _issue_verification(existing)
         else:
             # Verified email already exists — do dummy hash to equalise timing
@@ -501,7 +501,7 @@ def reset_password(token):
             )
             return render_template('auth/reset_password.html', form=form)
 
-        user.set_password(form.password.data)
+        user.set_password(form.password.data)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; WTForms + HIBP check validates password before this call
         user.reset_token_used_at = datetime.now(timezone.utc)
         user.session_version     += 1
         db.session.commit()
@@ -534,7 +534,7 @@ def accept_invite(token):
             )
             return render_template('auth/accept_invite.html', form=form, username=user.username)
 
-        user.set_password(form.password.data)
+        user.set_password(form.password.data)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; WTForms + HIBP check validates password before this call
         user.invite_token_hash = None
         user.invite_token_expires_at = None
         user.is_verified = True
@@ -700,7 +700,7 @@ def update_profile_password():
             )
             return _render_profile(user, password_form=form), 400
 
-        user.set_password(form.password.data)
+        user.set_password(form.password.data)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; WTForms + HIBP check validates password before this call
         user.session_version += 1
         db.session.commit()
         session['session_version'] = user.session_version
