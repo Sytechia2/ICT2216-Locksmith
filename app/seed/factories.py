@@ -40,7 +40,7 @@ def upsert_user(
             user.is_active = is_active
             if full_name is not None:
                 user.full_name = full_name
-            user.set_password(password)
+            user.set_password(password)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; this is seed/test data, not production user input
         return user, False
 
     user = User(
@@ -53,7 +53,7 @@ def upsert_user(
         is_active=is_active,
         totp_enabled=totp_enabled,
     )
-    user.set_password(password)
+    user.set_password(password)  # nosemgrep: python.django.security.audit.unvalidated-password.unvalidated-password -- Flask app, set_password uses argon2-cffi; this is seed/test data, not production user input
     db.session.add(user)
     return user, True
 
