@@ -17,7 +17,7 @@ SENSITIVE_KEYS = {
     "token",
 }
 
-CARD_NUMBER_PATTERN = re.compile(r"(?<!\d)(?:\d[ -]?){13,19}(?!\d)")
+CARD_NUMBER_PATTERN = re.compile(r"(?<![A-Za-z0-9-])(?:\d[ -]?){13,19}(?![A-Za-z0-9-])")
 CVV_PATTERN = re.compile(r"(?i)\b(?:cvv|cvc|security code)\b\s*[:=]?\s*\d{3,4}\b")
 REDACTED = "[REDACTED]"
 

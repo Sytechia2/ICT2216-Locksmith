@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="commerce-page">
+    <header class="page-heading">
+        <div>
+            <p class="eyebrow">Order #{{ order.id[:8]|upper }}</p>
+            <h1>Order details</h1>
+            <p class="lead">Placed {{ order.created_at.strftime("%d %B %Y") if order.created_at else "on an unknown date" }}</p>
+        </div>
+        <span class="status-badge status-{{ order.status|replace('_', '-') }}">{{ order.status|replace('_', ' ')|title }}</span>
+    </header>
+
+    <div class="order-detail-layout">
+        <section class="cart-panel">
+            {% set total_items = (order.items|length) + (emergencies|length if emergencies else 0) %}
+            <div class="cart-panel-heading"><h2>Items purchased</h2><span>{{ total_items }} item{% if total_items != 1 %}s{% endif %}</span></div>
+
+            {% if total_items > 0 %}
+                <div class="order-detail-items">
+                    {% for item in order.items %}
+                        <article class="cart-item order-detail-item-card">
+                            <div class="cart-item-media">
+                                {% if item.product.image_path %}
+                                    <img src="{{ url_for('static', filename=item.product.image_path) }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <span class="product-media-placeholder" aria-hidden="true"><span class="product-keyhole"></span></span>
+                                {% endif %}
+                            </div>
+                            <div class="cart-item-main">
+                                <p class="product-category">{{ item.product.category }}</p>
+                                <h3>{{ item.product.name }}</h3>
+                                <p class="muted">Quantity {{ item.quantity }} at ${{ "%.2f"|format(item.unit_price) }} each</p>
+                                {% if order.status == 'completed' %}
+                                    <a class="review-link" href="{{ url_for('reviews.new_review', product_id=item.product.id) }}">Write a review</a>
+                                {% endif %}
+                            </div>
+                            <div class="cart-item-price"><strong>${{ "%.2f"|format(item.unit_price * item.quantity) }}</strong></div>
+                        </article>
+                    {% endfor %}
+                    
+                    {% if emergencies %}
+                        {% for emergency in emergencies %}
+                            <article class="cart-item order-detail-item-card cart-item-emergency">
+                                <div class="cart-item-media emergency-media">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                                </div>
+                                <div class="cart-item-main">
+                                    <span class="urgent-badge" style="display:inline-block; margin-bottom: 8px;">Emergency Dispatch</span>
+                                    <h3>Priority Lockout Service</h3>
+                                    <p class="muted" style="margin-top: 5px;">
+                                        <strong>Location:</strong> {{ emergency.customer_address }}<br>
+                                        <strong>Specification:</strong> {{ emergency.lock_specification or 'Not Provided' }}
+                                    </p>
+                                </div>
+                                <div class="cart-item-price"><strong>$5.00</strong><div style="font-size: 11px; color: #64748b; margin-top: 4px;">Deposit</div></div>
+                            </article>
+                        {% endfor %}
+                    {% endif %}
+                </div>
+            {% else %}
+                <p>No items recorded for this order.</p>
+            {% endif %}
+        </section>
+
+        <aside class="checkout-panel order-summary-panel">
+            <p class="eyebrow">Summary</p>
+            <dl class="order-summary-meta">
+                <div>
+                    <dt>Total</dt>
+                    <dd>${{ "%.2f"|format(order.total_amount) }}</dd>
+                </div>
+                <div>
+                    <dt>Placed</dt>
+                    <dd>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") if order.created_at else "Unknown" }}</dd>
+                </div>
+                <div class="order-summary-address">
+                    <dt>Shipping address</dt>
+                    <dd>{{ order.shipping_address }}</dd>
+                </div>
+            </dl>
+
+            <a class="button-secondary" href="{{ url_for('commerce.index') }}">&larr; Back to orders</a>
+        </aside>
+    </div>
+</section>
+{% endblock %}

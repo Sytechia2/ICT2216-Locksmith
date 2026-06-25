@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% from "_components/product_card.html" import product_card %}
+
+{% block content %}
+<section class="shop-page">
+    <header class="shop-heading">
+        <div>
+            <p class="eyebrow">Shop security</p>
+            <h1>Locks and hardware<br>you can rely on.</h1>
+        </div>
+        <p>Browse practical security products for doors, windows, keys and connected homes, then move straight into installation or repair services when you need them.</p>
+    </header>
+
+    <section class="catalogue-service-callout booking-panel">
+        <div class="section-title-row">
+            <div>
+                <p class="eyebrow">Need more than a product?</p>
+                <h2>Book a locksmith service</h2>
+            </div>
+            <a class="button-secondary" href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Open services</a>
+        </div>
+        <p>Use the same account to schedule installations, lock repairs, rekeying, lockout help, and on-site access support.</p>
+    </section>
+
+    <div class="shop-layout">
+        <aside class="shop-sidebar">
+            <form class="catalogue-filters" method="get" action="{{ url_for('catalogue.index') }}">
+                <div class="filter-heading">
+                    <h2>Filter products</h2>
+                    <a href="{{ url_for('catalogue.index') }}">Clear</a>
+                </div>
+                <div class="catalogue-filter-field">
+                    <label for="q">Search</label>
+                    <input id="q" name="q" type="search" value="{{ search_term }}" placeholder="Search products">
+                </div>
+                <div class="catalogue-filter-field">
+                    <label for="category">Category</label>
+                    <select id="category" name="category">
+                        <option value="">All categories</option>
+                        {% for category in categories %}
+                            <option value="{{ category }}" {% if selected_category == category %}selected{% endif %}>{{ category }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <label class="catalogue-checkbox">
+                    <input type="checkbox" name="in_stock" value="1" {% if in_stock_only %}checked{% endif %}>
+                    <span>Show in-stock only</span>
+                </label>
+                <button class="button-primary" type="submit">Apply filters</button>
+            </form>
+            <div class="shop-help">
+                <span class="shop-help-icon">?</span>
+                <h2>Not sure what fits?</h2>
+                <p>Book a technician to assess your door, lock, or access setup.</p>
+                <a href="{{ url_for('service.index') if session.get('user_id') else url_for('auth.login', next=url_for('service.index')) }}">Book a service</a>
+            </div>
+        </aside>
+
+        <div class="shop-results">
+            <div class="catalogue-summary">
+                <p><strong>{{ pagination.total }}</strong> product{% if pagination.total != 1 %}s{% endif %}</p>
+                {% if search_term or selected_category or in_stock_only %}
+                    <span>Filtered results</span>
+                {% endif %}
+            </div>
+            <div class="product-grid">
+                {% for product in products %}
+                    {{ product_card(product) }}
+                {% else %}
+                    <div class="empty-state catalogue-empty">
+                        <h2>No products matched your filters.</h2>
+                        <p>Try another search or clear the current filters.</p>
+                        <a class="button-primary" href="{{ url_for('catalogue.index') }}">Clear filters</a>
+                    </div>
+                {% endfor %}
+            </div>
+
+            {% if pagination.pages > 1 %}
+                <nav class="pagination" aria-label="Product catalogue pages">
+                    {% if pagination.has_prev %}
+                        <a href="{{ url_for('catalogue.index', page=pagination.prev_num, q=search_term, category=selected_category, in_stock='1' if in_stock_only else None) }}">&larr; Previous</a>
+                    {% endif %}
+                    <span>Page {{ pagination.page }} of {{ pagination.pages }}</span>
+                    {% if pagination.has_next %}
+                        <a href="{{ url_for('catalogue.index', page=pagination.next_num, q=search_term, category=selected_category, in_stock='1' if in_stock_only else None) }}">Next &rarr;</a>
+                    {% endif %}
+                </nav>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

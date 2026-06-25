@@ -1,4 +1,5 @@
 import pytest
+import tempfile
 
 from app import create_app
 from app.extensions import db
@@ -10,6 +11,11 @@ class TestConfig:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SECRET_KEY = "test-secret"
     WTF_CSRF_ENABLED = False
+    SESSION_TYPE = "filesystem"
+    SESSION_FILE_DIR = tempfile.mkdtemp()
+    SESSION_USE_SIGNER = True
+    SESSION_PERMANENT = False
+    RATELIMIT_ENABLED = False
 
 
 @pytest.fixture

@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="booking-header">
+        <div>
+            <p class="eyebrow">Admin</p>
+            <h1>Assign pending jobs</h1>
+            <p class="lead">{{ bookings|length }} booking{{ 's' if bookings|length != 1 }} waiting for a technician.</p>
+        </div>
+    </div>
+
+    {% if bookings %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Scheduled</th>
+                            <th>Address</th>
+                            <th>Assign to</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in bookings %}
+                            <tr>
+                                <td>
+                                    <strong>{{ booking.service_type }}</strong>
+                                    <span class="booking-id">{{ booking.id }}</span>
+                                </td>
+                                <td>{{ booking.customer.username }}</td>
+                                <td class="nowrap">{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                <td>{{ booking.customer_address }}</td>
+                                <td>
+                                    <form class="assignment-form" method="POST" action="{{ url_for('admin.assign_booking', booking_id=booking.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="technician_id" required>
+                                            <option value="" disabled selected>Select technician&hellip;</option>
+                                            {% for tech in technicians %}
+                                                <option value="{{ tech.id }}">{{ tech.username }}</option>
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="button-primary compact-button">Assign</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-empty">
+                <h3>No pending bookings.</h3>
+                <p>All bookings have been assigned or there are no new requests.</p>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="booking-header" style="margin-top: 2.5rem;">
+        <div>
+            <h2>Reassign active jobs</h2>
+            <p class="lead">{{ active_bookings|length }} active job{{ 's' if active_bookings|length != 1 }} &mdash; override the assigned technician. Reassigning immediately revokes the current technician's address access.</p>
+        </div>
+    </div>
+
+    {% if active_bookings %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Scheduled</th>
+                            <th>Current technician</th>
+                            <th>Status</th>
+                            <th>Reassign to</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for booking in active_bookings %}
+                            <tr>
+                                <td>
+                                    <strong>{{ booking.service_type }}</strong>
+                                    <span class="booking-id">{{ booking.id }}</span>
+                                </td>
+                                <td>{{ booking.customer.username }}</td>
+                                <td class="nowrap">{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                <td>{{ booking.job.technician.username }}</td>
+                                <td><span class="status-badge status-{{ booking.job.status|replace('_', '-') }}">{{ booking.job.status|replace('_', ' ')|title }}</span></td>
+                                <td>
+                                    <form class="assignment-form" method="POST" action="{{ url_for('admin.reassign_booking', booking_id=booking.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <select name="technician_id" required>
+                                            <option value="" disabled selected>Select technician&hellip;</option>
+                                            {% for tech in technicians %}
+                                                {% if tech.id != booking.job.technician_id %}
+                                                    <option value="{{ tech.id }}">{{ tech.username }}</option>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </select>
+                                        <button type="submit" class="button-primary compact-button">Reassign</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-empty">
+                <h3>No active jobs.</h3>
+                <p>There are no assigned or in-progress jobs to reassign.</p>
+            </div>
+        </div>
+    {% endif %}
+
+    <div class="booking-header" style="margin-top: 2.5rem;">
+        <div>
+            <h2>Cancellation requests</h2>
+            <p class="lead">{{ cancellation_requests|length }} request{{ 's' if cancellation_requests|length != 1 }} awaiting review.</p>
+        </div>
+    </div>
+
+    {% if cancellation_requests %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-table-wrap">
+                <table class="data-table booking-table">
+                    <thead>
+                        <tr>
+                            <th>Service</th>
+                            <th>Customer</th>
+                            <th>Technician</th>
+                            <th>Reason</th>
+                            <th>Requested</th>
+                            <th>Decision</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cancellation_request in cancellation_requests %}
+                            <tr>
+                                <td>
+                                    <strong>{{ cancellation_request.job.booking.service_type }}</strong>
+                                    <span class="booking-id">{{ cancellation_request.job_id }}</span>
+                                </td>
+                                <td>{{ cancellation_request.job.booking.customer.username }}</td>
+                                <td>{{ cancellation_request.technician.username }}</td>
+                                <td>{{ cancellation_request.reason }}</td>
+                                <td class="nowrap">{{ cancellation_request.created_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                <td>
+                                    <div class="action-button-group">
+                                        <form method="POST" action="{{ url_for('admin.approve_cancellation_request', request_id=cancellation_request.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="button-primary compact-button">Approve</button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin.reject_cancellation_request', request_id=cancellation_request.id) }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="button-secondary compact-button">Reject</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% else %}
+        <div class="booking-panel staff-table-panel">
+            <div class="booking-empty">
+                <h3>No cancellation requests.</h3>
+                <p>Technicians haven't requested any job cancellations.</p>
+            </div>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block content %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/intlTelInput.css') }}">
+
+<section class="auth-page auth-page-register">
+    <div class="auth-intro">
+        <p class="eyebrow">New account</p>
+        <h1>Create your locksmith account.</h1>
+        <p>Set up your profile to shop security products, book locksmith services, and manage your account securely.</p>
+    </div>
+
+    <form class="auth-card register-card" method="POST" action="{{ url_for('auth.register') }}">
+        {{ form.hidden_tag() }}
+        <div class="auth-card-heading">
+            <p class="eyebrow">Customer registration</p>
+            <h2>Create account</h2>
+            <p>Use accurate contact details so service bookings can be confirmed.</p>
+        </div>
+
+        <div class="register-form-grid">
+            <div class="form-group">
+                {{ form.username.label }}
+                {{ form.username(placeholder="Username", autocomplete="username") }}
+                {% for error in form.username.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.email.label }}
+                {{ form.email(placeholder="you@example.com", autocomplete="email") }}
+                {% for error in form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.first_name.label }}
+                {{ form.first_name(placeholder="First name", autocomplete="given-name") }}
+                {% for error in form.first_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.last_name.label }}
+                {{ form.last_name(placeholder="Last name", autocomplete="family-name") }}
+                {% for error in form.last_name.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.phone.label }}
+                {{ form.phone(id="phone", placeholder="Phone number", autocomplete="tel", **{"data-utils-url": url_for('static', filename='js/utils.js')}) }}
+                {% for error in form.phone.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.date_of_birth.label }}
+                {{ form.date_of_birth(autocomplete="bday") }}
+                {% for error in form.date_of_birth.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group register-form-wide">
+                {{ form.address.label }}
+                {{ form.address(placeholder="Address", autocomplete="street-address") }}
+                {% for error in form.address.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.password.label }}
+                {{ form.password(placeholder="Password", autocomplete="new-password") }}
+                {% for error in form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+
+            <div class="form-group">
+                {{ form.confirm_password.label }}
+                {{ form.confirm_password(placeholder="Confirm password", autocomplete="new-password") }}
+                {% for error in form.confirm_password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+            </div>
+        </div>
+
+        <button class="button-primary auth-submit" type="submit">Create account</button>
+        <div class="auth-links">
+            <span>Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a></span>
+        </div>
+    </form>
+</section>
+
+<script src="{{ url_for('static', filename='js/intlTelInputWithUtils.min.js') }}"></script>
+<script src="{{ url_for('static', filename='js/register.js') }}"></script>
+
+{% endblock %}

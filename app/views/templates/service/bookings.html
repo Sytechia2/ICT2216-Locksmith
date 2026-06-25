@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="booking-page">
+    <div class="page-heading">
+        <div>
+            <p class="eyebrow">Professional help</p>
+            <h1>Book a locksmith</h1>
+            <p class="lead">Choose a scheduled visit or request priority help for an urgent lockout.</p>
+        </div>
+        <a class="button-secondary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
+    </div>
+
+    <div class="booking-options">
+        
+        <section class="booking-panel booking-form-panel">
+            <div class="booking-panel-heading">
+                <div>
+                    <h2>Schedule a service</h2>
+                    <p>Choose a convenient time for installation, repair, rekeying, or access support.</p>
+                </div>
+            </div>
+
+            <form class="booking-form" method="POST" action="{{ url_for('service.create_booking') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="service_type">Service type</label>
+                    <select id="service_type" name="service_type" required>
+                        <option value="" disabled selected>Select a service&hellip;</option>
+                        {% if service_offerings %}
+                            {% for service in service_offerings %}
+                                <option value="{{ service.name }}">{{ service.name }}</option>
+                            {% endfor %}
+                        {% else %}
+                            {% for service_type in default_service_types %}
+                                <option value="{{ service_type }}">{{ service_type }}</option>
+                            {% endfor %}
+                        {% endif %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="scheduled_at">Date and time</label>
+                    <input id="scheduled_at" name="scheduled_at" type="datetime-local" min="{{ min_booking_datetime }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="customer_address">Address</label>
+                    <input id="customer_address" name="customer_address" type="text" placeholder="123 Main St" required>
+                </div>
+                <div class="form-group">
+                    <label for="lock_specification">Lock details <span>Optional</span></label>
+                    <input id="lock_specification" name="lock_specification" type="text" placeholder="Front door deadbolt">
+                </div>
+                <button class="button-primary" type="submit">Book service</button>
+            </form>
+        </section>
+
+        <section class="booking-panel booking-form-panel emergency-panel">
+            <div class="booking-panel-heading">
+                <div>
+                    <h2>Emergency lockout</h2>
+                    <p>Priority help when you cannot access your home, car, or business. A $5 dispatch deposit applies.</p>
+                </div>
+            </div>
+
+            <form class="booking-form" method="POST" action="{{ url_for('service.emergency_lockout') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="form-group">
+                    <label for="emergency_address">Your address</label>
+                    <input id="emergency_address" name="customer_address" type="text" placeholder="e.g. 123 Main St, #04-01" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="emergency_lock">Notes <span>Optional</span></label>
+                    <input id="emergency_lock" name="lock_specification" type="text" placeholder="e.g. Snapped key in deadbolt, keypad malfunction">
+                </div>
+
+                <button class="button-dark" type="submit">Request priority dispatch</button>
+            </form>
+        </section>
+
+    </div>
+
+    <div class="booking-history">
+        <section class="booking-panel booking-list-panel">
+            <div class="cart-panel-heading">
+                <div>
+                    <h2>Your bookings</h2>
+                    <p>{{ total_bookings }} booking{% if total_bookings != 1 %}s{% endif %} on record</p>
+                </div>
+            </div>
+
+            {% if bookings %}
+                <div class="booking-table-wrap">
+                    <table class="data-table booking-table">
+                        <thead>
+                            <tr>
+                                <th>Service</th>
+                                <th>Scheduled</th>
+                                <th>Address</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for booking in bookings %}
+                                <tr>
+                                    <td>
+                                        <strong>{{ booking.service_type }}</strong>
+                                        <span class="booking-id">#{{ booking.id[:8]|upper }}</span>
+                                    </td>
+                                    <td>{{ booking.scheduled_at.strftime("%d %b %Y, %H:%M") }}</td>
+                                    <td>{{ booking.customer_address }}</td>
+                                    <td>
+                                        <span class="status-badge status-{{ booking.status|replace('_', '-') }}">
+                                            {{ booking.status|replace('_', ' ')|title }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        {% if booking.status in ['pending', 'confirmed'] and (not booking.job or booking.job.status == 'assigned') %}
+                                            <div class="booking-actions">
+                                                <form method="POST" action="{{ url_for('service.cancel_booking', booking_id=booking.id) }}">
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button class="button-danger-small" type="submit">Cancel</button>
+                                                </form>
+                                                <a class="button-secondary compact-link" href="{{ url_for('service.edit_booking', booking_id=booking.id) }}">Reschedule</a>
+                                            </div>
+                                        {% elif booking.status == 'confirmed' %}
+                                            <span class="muted">Technician assigned. Changes are locked once work begins.</span>
+                                        {% else %}
+                                            <span class="muted">No actions</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% if total_pages > 1 %}
+                    <div class="pagination">
+                        {% if current_page > 1 %}
+                            <a href="{{ url_for('service.index', page=current_page-1) }}">Prev</a>
+                        {% endif %}
+                        
+                        {% for page_num in page_range %}
+                            {% if page_num == current_page %}
+                                <a class="current-page">{{ page_num }}</a>
+                            {% else %}
+                                <a href="{{ url_for('service.index', page=page_num) }}">{{ page_num }}</a>
+                            {% endif %}
+                        {% endfor %}
+                        
+                        {% if current_page < total_pages %}
+                            <a href="{{ url_for('service.index', page=current_page+1) }}">Next</a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+
+            {% else %}
+                <div class="booking-empty">
+                    <h3>No service bookings found.</h3>
+                    <p>No bookings yet. Use the form above to create one.</p>
+                </div>
+            {% endif %}
+        </section>
+    </div>
+</section>
+{% endblock %}

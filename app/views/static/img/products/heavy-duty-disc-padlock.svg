@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Heavy-Duty Disc Padlock</title>
+  <desc id="desc">Illustration of a hardened steel disc padlock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="90" y="80" width="620" height="340" rx="28" fill="#e5e7eb"/>
+  <circle cx="400" cy="255" r="142" fill="#475569"/>
+  <circle cx="400" cy="255" r="102" fill="#cbd5e1"/>
+  <path d="M328 220v-48c0-47 31-78 72-78s72 31 72 78v48" fill="none" stroke="#0f172a" stroke-width="32" stroke-linecap="round"/>
+  <circle cx="400" cy="282" r="28" fill="#0f172a"/>
+  <rect x="388" y="282" width="24" height="58" rx="10" fill="#0f172a"/>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-labelledby="title desc">
+  <title id="title">Rim Lock</title>
+  <desc id="desc">Illustration of a surface mounted rim lock.</desc>
+  <rect width="800" height="500" fill="#f8fafc"/>
+  <rect x="105" y="75" width="590" height="350" rx="28" fill="#ecfdf5"/>
+  <rect x="245" y="145" width="310" height="210" rx="22" fill="#0f766e"/>
+  <rect x="295" y="190" width="140" height="82" rx="12" fill="#ccfbf1"/>
+  <circle cx="470" cy="250" r="34" fill="#111827"/>
+  <rect x="458" y="250" width="24" height="56" rx="10" fill="#111827"/>
+  <rect x="555" y="215" width="72" height="70" rx="10" fill="#64748b"/>
+</svg>

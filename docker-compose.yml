@@ -18,6 +18,7 @@ services:
       - "5000"
     volumes:
       - app-data:/app/instance
+      - locksmith_photo_vault:/var/locksmith_uploads  # Enforces physical isolation metrics outside /app code paths
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz', timeout=3)"]
@@ -58,3 +59,4 @@ services:
 volumes:
   app-data:
   postgres-data:
+  locksmith_photo_vault:

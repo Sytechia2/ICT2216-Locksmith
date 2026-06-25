@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="auth-page">
+    <div class="auth-intro">
+        <p class="eyebrow">Secure account access</p>
+        <h1>Welcome back.</h1>
+        <p>Sign in to manage purchases, service bookings, or staff operations.</p>
+    </div>
+    <form class="auth-card" method="POST" action="{{ url_for('auth.login') }}">
+        {{ form.hidden_tag() }}
+        {% if request.args.get('next') %}<input type="hidden" name="next" value="{{ request.args.get('next') }}">{% endif %}
+        <div class="auth-card-heading">
+            <p class="eyebrow">Account login</p>
+            <h2>Sign in</h2>
+            <p>Use the email and password associated with your account.</p>
+        </div>
+        <div class="form-group">
+            {{ form.email.label }}
+            {{ form.email(placeholder="you@example.com", autocomplete="email") }}
+            {% for error in form.email.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        </div>
+        <div class="form-group">
+            {{ form.password.label }}
+            {{ form.password(placeholder="Enter your password", autocomplete="current-password") }}
+            {% for error in form.password.errors %}<span class="error">{{ error }}</span>{% endfor %}
+        </div>
+        <button class="button-primary auth-submit" type="submit">Sign in</button>
+        <div class="auth-links">
+            <a href="{{ url_for('auth.forgot_password') }}">Forgot password?</a>
+            <a href="{{ url_for('auth.resend_verification') }}">Resend verification email</a>
+            <span>New customer? <a href="{{ url_for('auth.register') }}">Create an account</a></span>
+        </div>
+    </form>
+</section>
+{% endblock %}

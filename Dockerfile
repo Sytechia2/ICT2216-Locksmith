@@ -12,12 +12,13 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 COPY . .
 
 RUN addgroup --system app && \
-    adduser --system --ingroup app app && \
-    mkdir -p /app/instance && \
+    adduser --system --ingroup app --home /app app && \
+    mkdir -p /app/instance /app/instance/flask_session && \
     chown -R app:app /app
 
 USER app
 
 EXPOSE 5000
 
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "2", "--access-logfile", "-", "--error-logfile", "-", "run:app"]
+CMD ["sh", "-c", "flask db upgrade && flask seed all && gunicorn --bind 0.0.0.0:5000 --workers 2 --access-logfile - --error-logfile - run:app"]
+

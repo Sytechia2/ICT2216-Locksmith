@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="page-section narrow-page">
+    <p class="eyebrow">Reschedule booking</p>
+    <h1>Update your service booking</h1>
+    <p class="lead">Change the date/time or address for your pending booking.</p>
+
+    <section class="booking-panel reschedule-panel">
+        <div class="booking-details">
+            <p><strong>Service:</strong> {{ booking.service_type }}</p>
+            <p><strong>Current scheduled time:</strong> {{ booking.scheduled_at }}</p>
+            <p><strong>Current address:</strong> {{ booking.customer_address }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('service.reschedule_booking_form', booking_id=booking.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label for="scheduled_at">New date and time</label>
+                <input id="scheduled_at" name="scheduled_at" type="datetime-local" min="{{ min_booking_datetime }}" value="{{ booking.scheduled_at.strftime('%Y-%m-%dT%H:%M') }}">
+            </div>
+            <div class="form-group">
+                <label for="customer_address">New address</label>
+                <input id="customer_address" name="customer_address" type="text" value="{{ booking.customer_address }}">
+            </div>
+            <button class="button-primary" type="submit">Save changes</button>
+            <a class="button-secondary" href="{{ url_for('service.index') }}">Back to bookings</a>
+        </form>
+    </section>
+</section>
+{% endblock %}

@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="commerce-page">
+    <header class="page-heading">
+        <div><p class="eyebrow">Your account</p><h1>Order history</h1></div>
+        <a class="button-secondary" href="{{ url_for('catalogue.index') }}">Shop products</a>
+    </header>
+
+    {% if orders %}
+        <div class="order-history-grid">
+            {% for order in orders %}
+                <article class="order-history-card">
+                    <div class="order-history-header">
+                        <div>
+                            <p class="order-history-label">Order</p>
+                            <h2>#{{ order.id[:8]|upper }}</h2>
+                        </div>
+                        <span class="status-badge status-{{ order.status|replace('_', '-') }}">{{ order.status|replace('_', ' ')|title }}</span>
+                    </div>
+
+                    <dl class="order-history-meta">
+                        <div>
+                            <dt>Total</dt>
+                            <dd>${{ "%.2f"|format(order.total_amount) }}</dd>
+                        </div>
+                        <div>
+                            <dt>Placed</dt>
+                            <dd>{{ order.created_at.strftime("%d %b %Y, %I:%M %p") if order.created_at else "Unknown" }}</dd>
+                        </div>
+                    </dl>
+
+                    <a class="order-card-link" href="{{ url_for('commerce.detail', order_id=order.id) }}">View order <span>&rarr;</span></a>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <section class="empty-state cart-empty-state">
+            <h2>You have no orders yet.</h2>
+            <p>Place an order from the catalogue and it will show up here.</p>
+            <a class="button-primary" href="{{ url_for('catalogue.index') }}">Browse catalogue</a>
+        </section>
+    {% endif %}
+</section>
+{% endblock %}

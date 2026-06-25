@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="commerce-page review-page">
+    <header class="page-heading">
+        <div>
+            <p class="eyebrow">Reviews</p>
+            <h1>My reviews</h1>
+            <p class="lead">Review completed purchases and services, and keep track of feedback you have already submitted.</p>
+        </div>
+        <a class="button-primary" href="{{ url_for('reviews.new_review') }}">Write a review</a>
+    </header>
+
+    <h2 class="review-section-heading">Available to review</h2>
+    <div class="review-eligible-layout">
+        <section class="booking-panel">
+            <h2>Products you can review</h2>
+            {% if products %}
+                <ul class="review-eligible-list">
+                    {% for product in products %}
+                        <li>
+                            <span><strong>{{ product.name }}</strong><small>{{ product.category }}</small></span>
+                            <a class="button-primary review-select-button" href="{{ url_for('reviews.new_review', product_id=product.id) }}">Review</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No completed product orders waiting for review.</p>
+            {% endif %}
+        </section>
+
+        <section class="booking-panel">
+            <h2>Services you can review</h2>
+            {% if bookings %}
+                <ul class="review-eligible-list">
+                    {% for booking in bookings %}
+                        <li>
+                            <span><strong>{{ booking.service_type }}</strong><small>{{ booking.scheduled_at.strftime("%d %b %Y") if booking.scheduled_at else "" }}</small></span>
+                            <a class="button-primary review-select-button" href="{{ url_for('reviews.new_review', booking_id=booking.id) }}">Review</a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            {% else %}
+                <p>No completed services waiting for review.</p>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="booking-panel review-history-panel">
+        <h2>Reviewed</h2>
+        {% if reviews %}
+            <div class="review-history-list">
+                {% for review in reviews %}
+                    <article class="review-history-card">
+                        <div>
+                            <p class="review-target-kind">{{ 'Product' if review.product_id else 'Service' }}</p>
+                            <h3>
+                                {% if review.product %}
+                                    {{ review.product.name }}
+                                {% elif review.booking %}
+                                    {{ review.booking.service_type }}
+                                {% else %}
+                                    Review
+                                {% endif %}
+                            </h3>
+                            <p class="muted">{{ review.created_at.strftime("%d %b %Y") if review.created_at else "" }} &middot; {{ review.status|replace('_', ' ')|title }}</p>
+                        </div>
+                        <p class="review-rating">{{ review.rating }} / 5</p>
+                        <p>{{ review.body }}</p>
+                        {% if review.image_path %}
+                            <img class="review-history-image" src="{{ url_for('reviews.review_image', review_id=review.id) }}" alt="Uploaded review photo">
+                        {% endif %}
+                    </article>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p>You have not submitted any reviews yet.</p>
+        {% endif %}
+    </section>
+</section>
+{% endblock %}
