@@ -41,6 +41,19 @@ def test_hsts_is_added_for_https(client):
     assert response.headers["Strict-Transport-Security"] == "max-age=31536000; includeSubDomains"
 
 
+def test_no_wildcard_cors_on_responses(client):
+    """NSFR-07: no wildcard Access-Control-Allow-Origin is emitted. The app is
+    same-origin and sets no CORS headers; a wildcard would let any origin read
+    authenticated responses."""
+    public = client.get("/")
+    cross_origin = client.get(
+        "/", headers={"Origin": "https://evil.example"}
+    )
+
+    assert public.headers.get("Access-Control-Allow-Origin") != "*"
+    assert cross_origin.headers.get("Access-Control-Allow-Origin") != "*"
+
+
 def test_login_required_rejects_anonymous_user(client):
     response = client.get("/commerce/")
 

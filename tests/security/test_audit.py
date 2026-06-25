@@ -1,6 +1,22 @@
 from app.extensions import db
 from app.models import AuditLog
+from app.services import audit as audit_module
 from app.services.audit import REDACTED, audit_log, redact_sensitive
+
+
+def test_audit_service_is_append_only_at_application_layer(app):
+    """SR-06: the audit service exposes creation only — no update/delete path.
+
+    The DB-grant control (SR-22) is the backstop; this guards the application
+    layer so no future helper quietly mutates or removes log entries.
+    """
+    public = {name for name in dir(audit_module) if not name.startswith("_")}
+    forbidden = {
+        name
+        for name in public
+        if any(token in name.lower() for token in ("update", "delete", "remove", "edit", "purge"))
+    }
+    assert not forbidden, f"audit service must be append-only, found: {forbidden}"
 
 
 def test_audit_log_creates_row(app):
