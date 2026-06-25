@@ -77,6 +77,16 @@ def upgrade():
     # Data Migration: Read and encrypt existing users
     users = session.execute(text("SELECT id, first_name, last_name, full_name, phone, availability_preferences, totp_secret FROM users")).fetchall()
     
+    users_table = sa.table('users',
+        sa.column('id', sa.String),
+        sa.column('first_name', sa.String),
+        sa.column('last_name', sa.String),
+        sa.column('full_name', sa.String),
+        sa.column('phone', sa.String),
+        sa.column('availability_preferences', sa.String),
+        sa.column('totp_secret', sa.String)
+    )
+
     for user in users:
         updates = {}
         for field in ['first_name', 'last_name', 'full_name', 'phone', 'availability_preferences', 'totp_secret']:
@@ -98,9 +108,8 @@ def upgrade():
                     updates[field] = encrypt_value(val, key)
         
         if updates:
-            set_clause = ", ".join([f"{k} = :{k}" for k in updates.keys()])
-            params = {"id": user.id, **updates}
-            session.execute(text(f"UPDATE users SET {set_clause} WHERE id = :id"), params)
+            stmt = sa.update(users_table).where(users_table.c.id == user.id).values(**updates)
+            session.execute(stmt)
             
     session.commit()
 
