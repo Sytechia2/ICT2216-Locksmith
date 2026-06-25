@@ -59,8 +59,8 @@ class AES256EncryptedText(TypeDecorator):
         return base64.b64encode(encrypted_payload).decode('utf-8')
 
     def process_result_value(self, value: Optional[str], dialect: Dialect) -> Optional[str]:
-        if value is None:
-            return None
+        if not value:
+            return value
 
         try:
             encrypted_payload = base64.b64decode(value.encode('utf-8'))
