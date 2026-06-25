@@ -138,6 +138,7 @@ def test_inventory_adjust_accepts_valid(app, client):
 
 def test_csp_report_only_mode_uses_report_only_header():
     class ReportOnlyConfig(TestConfig):
+        DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         CSP_REPORT_ONLY = True
         CSP_REPORT_URI = "/csp-report"
 

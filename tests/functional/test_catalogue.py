@@ -15,6 +15,7 @@ _SESSION_DIR = os.path.join(os.path.dirname(__file__), "_catalogue_session_cache
 
 
 class CatalogueTestConfig:
+    DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
