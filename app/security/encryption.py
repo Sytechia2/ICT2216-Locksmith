@@ -64,16 +64,11 @@ class AES256EncryptedText(TypeDecorator):
 
         try:
             encrypted_payload = base64.b64decode(value.encode('utf-8'))
-        except Exception:
-            # If it's not base64 encoded, maybe it's legacy plaintext?
-            # Depending on migration strategy, we might return it as is or raise.
-            # Assuming full migration is done, we attempt to decode.
-            # If migration wasn't done, returning value as fallback might be risky but helpful during transition.
-            # We will raise for strict security.
-            return value # Fallback for now to allow reading before migration is fully complete
+        except Exception as e:
+            raise ValueError("Data decryption failed: Invalid base64 encoding.") from e
 
         if len(encrypted_payload) < 12:
-            return value
+            raise ValueError("Data decryption failed: Ciphertext too short to contain IV.")
 
         iv = encrypted_payload[:12]
         ciphertext = encrypted_payload[12:]
@@ -84,10 +79,6 @@ class AES256EncryptedText(TypeDecorator):
             decrypted_data = aesgcm.decrypt(iv, ciphertext, None)
             return decrypted_data.decode('utf-8')
         except InvalidTag:
-            # Decryption failed (wrong key or corrupted data)
-            # Log error in real app; returning plaintext or None might be unsafe.
-            # We raise an exception to loudly fail.
             raise ValueError("Data decryption failed: Invalid tag or incorrect key.")
-        except Exception:
-            # Fallback if the payload wasn't encrypted by this mechanism
-            return value
+        except Exception as e:
+            raise ValueError("Data decryption failed: Unexpected error during decryption.") from e
