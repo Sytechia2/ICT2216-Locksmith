@@ -1,7 +1,7 @@
 from datetime import datetime
 from flask import render_template, request, session, Response
 from sqlalchemy import select
-import csv
+from defusedcsv import csv
 from io import StringIO
 
 from app.extensions import db
@@ -138,7 +138,7 @@ def export_audit_log():
     cw = csv.writer(si)
     cw.writerow(["occurred_at", "actor", "action", "target_type", "target_id", "source_ip", "details"])
     for log in logs:
-        cw.writerow([
+        cw.writerow([  # nosemgrep: python.flask.security.injection.csv-writer-injection.csv-writer-injection -- using defusedcsv (aliased as csv) which sanitises formula injection
             log.occurred_at.isoformat(),
             log.actor.username if log.actor else "System",
             log.action,
