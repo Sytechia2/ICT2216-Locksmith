@@ -18,7 +18,7 @@ print(key)
 
 ## 3. Secure Backup
 > [!WARNING]
-> If the encryption key is lost, all encrypted data (addresses, lock specifications) becomes permanently irrecoverable.
+> If the encryption key is lost, all encrypted data (names, phone numbers, addresses, lock specifications, availability preferences, and TOTP secrets) becomes permanently irrecoverable.
 
 - The key must be backed up in a secure, non-public location separate from the application codebase and primary database.
 - Recommended backup locations include a secure enterprise password manager (e.g., 1Password, Bitwarden) or a restricted physical vault (paper backup).
@@ -34,7 +34,10 @@ Because we encrypt data per row, rotating the key requires a re-encryption proce
    - Use the *new* key for all new writes.
    - Attempt decryption with the *new* key first; if it fails, fallback to the *old* key.
 3. **Run Data Migration:**
-   - Write a script that iterates over all records containing encrypted fields (`User.address`, `Booking.customer_address`, `Booking.lock_specification`, `Order.shipping_address`).
+   - Write a script that iterates over all records containing encrypted fields. The complete set of `AES256EncryptedText` columns is:
+     - `User.first_name`, `User.last_name`, `User.full_name`, `User.phone`, `User.address`, `User.availability_preferences`, `User.totp_secret`
+     - `Booking.customer_address`, `Booking.lock_specification`
+     - `Order.shipping_address`
    - Read each field (it will decrypt using the old key).
    - Save the record (it will encrypt using the new key).
 4. **Finalize:**

@@ -168,14 +168,17 @@ def upsert_order(*, customer, shipping_address, status, items):
         return None, False
 
     first_product = items[0][0]
-    order = (
+    candidates = (
         Order.query.join(OrderItem)
         .filter(
             Order.customer_id == customer.id,
-            Order.shipping_address == shipping_address,
             OrderItem.product_id == first_product.id,
         )
-        .first()
+        .all()
+    )
+    order = next(
+        (o for o in candidates if o.shipping_address == shipping_address),
+        None,
     )
 
     created = order is None
