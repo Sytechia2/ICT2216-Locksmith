@@ -8,8 +8,8 @@
     grid-template-columns: minmax(0, 0.9fr) minmax(430px, 0.72fr);
     gap: 70px;
     align-items: center;
-    min-height: 720px;
-    padding: 70px 0;
+    min-height: calc(100vh - 400px);
+    padding: 24px 0 0;
 }
 
 .auth-intro {

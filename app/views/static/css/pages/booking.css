@@ -176,3 +176,10 @@
 .reschedule-panel form {
     margin-top: 24px;
 }
+
+/* Tighten space between admin header and first panel to match customer profile layout */
+.booking-header + .booking-panel,
+.booking-header + .profile-panel,
+.booking-header + .inventory-admin-grid {
+    margin-top: -1.25rem;
+}

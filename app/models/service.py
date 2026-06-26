@@ -2,6 +2,7 @@ from sqlalchemy import DateTime, ForeignKey, Index, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from ..extensions import db
+from ..security.encryption import AES256EncryptedText
 from .base import TimestampMixin, UUIDPrimaryKeyMixin
 
 
@@ -16,8 +17,8 @@ class Booking(UUIDPrimaryKeyMixin, TimestampMixin, db.Model):
     service_type: Mapped[str] = mapped_column(String(80), nullable=False)
     scheduled_at: Mapped[DateTime] = mapped_column(DateTime(timezone=True), nullable=False)
     status: Mapped[str] = mapped_column(String(30), default="pending", nullable=False, index=True)
-    customer_address: Mapped[str] = mapped_column(Text, nullable=False)
-    lock_specification: Mapped[str | None] = mapped_column(Text)
+    customer_address: Mapped[str] = mapped_column(AES256EncryptedText, nullable=False)
+    lock_specification: Mapped[str | None] = mapped_column(AES256EncryptedText)
     cancelled_at: Mapped[DateTime | None] = mapped_column(DateTime(timezone=True))
 
     customer: Mapped["User"] = relationship(

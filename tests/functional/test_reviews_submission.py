@@ -198,6 +198,7 @@ def test_technician_denied(app, client):
 @pytest.fixture
 def csrf_app():
     class CSRFConfig:
+        DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
         TESTING = True
         SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
         SQLALCHEMY_TRACK_MODIFICATIONS = False

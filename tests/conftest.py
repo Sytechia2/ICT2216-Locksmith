@@ -16,6 +16,7 @@ class TestConfig:
     SESSION_USE_SIGNER = True
     SESSION_PERMANENT = False
     RATELIMIT_ENABLED = False
+    DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
 
 
 class SecureTestConfig(TestConfig):
@@ -32,8 +33,6 @@ class SecureTestConfig(TestConfig):
     WTF_CSRF_ENABLED = True
     RATELIMIT_ENABLED = True
     RATELIMIT_STORAGE_URI = "memory://"
-
-
 @pytest.fixture
 def app():
     app = create_app(TestConfig)

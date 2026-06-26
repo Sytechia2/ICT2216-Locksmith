@@ -62,7 +62,8 @@ def test_profanity_moderate_mode(app, client):
 @pytest.fixture
 def rate_limited_app():
     class RLConfig:
-        TESTING = True
+        DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        RATELIMIT_ENABLED = True
         SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
         SQLALCHEMY_TRACK_MODIFICATIONS = False
         SECRET_KEY = "test-secret"

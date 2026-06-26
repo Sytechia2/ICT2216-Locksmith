@@ -11,6 +11,7 @@ class Config:
         f"sqlite:///{os.path.join(basedir, 'app.db')}",
     )
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    DB_ENCRYPTION_KEY = os.environ.get("DB_ENCRYPTION_KEY")
     WTF_CSRF_ENABLED = True
 
     TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN")
@@ -65,6 +66,7 @@ class TestingConfig(Config):
     WTF_CSRF_ENABLED = False
     SESSION_TYPE = "filesystem"
     SESSION_FILE_DIR = os.path.join(basedir, "instance", "test_flask_session")
+    DB_ENCRYPTION_KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=" # 32 bytes zero encoded
 
 
 class ProductionConfig(Config):
