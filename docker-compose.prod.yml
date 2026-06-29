@@ -16,7 +16,7 @@ services:
   app:
     environment:
       - SESSION_COOKIE_SECURE=true
-      - PUBLIC_BASE_URL=https://team29-locksmith.example.com
+      - PUBLIC_BASE_URL=https://teolocksmith.me
 
   nginx:
     volumes:
