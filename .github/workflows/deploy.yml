@@ -1,0 +1,112 @@
+name: Deploy (production)
+
+# Manual, reviewer-gated deploy to the EC2 origin.
+#
+# How it works:
+#   - Runs on a SELF-HOSTED runner installed on the EC2 (label: locksmith). The
+#     runner dials OUT to GitHub, so no inbound SSH/port is opened for CI and the
+#     UFW lockdown (22 restricted, 443 from Cloudflare only) stays intact.
+#   - Uses the `production` GitHub Environment, so its protection rules (required
+#     reviewer + restrict to main) gate every run, and its environment secrets are
+#     the single source of truth for production credentials.
+#   - Materializes a 0600 .env and the Cloudflare Origin cert from those secrets,
+#     then brings up the prod compose overlay.
+#
+# Before first use: create the `production` environment + its secrets (incl.
+# CLOUDFLARE_ORIGIN_CERT / CLOUDFLARE_ORIGIN_KEY) and register a self-hosted
+# runner on the EC2 with the `locksmith` label.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy to EC2
+    runs-on: [self-hosted, locksmith]
+    environment: production
+    env:
+      # Fix the compose project name so named volumes (DB, photo vault, sessions)
+      # are stable across runner workspaces and manual runs. Always use the same
+      # name for manual ops: docker compose -p locksmith ...
+      COMPOSE_PROJECT_NAME: locksmith
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Materialize .env from environment secrets
+        env:
+          SECRET_KEY: ${{ secrets.SECRET_KEY }}
+          DB_ENCRYPTION_KEY: ${{ secrets.DB_ENCRYPTION_KEY }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          MAIL_USERNAME: ${{ secrets.MAIL_USERNAME }}
+          MAIL_PASSWORD: ${{ secrets.MAIL_PASSWORD }}
+          MAIL_DEFAULT_SENDER: ${{ secrets.MAIL_DEFAULT_SENDER }}
+          HIBP_API_KEY: ${{ secrets.HIBP_API_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          umask 077
+          cat > .env <<EOF
+          SECRET_KEY=${SECRET_KEY}
+          DB_ENCRYPTION_KEY=${DB_ENCRYPTION_KEY}
+
+          POSTGRES_DB=locksmith
+          POSTGRES_USER=locksmith_app
+          POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+
+          MAIL_SERVER=smtp.gmail.com
+          MAIL_PORT=587
+          MAIL_USE_TLS=true
+          MAIL_USERNAME=${MAIL_USERNAME}
+          MAIL_PASSWORD=${MAIL_PASSWORD}
+          MAIL_DEFAULT_SENDER=${MAIL_DEFAULT_SENDER}
+
+          HIBP_API_KEY=${HIBP_API_KEY}
+
+          RATELIMIT_STORAGE_URI=memory://
+          SESSION_COOKIE_SECURE=true
+          PUBLIC_BASE_URL=https://teolocksmith.me
+
+          TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+          TELEGRAM_CHAT_ID=${TELEGRAM_CHAT_ID}
+          EOF
+
+      - name: Install Cloudflare Origin certificate
+        env:
+          CERT: ${{ secrets.CLOUDFLARE_ORIGIN_CERT }}
+          KEY: ${{ secrets.CLOUDFLARE_ORIGIN_KEY }}
+        run: |
+          umask 077
+          mkdir -p nginx/certs
+          printf '%s\n' "$CERT" > nginx/certs/cloudflare-origin.crt
+          printf '%s\n' "$KEY"  > nginx/certs/cloudflare-origin.key
+          chmod 600 nginx/certs/cloudflare-origin.key
+
+      - name: Deploy prod stack
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build --remove-orphans
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -kfsS https://localhost/healthz; then
+              echo "healthy"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "App did not become healthy in time" >&2
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml logs --tail=100
+          exit 1
+
+      - name: Prune dangling build layers
+        if: always()
+        run: docker image prune -f
