@@ -20,11 +20,10 @@ client ──TLS──▶ Cloudflare (WAF + TLS) ──TLS (Full strict)──�
   origin protection at the **host firewall (UFW)** instead of an EC2 Security Group.
   If the profs can also restrict the Security Group's inbound :443 to Cloudflare ranges,
   do that too (defense in depth) — but UFW alone satisfies the acceptance test.
-- **You need a domain you control** to put in front of Cloudflare (Cloudflare requires
-  delegating the domain's nameservers to it). A subdomain delegated by the profs works.
-  Until you have one, everything below uses the placeholder
-  `team29-locksmith.example.com` — change it in `nginx/nginx.prod.conf` and
-  `docker-compose.prod.yml`.
+- The production domain is **`teolocksmith.me`** (owned by the team, served as the apex
+  plus `www`). It must be delegated to Cloudflare (Cloudflare requires pointing the
+  domain's nameservers at it). The hostname is already set in `nginx/nginx.prod.conf`
+  (`server_name`) and `docker-compose.prod.yml` (`PUBLIC_BASE_URL`).
 
 ---
 
@@ -108,7 +107,7 @@ python3 -c "from cryptography.fernet import Fernet; print('DB_ENCRYPTION_KEY=' +
 
 Set in `.env`: `SECRET_KEY`, `DB_ENCRYPTION_KEY`, a strong `POSTGRES_PASSWORD`,
 real `MAIL_*` credentials, and
-`PUBLIC_BASE_URL=https://team29-locksmith.example.com`.
+`PUBLIC_BASE_URL=https://teolocksmith.me`.
 
 ## 6. Cloudflare Origin certificate
 
@@ -148,7 +147,7 @@ The app container runs `flask db upgrade && flask seed all` then Gunicorn (see `
 
 ```bash
 # 1. App is reachable through Cloudflare
-curl -I https://team29-locksmith.example.com/healthz        # expect 200
+curl -I https://teolocksmith.me/healthz        # expect 200
 
 # 2. Origin is hidden — direct hit on the EC2 IP must TIME OUT from a
 #    non-Cloudflare network (run this from your laptop, NOT from the EC2 box):
