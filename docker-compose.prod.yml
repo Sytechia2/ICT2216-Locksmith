@@ -1,0 +1,24 @@
+# Production override for the EC2 + Cloudflare deployment.
+# Deploy with:
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# This overlay (vs. the dev docker-compose.yml):
+#   - swaps nginx to the Cloudflare-aware production config (real client IP, HSTS)
+#   - sets the public base URL used for email links / CSP
+#
+# Note: the Postgres port is already bound to 127.0.0.1 in the base file, so it
+# is never reachable off the host. (Compose concatenates `ports` across override
+# files, so it cannot be unpublished from here - it is fixed in the base file.)
+#
+# See docs/deploy-ec2.md for the full runbook.
+
+services:
+  app:
+    environment:
+      - SESSION_COOKIE_SECURE=true
+      - PUBLIC_BASE_URL=https://team29-locksmith.example.com
+
+  nginx:
+    volumes:
+      - ./nginx/nginx.prod.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro
