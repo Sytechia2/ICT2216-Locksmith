@@ -89,6 +89,16 @@ jobs:
             -out nginx/certs/localhost.crt \
             -subj "/CN=localhost"
 
+      - name: Generate ephemeral runtime secrets
+        # The committed .env.example carries only public throwaway values. Generate
+        # fresh per-run secrets here so the booted stack never depends on a key that
+        # exists in git. Compose loads this .env after .env.example, so it wins.
+        run: |
+          {
+            echo "SECRET_KEY=$(python3 -c 'import secrets; print(secrets.token_hex(32))')"
+            echo "DB_ENCRYPTION_KEY=$(python3 -c 'import os,base64; print(base64.urlsafe_b64encode(os.urandom(32)).decode())')"
+          } >> .env
+
       - name: Start stack
         run: docker compose --env-file .env.example up -d --build
 
