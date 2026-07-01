@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from app.extensions import db
 from app.models import AuditLog, Booking, Job
@@ -7,6 +7,29 @@ from app.services.availability import set_availability
 
 
 from tests.factories import login as _login_user, make_user
+
+
+_WEEKDAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]
+
+
+def _future_datetime(hour=10, minute=0, *, weekday=None, min_days=3):
+    """A timezone-aware datetime safely in the future.
+
+    The booking endpoint rejects anything less than one day ahead, so dates are
+    computed relative to "now" (at least ``min_days`` out) rather than hardcoded
+    calendar dates, which would start failing once real time passed them. When
+    ``weekday`` is given (e.g. "wednesday") the result lands on the next
+    occurrence of that weekday, so tests that couple a booking to a technician's
+    weekday availability keep working.
+    """
+    candidate = datetime.now(timezone.utc).replace(
+        hour=hour, minute=minute, second=0, microsecond=0
+    ) + timedelta(days=min_days)
+    if weekday is not None:
+        target = _WEEKDAYS.index(weekday)
+        while candidate.weekday() != target:
+            candidate += timedelta(days=1)
+    return candidate
 
 
 def _create_user(app, username, email):
@@ -20,7 +43,7 @@ def test_create_booking_sets_pending_status_and_logs_audit(app, client):
 
     payload = {
         "service_type": "Locksmith",
-        "scheduled_at": "2026-07-01T10:00:00+00:00",
+        "scheduled_at": _future_datetime(hour=10).isoformat(),
         "customer_address": "123 Main St",
     }
     response = client.post("/service/bookings", json=payload)
@@ -69,7 +92,7 @@ def test_cancel_booking_transitions_status_and_owner_only(app, client):
 
     payload = {
         "service_type": "Locksmith",
-        "scheduled_at": "2026-07-02T12:00:00+00:00",
+        "scheduled_at": _future_datetime(hour=12).isoformat(),
         "customer_address": "456 Elm St",
     }
     response = client.post("/service/bookings", json=payload)
@@ -98,29 +121,32 @@ def test_reschedule_booking_updates_schedule_and_address(app, client):
     user_id, session_version = _create_user(app, "carol", "carol@example.com")
     _login_user(client, user_id, session_version)
 
+    booked_at = _future_datetime(hour=14, min_days=3)
+    rescheduled_at = _future_datetime(hour=16, min_days=4)
+
     payload = {
         "service_type": "Locksmith",
-        "scheduled_at": "2026-07-03T14:00:00+00:00",
+        "scheduled_at": booked_at.isoformat(),
         "customer_address": "789 Oak St",
     }
     response = client.post("/service/bookings", json=payload)
     booking_id = response.get_json()["id"]
 
     reschedule_payload = {
-        "scheduled_at": "2026-07-04T16:00:00+00:00",
+        "scheduled_at": rescheduled_at.isoformat(),
         "customer_address": "101 Pine St",
     }
     reschedule_response = client.patch(f"/service/bookings/{booking_id}/reschedule", json=reschedule_payload)
     assert reschedule_response.status_code == 200
     body = reschedule_response.get_json()
     scheduled = datetime.fromisoformat(body["scheduled_at"])
-    assert scheduled.isoformat() == "2026-07-04T16:00:00"
+    assert scheduled.replace(tzinfo=None) == rescheduled_at.replace(tzinfo=None)
     assert body["customer_address"] == "101 Pine St"
     assert body["status"] == "pending"
 
     with app.app_context():
         booking = db.session.get(Booking, booking_id)
-        assert booking.scheduled_at.replace(tzinfo=None).isoformat() == "2026-07-04T16:00:00"
+        assert booking.scheduled_at.replace(tzinfo=None) == rescheduled_at.replace(tzinfo=None)
         assert booking.customer_address == "101 Pine St"
 
         audit = db.session.query(AuditLog).filter_by(
@@ -138,7 +164,7 @@ def test_other_user_cannot_cancel_or_reschedule_booking(app, client):
     _login_user(client, owner_id, owner_session_version)
     payload = {
         "service_type": "Locksmith",
-        "scheduled_at": "2026-07-05T09:00:00+00:00",
+        "scheduled_at": _future_datetime(hour=9).isoformat(),
         "customer_address": "202 Birch St",
     }
     response = client.post("/service/bookings", json=payload)
@@ -150,7 +176,7 @@ def test_other_user_cannot_cancel_or_reschedule_booking(app, client):
 
     reschedule_response = client.patch(
         f"/service/bookings/{booking_id}/reschedule",
-        json={"scheduled_at": "2026-07-06T10:00:00+00:00"},
+        json={"scheduled_at": _future_datetime(hour=10, min_days=4).isoformat()},
     )
     assert reschedule_response.status_code == 403
 
@@ -164,12 +190,13 @@ def test_booking_rate_limit_prevents_more_than_ten_bookings_per_day(app, client)
         "customer_address": "303 Cedar St",
     }
 
+    slot_day = _future_datetime(hour=8)
     for i in range(10):
-        payload["scheduled_at"] = f"2026-07-07T{(i+8):02d}:00:00+00:00"
+        payload["scheduled_at"] = slot_day.replace(hour=i + 8).isoformat()
         response = client.post("/service/bookings", json=payload)
         assert response.status_code == 201
 
-    payload["scheduled_at"] = "2026-07-07T18:00:00+00:00"
+    payload["scheduled_at"] = slot_day.replace(hour=18).isoformat()
     response = client.post("/service/bookings", json=payload)
     assert response.status_code == 429
     assert response.get_json()["error"] == "Booking rate limit exceeded"
@@ -177,6 +204,8 @@ def test_booking_rate_limit_prevents_more_than_ten_bookings_per_day(app, client)
 
 def test_booking_auto_assigns_available_technician_and_creates_job(app, client):
     customer_id, session_version = _create_user(app, "grace", "grace@example.com")
+
+    slot = _future_datetime(hour=10, weekday="wednesday")
 
     with app.app_context():
         available_tech = User(
@@ -203,7 +232,7 @@ def test_booking_auto_assigns_available_technician_and_creates_job(app, client):
         busy_booking = Booking(
             customer_id=customer_id,
             service_type="Earlier assignment",
-            scheduled_at=datetime.fromisoformat("2026-07-01T10:00:00+00:00"),
+            scheduled_at=slot,
             status="confirmed",
             customer_address="Busy Street",
         )
@@ -224,7 +253,7 @@ def test_booking_auto_assigns_available_technician_and_creates_job(app, client):
         "/service/bookings",
         json={
             "service_type": "Locksmith",
-            "scheduled_at": "2026-07-01T10:00:00+00:00",
+            "scheduled_at": slot.isoformat(),
             "customer_address": "404 Maple St",
         },
     )
@@ -269,7 +298,7 @@ def test_booking_stays_pending_when_no_technician_is_available(app, client):
         "/service/bookings",
         json={
             "service_type": "Locksmith",
-            "scheduled_at": "2026-07-01T10:00:00+00:00",
+            "scheduled_at": _future_datetime(hour=10, weekday="wednesday").isoformat(),
             "customer_address": "505 Walnut St",
         },
     )
