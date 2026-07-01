@@ -173,7 +173,7 @@ docker run --rm --network ict2216-locksmith_default \
 
 ## 8. Artifacts
 
-- `zap-baseline-unauthenticated.html` / `.json` — scan 1
-- `zap-authenticated-customer.html` / `.json` — scan 2
-- `zap-authenticated-technician.html` — scan 3 (active)
-- `zap-authenticated-admin.html` — scan 4 (active)
+- `zap-development-baseline.html` / `.json` — scan 1
+- `zap-development-customer.html` / `.json` — scan 2
+- `zap-development-technician.html` — scan 3 (active)
+- `zap-development-admin.html` — scan 4 (active)
