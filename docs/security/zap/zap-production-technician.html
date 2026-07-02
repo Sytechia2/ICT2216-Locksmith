@@ -1,0 +1,2555 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ZAP Authenticated Technician (Production)</title>
+<link
+	href="zap-production-technician/normalize/normalize.css" rel="stylesheet">
+<link
+	href="zap-production-technician/themes/original/main.css" rel="stylesheet">
+<link
+	href="zap-production-technician/themes/original/colors.css" rel="stylesheet">
+</head>
+<body>
+	<header>
+		<h1>ZAP Authenticated Technician (Production)</h1>
+		<p>
+			<span>Generated with</span> <a href="https://zaproxy.org"><img
+				src="zap-production-technician/zap32x32.png" alt="The ZAP logo" class="zap-logo">ZAP</a>
+			<span>on Wed 1 Jul 2026, at 21:22:12</span>
+		</p>
+		<p>ZAP Version: 2.17.0</p>
+		<p>
+			ZAP by <a href="https://checkmarx.com/">Checkmarx</a>
+		</p>
+	</header>
+
+	<main>
+
+		<section id="contents" class="contents">
+			<h2>Contents</h2>
+			<nav>
+				<ol>
+					<li><a
+						href="#about-this-report">About This Report</a>
+						<ol>
+							
+							<li><a
+								href="#report-parameters">Report Parameters</a></li>
+						</ol></li>
+					<data-th-block>
+					<li><a
+						href="#summaries">Summaries</a>
+						<ol>
+							<li><a
+								href="#risk-confidence-counts">Alert Counts by Risk and Confidence</a></li>
+							<li><a
+								href="#site-risk-counts">Alert Counts by Site and Risk</a></li>
+							<li><a
+								href="#alert-type-counts">Alert Counts by Alert Type</a></li>
+							
+						</ol></li>
+					<li><a
+						href="#alerts">Alerts</a>
+						<ol>
+							
+							 
+							
+							
+							
+							
+							<li><a
+								href="#alerts--risk-2-confidence-3"><span>Risk</span>=<span
+									class="risk-level">Medium</span>, <span>Confidence</span>=<span
+									class="confidence-level">High</span> <span>(1)</span></a></li>
+							
+							<li><a
+								href="#alerts--risk-2-confidence-2"><span>Risk</span>=<span
+									class="risk-level">Medium</span>, <span>Confidence</span>=<span
+									class="confidence-level">Medium</span> <span>(1)</span></a></li>
+							
+							
+							  
+							
+							
+							
+							
+							<li><a
+								href="#alerts--risk-1-confidence-3"><span>Risk</span>=<span
+									class="risk-level">Low</span>, <span>Confidence</span>=<span
+									class="confidence-level">High</span> <span>(1)</span></a></li>
+							
+							<li><a
+								href="#alerts--risk-1-confidence-2"><span>Risk</span>=<span
+									class="risk-level">Low</span>, <span>Confidence</span>=<span
+									class="confidence-level">Medium</span> <span>(3)</span></a></li>
+							
+							<li><a
+								href="#alerts--risk-1-confidence-1"><span>Risk</span>=<span
+									class="risk-level">Low</span>, <span>Confidence</span>=<span
+									class="confidence-level">Low</span> <span>(1)</span></a></li>
+							  
+							
+							
+							
+							
+							<li><a
+								href="#alerts--risk-0-confidence-3"><span>Risk</span>=<span
+									class="risk-level">Informational</span>, <span>Confidence</span>=<span
+									class="confidence-level">High</span> <span>(1)</span></a></li>
+							
+							<li><a
+								href="#alerts--risk-0-confidence-2"><span>Risk</span>=<span
+									class="risk-level">Informational</span>, <span>Confidence</span>=<span
+									class="confidence-level">Medium</span> <span>(2)</span></a></li>
+							
+							<li><a
+								href="#alerts--risk-0-confidence-1"><span>Risk</span>=<span
+									class="risk-level">Informational</span>, <span>Confidence</span>=<span
+									class="confidence-level">Low</span> <span>(2)</span></a></li>
+							  
+						</ol></li>
+					<li><a
+						href="#appendix">Appendix</a>
+						<ol>
+							<li><a
+								href="#alert-types">Alert Types</a></li>
+						</ol></li>
+					</data-th-block>
+				</ol>
+			</nav>
+		</section>
+
+		<section
+			id="about-this-report" class="about-this-report">
+			<h2>About This Report</h2>
+
+			
+
+			<section
+				id="report-parameters">
+				<h3>Report Parameters</h3>
+				<div class="report-parameters--container">
+					<h4>Contexts</h4>
+					
+					
+					<p>No contexts were selected, so all contexts were included by default.</p>
+					  
+
+					<h4>Sites</h4>
+					
+					<p>The following sites were included:</p>
+					<ul class="sites-list">
+						<li><span class="site">https://teolocksmith.me</span></li>
+					</ul>
+					
+					<p>(If no sites were selected, all sites were included by default.)</p>
+					<p>An included site must also be within one of the included contexts for its data to be included in the report.</p>
+
+					<h4>Risk levels</h4>
+					<p>
+						<span>Included</span>:
+						 
+						<span class="included-risk-codes"><span class="risk-level">High</span>, <span class="risk-level">Medium</span>, <span class="risk-level">Low</span>, <span class="risk-level">Informational</span></span>
+					</p>
+					<p>
+						<span>Excluded</span>:
+						 <span>None</span>
+						
+					</p>
+
+					<h4>Confidence levels</h4>
+					<p>
+						<span>Included</span>:
+						
+						
+						<span class="included-confidence-codes"><span class="confidence-level">User Confirmed</span>, <span class="confidence-level">High</span>, <span class="confidence-level">Medium</span>, <span class="confidence-level">Low</span></span>
+					</p>
+					<p>
+						<span>Excluded</span>:
+						
+						
+						<span class="included-confidence-codes"> <span class="confidence-level">User Confirmed</span>, <span class="confidence-level">High</span>, <span class="confidence-level">Medium</span>, <span class="confidence-level">Low</span>, <span class="confidence-level">False Positive</span></span>
+					</p>
+				</div>
+			</section>
+		</section>
+
+		
+		<section>
+			
+		</section>
+		
+		<section id="summaries" class="summaries">
+			<h2>Summaries</h2>
+
+			<section
+				id="risk-confidence-counts">
+				<h3>Alert Counts by Risk and Confidence</h3>
+				<table class="risk-confidence-counts-table">
+					<caption>
+						<p>This table shows the number of alerts for each level of risk and confidence included in the report.</p>
+						<p>(The percentages in brackets represent the count as a percentage of the total number of alerts included in the report, rounded to one decimal place.)</p>
+					</caption>
+					<colgroup>
+						<col>
+						<col>
+					</colgroup>
+					<colgroup>
+						<col
+							style="width: 14.0%"><col
+							style="width: 14.0%"><col
+							style="width: 14.0%"><col
+							style="width: 14.0%">
+						<col style="width: 14.0%">
+					</colgroup>
+					<thead>
+						<tr>
+							<td colspan="2" rowspan="2"></td>
+							<th scope="colgroup"
+								colspan="5">Confidence</th>
+						</tr>
+						<tr>
+							<th scope="col">User Confirmed</th>
+							<th scope="col">High</th>
+							<th scope="col">Medium</th>
+							<th scope="col">Low</th>
+							<th scope="col">Total</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="rowgroup"
+								rowspan="5">Risk</th>
+							<th scope="row">High</th>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>0</span><br> <span class="additional-info-percentages">(0.0%)</span></td>
+						</tr>
+						<tr>
+							
+							<th scope="row">Medium</th>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>2</span><br> <span class="additional-info-percentages">(16.7%)</span></td>
+						</tr>
+						<tr>
+							
+							<th scope="row">Low</th>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+							<td><span>5</span><br> <span class="additional-info-percentages">(41.7%)</span></td>
+						</tr>
+						<tr>
+							
+							<th scope="row">Informational</th>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+							<td><span>2</span><br> <span
+								class="additional-info-percentages">(16.7%)</span></td>
+							<td><span>2</span><br> <span
+								class="additional-info-percentages">(16.7%)</span></td>
+							<td><span>5</span><br> <span class="additional-info-percentages">(41.7%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row">Total</th>
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0.0%)</span></td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+							<td><span>6</span><br> <span
+								class="additional-info-percentages">(50.0%)</span></td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+							<td><span>12</span><br> <span
+								class="additional-info-percentages">(100%)</span></td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<section
+				id="site-risk-counts">
+				<h3>Alert Counts by Site and Risk</h3>
+				<table class="site-risk-counts-table">
+					<caption>
+						<p>This table shows, for each site for which one or more alerts were raised, the number of alerts raised at each risk level.</p>
+						<p>Alerts with a confidence level of &quot;False Positive&quot; have been excluded from these counts.</p>
+						<p>(The numbers in brackets are the number of alerts raised for the site at or above that risk level.)</p>
+					</caption>
+					<colgroup>
+						<col>
+						<col>
+					</colgroup>
+					<colgroup>
+						<col
+							style="width: 16.25%"><col
+							style="width: 16.25%"><col
+							style="width: 16.25%"><col
+							style="width: 16.25%">
+					</colgroup>
+					<thead>
+						<tr>
+							<td colspan="2" rowspan="2"></td>
+							<th scope="colgroup" colspan="4">Risk</th>
+						</tr>
+						<tr>
+							<th scope="col">
+								<span>High</span><br>  <span
+									class="additional-info-percentages">(= High)</span>  
+							</th>
+							<th scope="col">
+								<span>Medium</span><br>   <span
+									class="additional-info-percentages">(&gt;= Medium)</span> 
+							</th>
+							<th scope="col">
+								<span>Low</span><br>   <span
+									class="additional-info-percentages">(&gt;= Low)</span> 
+							</th>
+							<th scope="col">
+								<span>Informational</span><br>   <span
+									class="additional-info-percentages">(&gt;= Informational)</span> 
+							</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="rowgroup"
+								rowspan="1">Site</th>
+							<th scope="row">https://teolocksmith.me</th>
+							
+							<td><span>0</span><br> <span
+								class="additional-info-percentages">(0)</span></td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(1)</span></td>
+							<td><span>2</span><br> <span
+								class="additional-info-percentages">(3)</span></td>
+							<td><span>5</span><br> <span
+								class="additional-info-percentages">(8)</span></td>
+							
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<section
+				id="alert-type-counts">
+				<h3>Alert Counts by Alert Type</h3>
+				<table class="alert-type-counts-table">
+					<caption>
+						<p>This table shows the number of alerts of each alert type, together with the alert type&#39;s risk level.</p>
+						<p>(The percentages in brackets represent each count as a percentage, rounded to one decimal place, of the total number of alerts included in this report.)</p>
+					</caption>
+					<thead>
+						<tr>
+							<th scope="col">Alert type</th>
+							<th scope="col">Risk</th>
+							<th scope="col">Count</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-0">Content Security Policy (CSP) Header Not Set</a></th>
+							<td class="risk-level">Medium</td>
+							<td><span>5</span><br> <span
+								class="additional-info-percentages">(41.7%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-1">Cross-Domain Misconfiguration</a></th>
+							<td class="risk-level">Medium</td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-2">Big Redirect Detected (Potential Sensitive Information Leak)</a></th>
+							<td class="risk-level">Low</td>
+							<td><span>22</span><br> <span
+								class="additional-info-percentages">(183.3%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-3">Cookie with SameSite Attribute None</a></th>
+							<td class="risk-level">Low</td>
+							<td><span>2</span><br> <span
+								class="additional-info-percentages">(16.7%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-4">Strict-Transport-Security Header Not Set</a></th>
+							<td class="risk-level">Low</td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-5">Timestamp Disclosure - Unix</a></th>
+							<td class="risk-level">Low</td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-6">X-Content-Type-Options Header Missing</a></th>
+							<td class="risk-level">Low</td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-7">Authentication Request Identified</a></th>
+							<td class="risk-level">Informational</td>
+							<td><span>1</span><br> <span
+								class="additional-info-percentages">(8.3%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-8">Modern Web Application</a></th>
+							<td class="risk-level">Informational</td>
+							<td><span>5</span><br> <span
+								class="additional-info-percentages">(41.7%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-9">Re-examine Cache-control Directives</a></th>
+							<td class="risk-level">Informational</td>
+							<td><span>3</span><br> <span
+								class="additional-info-percentages">(25.0%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-10">Session Management Response Identified</a></th>
+							<td class="risk-level">Informational</td>
+							<td><span>26</span><br> <span
+								class="additional-info-percentages">(216.7%)</span></td>
+						</tr>
+						<tr>
+							<th scope="row"><a
+								href="#alert-type-11">User Controllable HTML Element Attribute (Potential XSS)</a></th>
+							<td class="risk-level">Informational</td>
+							<td><span>7</span><br> <span
+								class="additional-info-percentages">(58.3%)</span></td>
+						</tr>
+					</tbody>
+					<tfoot>
+						<tr>
+							<th scope="row">Total</th>
+							<td></td>
+							<td>12</td>
+						</tr>
+					</tfoot>
+				</table>
+			</section>
+			
+			
+		</section>
+
+		<section id="alerts" class="alerts">
+			<h2>Alerts</h2>
+			<ol>
+				
+				 
+				 
+				
+				
+				<li id="alerts--risk-2-confidence-3">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Medium</span>, <span>Confidence</span>=<span
+							class="confidence-level">High</span> <span>(1)</span>
+					</h3>
+					<ol>
+						
+						<li class="alerts--site-li">
+							<h4>
+								<span class="site">https://teolocksmith.me</span> <span>(1)</span>
+							</h4>
+							<ol>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-0">Content Security Policy (CSP) Header Not Set</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">GET https://teolocksmith.me/cdn-cgi/scripts/5c5dd728</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					<span><a href="https://owasp.org/Top10/A05_2021-Security_Misconfiguration/">OWASP_2021_A05</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_QA_STD = </span>
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+				<li>
+					<span><a href="https://www.zaproxy.org/docs/desktop/addons/common-library/alerttags/#systemic">SYSTEMIC</a></span> 
+				</li>
+				<li>
+					<span><a href="https://cwe.mitre.org/data/definitions/693.html">CWE-693</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-top-ten/2017/A6_2017-Security_Misconfiguration.html">OWASP_2017_A06</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/2025/A02_2025-Security_Misconfiguration/">OWASP_2025_A02</a></span> 
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>Content Security Policy (CSP) is an added layer of security that helps to detect and mitigate certain types of attacks, including Cross Site Scripting (XSS) and data injection attacks. These attacks are used for everything from data theft to site defacement or distribution of malware. CSP provides a set of standard HTTP headers that allow website owners to declare approved sources of content that browsers should be allowed to load on that page — covered types are JavaScript, CSS, HTML frames, fonts, images and embeddable objects such as Java applets, ActiveX, audio and video files.</p>
+ </td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (256 bytes)</summary>
+				
+				<pre><code>GET https://teolocksmith.me/cdn-cgi/scripts/5c5dd728 HTTP/1.1
+host: teolocksmith.me
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (892 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 404 Not Found
+Date: Wed, 01 Jul 2026 13:20:56 GMT
+Content-Type: text/html; charset=UTF-8
+Connection: keep-alive
+Cache-Control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+Expires: Thu, 01 Jan 1970 00:00:01 GMT
+Referrer-Policy: same-origin
+Server-Timing: cfEdge;dur=4,cfOrigin;dur=0
+X-Frame-Options: SAMEORIGIN
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+X-Content-Type-Options: nosniff
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=elU0CYeRbqAPpYKDGaM1o4lMzh%2Bots6GfWWtSeiwfa42Bcy9%2BZpAEZB9RlsEh1SWIhpYr36%2BTG8aASXCXPYdh04w%2Bm6Z9u9K2UgQalNAT4Bs5iwqsfAI3vuCK8Y9l4nHWYU%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+Server: cloudflare
+CF-RAY: a145b5fdf8294e24-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 655
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (655 bytes)</summary>
+				
+				<pre><code>&lt;html&gt;
+&lt;head&gt;&lt;title&gt;404 Not Found&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;center&gt;&lt;h1&gt;404 Not Found&lt;/h1&gt;&lt;/center&gt;
+&lt;hr&gt;&lt;center&gt;cloudflare&lt;/center&gt;
+&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	
+	
+	
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>Ensure that your web server, application server, load balancer, etc. is configured to set the Content-Security-Policy header.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+							</ol>
+						</li>
+						
+					</ol>
+				</li>
+				
+				<li id="alerts--risk-2-confidence-2">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Medium</span>, <span>Confidence</span>=<span
+							class="confidence-level">Medium</span> <span>(1)</span>
+					</h3>
+					<ol>
+						
+						
+						
+					</ol>
+				</li>
+				
+				
+				  
+				 
+				
+				
+				<li id="alerts--risk-1-confidence-3">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Low</span>, <span>Confidence</span>=<span
+							class="confidence-level">High</span> <span>(1)</span>
+					</h3>
+					<ol>
+						
+						
+						
+					</ol>
+				</li>
+				
+				<li id="alerts--risk-1-confidence-2">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Low</span>, <span>Confidence</span>=<span
+							class="confidence-level">Medium</span> <span>(3)</span>
+					</h3>
+					<ol>
+						
+						<li class="alerts--site-li">
+							<h4>
+								<span class="site">https://teolocksmith.me</span> <span>(2)</span>
+							</h4>
+							<ol>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-2">Big Redirect Detected (Potential Sensitive Information Leak)</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">GET https://teolocksmith.me/</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					<span><a href="https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/01-Information_Gathering/05-Review_Webpage_Content_for_Information_Leakage">WSTG-v42-INFO-05</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-top-ten/2017/A3_2017-Sensitive_Data_Exposure.html">OWASP_2017_A03</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/2025/A06_2025-Insecure_Design/">OWASP_2025_A06</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/A04_2021-Insecure_Design/">OWASP_2021_A04</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+				<li>
+					<span><a href="https://cwe.mitre.org/data/definitions/201.html">CWE-201</a></span> 
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>The server has responded with a redirect that seems to provide a large response. This may indicate that although the server sent a redirect it also responded with body content (which may include sensitive details, PII, etc.).</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Other info</th>
+		<td> 
+<p>Location header URI length: 10 [/products/].</p>
+
+<p>Predicted response size: 310.</p>
+
+<p>Response Body Length: 711.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (430 bytes)</summary>
+				
+				<pre><code>GET https://teolocksmith.me/ HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.9
+Connection: keep-alive
+Upgrade-Insecure-Requests: 1
+Sec-Fetch-Dest: document
+Sec-Fetch-Mode: navigate
+Sec-Fetch-Site: none
+Sec-Fetch-User: ?1
+Priority: u=0, i
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1386 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 302 Found
+Date: Wed, 01 Jul 2026 12:46:45 GMT
+Content-Type: text/html; charset=utf-8
+Connection: keep-alive
+Server: cloudflare
+Location: /products/
+Content-Security-Policy: default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39; data:; font-src &#39;self&#39;; connect-src &#39;self&#39;; form-action &#39;self&#39;; base-uri &#39;self&#39;; object-src &#39;none&#39;; frame-src &#39;none&#39;; frame-ancestors &#39;none&#39;
+Referrer-Policy: strict-origin-when-cross-origin
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Frame-Options: DENY
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+Vary: Cookie
+Cf-Cache-Status: DYNAMIC
+Server-Timing: cfCacheStatus;desc=&quot;DYNAMIC&quot;
+Server-Timing: cfEdge;dur=16,cfOrigin;dur=700
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=RQxW7jW0b%2BsPwGESraMkHYbGBpNDXQAjqL%2B6XM7UtiBDdkjUkvA6mKVKRsjsgUcIkSFOMtiWBlLNMIDPaF0Urj1xhnkfhiTPxilSISJgd40s6yeAs2I7Tcm2r%2FN3O0nXXXs%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+CF-RAY: a14583ec4845d976-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 711
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (711 bytes)</summary>
+				
+				<pre><code>&lt;!doctype html&gt;
+&lt;html lang=en&gt;
+&lt;title&gt;Redirecting...&lt;/title&gt;
+&lt;h1&gt;Redirecting...&lt;/h1&gt;
+&lt;p&gt;You should be redirected automatically to the target URL: &lt;a href=&quot;/products/&quot;&gt;/products/&lt;/a&gt;. If not, click the link.
+&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	
+	
+	
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>Ensure that no sensitive information is leaked via redirect responses. Redirect responses should have almost no content.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-3">Cookie with SameSite Attribute None</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">POST https://teolocksmith.me/cdn-cgi/challenge-platform/h/g/jsd/oneshot/37d84357f321/0.9727783897258474:1782907223:_fZodsyI0uCoalmx1bB-ridMqqwrOYbVYAu6YvLLQzs/a14583f13b6fa39b</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					<span><a href="https://owasp.org/Top10/A01_2021-Broken_Access_Control/">OWASP_2021_A01</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_QA_STD = </span>
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/06-Session_Management_Testing/02-Testing_for_Cookies_Attributes">WSTG-v42-SESS-02</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+				<li>
+					<span><a href="https://www.zaproxy.org/docs/desktop/addons/common-library/alerttags/#systemic">SYSTEMIC</a></span> 
+				</li>
+				<li>
+					<span><a href="https://cwe.mitre.org/data/definitions/1275.html">CWE-1275</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/2025/A01_2025-Broken_Access_Control/">OWASP_2025_A01</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-top-ten/2017/A5_2017-Broken_Access_Control.html">OWASP_2017_A05</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_DEV_STD = </span>
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>A cookie has been set with its SameSite attribute set to &quot;none&quot;, which means that the cookie can be sent as a result of a &#39;cross-site&#39; request. The SameSite attribute is an effective counter measure to cross-site request forgery, cross-site script inclusion, and timing attacks.</p>
+ </td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (589 bytes)</summary>
+				
+				<pre><code>POST https://teolocksmith.me/cdn-cgi/challenge-platform/h/g/jsd/oneshot/37d84357f321/0.9727783897258474:1782907223:_fZodsyI0uCoalmx1bB-ridMqqwrOYbVYAu6YvLLQzs/a14583f13b6fa39b HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: */*
+Accept-Language: en-US,en;q=0.9
+Content-Type: text/plain;charset=UTF-8
+Content-Length: 14515
+Origin: https://teolocksmith.me
+Connection: keep-alive
+Referer: https://teolocksmith.me/products/
+Sec-Fetch-Dest: empty
+Sec-Fetch-Mode: cors
+Sec-Fetch-Site: same-origin
+
+</code></pre>
+				
+				
+			</details> <details class="request-body">
+				<summary>Request body (14515 bytes)</summary>
+				
+				<pre><code>it9zHo61moCA9+p8oR432GNDMBdw-rZBlZlB0z0B+pCf1acUY$CXp8c0GwNCvm7m6JthOakWXdh8L9blo-G0P4McOQIFzpkQd2oOGhQn95fnWQehWLyh9HTeRfzayPC7WWRo$RlMvUa38DoYS4QvV25suJKaT0gMi$gXK9gNBSpL3gmNN2jBXiJnvQcWVm+uFSZWjQYFO07RlwkW8P7rVxillkZDJ38-AMJNX7dqLZSxgCLT9Fh6MlcQOZ5-pFi71HCVU4vW+V-CTCCi1hXFXWf9FiqbpOn03RiGCQfdch+gWgXppOVzengpv9JvoKaGV7bhI5gJL+68JSuS3KtmDMTvI1N6UWvYmb$CXFQ5JVn8o6a69xFJ9prTx7zqdJr0AQsSCicNP2VpLZHni4ZZvqWa9zIM7tkyHtQJVvMrmZMepZTmcowxW9dF9pwocbDRLIPZjJRkhdq0Z-Fqn+$D+dbLphDX5L8WoNTJ17sQiZw9jmlqwjkdeY7Q7T4IY05n0lxdrUKil6ph5kdU7qFmYMZNHCqpUGFcsw4Pyfq4SPBGhiHJkLY8Ddmzw7fYvMRL+kI4JMgdSvoo6jiRODO9bqjn-VSC8dunWCOoVh0d3koahTw2Ag0xdHrmVY9+PlJ7Xf573A1fjeOP2wvhrRxamJPX3isiqIqgVu9Bmmpec4d57qiMvg3vxdVahT-vQ6bgqQuhG1$1Mf2lnjSwI6Lv2+cSlUmhPgqq0xBfYKdj3hF12qGsMCe-vk9$6GiFayTXjjM2w-+s3Gfd2Bhu2r3151N6FZDkLQ0G1yTgLF26p3qXBYboOw-n3AiGdQnWZj0Mt038foDzxjOPTvt5n3JPuSSLTy+0UdTqG3PB2U1bk-WyT2IVqGLX6OHZR9kvRda8bo5ac4Q9VdP32MuyjqaLL0SSej67IzrNjQz8v8XtRbGAFKzIN9zOYXOR8$UAr9AV6-Fkm3MWUdUtR61Up0LYv15dqO6yYM95TyTeuYoTbCGbtb9$A4Vvtw3Vp3wKNqiQK-pkD02tL3AjOzKTcLmjnskvxv5IdDILpj3UNFxGlMbvgcOL05PXSiUXc0GGIBabeRHI93-Dwos65IwbQVrhwx6J4YB55$KPUiBXuewMlpUeKZBQGHWeHDsIH7pzow6qM4c7Hihz9$Xx45WVx1rSDnT-r7ucSSrJWXboDxIkfS73h3v5JqU3FZP+oHYL$VSs9rBz6+3-eN-zxss-XQAUnGseBpujX09AKQVY8bw1cI+gZxjGRx6IYs8z6GoDpCe6snnk4knNfeCOF9raltNJi18mecYZNvZ9-WSACQu8ngzGL8f$LpwBGyMyKfik5OhshKH+Bxurhxin76PwlGjQyCutqmq2fqImN5vwQ2o+wZFRC0bM-FN7h0fXlIj8yAQdQqPRV6iHlokPJG44M0$h0H0hUTrWjsd+5Gs7sxWvI6dqeCzRRrCeN9TB9HL4ua-vKuP6lZsgcM8ZNiMTnbxAFW2C-PFhoNo97ye5m29V1KnfmiFXnRSuXOWs0Uo+LBDIQqzI7on9hR3u0c-cWgTFOn8e-bVP33QZ3ZD50jOIAII+NgakG-VRar+azWXZUmF2pKKeuShSktB1VJOe9FPqXXdW6mSIQ8+KIhM--jVTogZMXuCxeyIu5qXsgomBU2QYqQwX2gQvDfTlwg5rwP3jZTbt7b9D04$OCSqcrMJqwQuByT8QtWa$RGMmntvooXFcrFqKx8Qz4oOX$gg7BDwoBWy8ntTlkdLt2BxXr7ciMNtwehhn0jpP5o49Of1pFOizdJ$gWcahqD-vbZHklnfJ8$fRo8dcFHauGozrJQx$bjFQrLPH9P$-KrY4nfTzHd95G2W$IS1xl0pBMODqeFa9QYCojdLtd3yn75e43j2+CcHCNUDl$4oJ3tFaOl2oKAcLUI5W5glyrprWSC2LB0nNOGC9FbPV+qmXmP+zoL4ixLHJkg9TP55jhACJaWL4GdFqnug5urUHGeyQ$8$Q0Rb2h1KbKh+kiLQp2OD941XDwezjGmr-swJ$fgy8v5HW9QUogCoq6zt9zY1GRnPzUCBkSTHRzPRPKVsF2dvXMivv2yo5xo6Tf9Str+MmLNzS2zakM4OxtaYiV$qOvKaUjeRvg9h-mD0-JtwbC5jtpLbr2tQWQliZoTqWpI+lsVIia3IBrG0ZaD2G7l3gQhRgr2PXh0JJmvncHbjxbBzfdLQGxdD0b2Pf1P+bYBLw-xAO$Xx8oOiFpokUNspceMahkX5CDROPDKZIJgJxFKD4Qv4SOfrlYdggW85tKttiK+NjxdKY2MWqGc-TB-80uNWn2OUyeHyjwe2k9rowBsbOGF9C1R325nG$Tf37l-6GgWce9czNjfb74gsTuqARO6TQSATkiKNdeANqPWjgoPY8iT3iOxT-8Jd8TUqPIBxZR2-SWhxZ7lO1ssgqdwYZZ2zr97GuLDJotb7tn3kWpHcUW8xz9A3Hkx2-WFyXkAPe-VYqsqkcKwN7bg00aN8j6BmAjlVBzUX4gZikcUuuO-KS64mDGe9tB9hrJhom+$hKPQ60Jla0we+SITq+IWB829eVNgyNNeQIUDtHJ-Sr06YW-icFM2XfQeWnO$yHMycHFVPwhGLYzlNKwnBMZXGzyhorfOLvciKSe-yQNRqXf8Xp62aJXBslDCTcGsFy$My3+0iWWagxIpk+u+QD0LNdjqHrtT4NGc5jIYIRCb3f351wukTacf4+yOOqX+ybb8JiRKL6iIPPYtlsVMrxRHAyLuJBDDfJN+7GIYTiJ9qH-UUAp9nPmlpUu9CQ0cVaTDUPJ9D29Vypb1msVR5Wuhqz8XjUoLbwWyTp8kF6r99gHLxDNTz1XXL4r$kaXy6RHw0XiUBxLXX$5VDMPwlhqA7GV2QNiRT85+e3Nt5RucbkmvT2eOQNevYNos6CG9NvSqKI1ldoXoxmeXKMZXTUBJm0dK11kIgZIQBDijsQKzvykwnGh9X1iDd66BB3hWG2$yt6pqZUT5MF5GOHOuMCnTZuk4iH09kB76V0bDcg9O+BQ7eT58NuvThlsYv35qq9TalOVRvWrlgtPYUn+uKHOcgLA6fk1fprz-pi5R0aVUIh4vI8voBY$1rnSIrDcD$rp+9BatlqlxsYdrlIa2MUnYBjDy6wXvkG$u8oy-g9Y6DrJGDX0AmB1jTHGCVv6jinQqiXxiSgt9nTjnDn1fCf-c8b+Yq9MUC4VQ+-m3bqtrIVhhTYrCptlZ8NRRUPUgVYsZIuqx5pICTYVWTcPq59bxjOMUn570SXQgkJ+rGC0K7Oi3gBN7BRidwbGnJAvi5LMpSXJc-K1MM7zoZIFt3VouZf8-K+x8GA9ee7c5vdfhWPff1MHjkHss-VPRl5UVfnoRtoL82YreMqlJwr4xPqRwLU$yN8PcG4gZBGeVXPDMNZP-0gQLHaJ6RuZDQfCAlDV18TNT-0es7UPF1naPpko9mfpPSpHrRO67e+j5yxFIrSzURpVDjJLCl3JYH1Q5Nque$oB-SAYh8FXWeu7rlc$moXwVYFShl1doMBmVDIoATLD6q+6Sn4Lj+3QrO+x0F-5y7Iq-0wIsZUJQaAjJtgIN8rjwAwax845tm0Huu$64$NY$BfI5Xe7l9NxD290+pTllT8H$I0OY-BkB5bp-RHaWdG5O+FCT25Vs0$eQq3OoO+BC04h+Lq7OJuo7a0C$WjL5klX+WizDjV0FPoj7fU1rQFnZ0uvRxuA-mZi+PsXhiXV+JzA0pDfQqijp1DxxYblOrdp-uSHKT4oRToMyOWN4XYvxsSDOVMgM1PkDJ-ZR53HvjIcvC0sl4hMHlvgVqIXAmgb6WCbFVrfA5n557V6u$RYTTm2B9QW62Ysufm+CZQkXrvgLt7nmkrFl8hX$6RAMgiDNHlNFkPdK487ilcjZDN9nWo9a0J8WcszC7zPtz5LA5RLZnV99jCzqOr1c18JOCcKZL8BB+cHObHF9OAy7TsuBb3ea7HIimeaOA0+sp5RIFmiFpint9981w2h4l76q4JlP76ylyLosAskH1ghawWDPVVmyGV1Yz6QSS3higSMGCZC-RbvMsVZXtmuI4-SJF5mmpFuU-qO0D0iXUQM7Py+cuzGMex0C+1-BpwBZxjpXX5QN6TeF$SL81zCD040A0FJ2UZJBeyyOjqu5r1rVPcx6nZQ2CpQYKivfpUiFiDiB4nCoO7Lsr8MqfeqFp4oAA-zGsao1f9U6rQhtCdCGAkPmwd25sy0bmN7ymks4bn5gAUi9jOZ8+zYfCMN8PAkgRlWIgBCRqZJ6RpUVyF5CkrXpZ9fUlT3LL9gBQ7nRI691IFD3QfbWK-O7mRQladwWBYW81Gs-29vVVFLLCZUAtq5uau7eHJy24spKNe3c0AAjJ1nOkTpwi87Lq$m4uGvBjFZ6JYN8F0RAqCG$lbNLvkQSStN6zvz+VQr8uRC4GMR6mpKX0lqKcwru1stadFqCq4wve1MbXwVYGOzng9nG1N2JKYUCpMcKeksTc$HZdy4J$QFVpXHvBF546dIGWNh$yY4X5NKQ$fsCs+NDNPMZQeGmYRiQzOjUyrY-om$Drnjs9QdRz50IwuACNRXuhGR-fQsxvX2Qyb3VPqvu-y6VPwFJ3K9xPdRpQ4n$es1zpi-1IahV6NDDHbzx-6qZiuS6AZCBR1BrzpU6fL0zJwXYjc9ze14pvW3ORttqbOd+avY55urVYyXSq8MpyxdCfBlo2UMPXmOpYew8Gp2giA52LdDDvuhPA8oGQkkmuyr0knrrxyRz3ub$2$qMOas73g2nVD3i-+z-wtTtc$fpChDuxdxTVcxlRBbpAe+2mwIH6LTXMmCo$99Jmi4IliY19N182Le72WWBMlZnMB7QHhWdH+kYMPwhUcdCN1q-j-ocYYsSUsY9-AVhL1hwT+4WSF89YK+6gWlP71WHwXMfpyHqp-JGsIuc+P--UgeJ96AOzJTzn5GpozNQKNSx+m7FZrf5mef6R9oBHRbxd18+rTKUWvOcAWJoWZ56cRhN-M1RcPQRJDchBSLJGTybZOIiBcQZS2HK4x+rDYpvD6JsILpGn4pvR6dOAcMYBK-WvRTl+OYXiDHjtsaYCC9l8cBvMJZ+6JnvxfMxP7hFWSuaT$lZQTeqS314FK2ZyMT8jBUNNXZCVM6QwGBa+Xxnn7hy$LQc99Fe3xTHiLCXLI3PVYCdGsgVQ7tl4AjWi2mKlSLwli7kStn$itTNr5sQwRn95UQ0viVqe8CrjAZ+snz5h-az8bu3hG66Hs+WbkLsqC6dt57-tZmyg2RTrfK4+zBmMFZO$v-CqWovOQQVy4Mr99W2+zNu$z5jL+uOCulCewV5Ca+BnVoIGf8xZ4YB0srmP8y6J-KnPDXY9FikyZqu8cqpkw840-iwgsKTSVw0f595$JFU4KagsoM-RoH5$3G$2kz1XgTJXHb1GjqQZL6MhjFk65uL1DI$Tfp8e4GaFL+T+qB7TYlW13v63sJZeFkiQAB4zL6Wm8eVXinI1rwM6R1Fv6R1Lz1J88KYZq-Xf+ROGa1DBZ+7lKJ+6gD3-PxBWqQ37MNPPsPROliXdnMPRRPjYnSfs3Iy02kNbeJp-z9ODfakDmrKd+HtdIxDBDqYUGhnX-qhv-ZrUJ2yLoHPlRHDOOjK$RmaAb5GaA$0VOhVnrOavBuky8eMKrQycj$nma0ij5fWrmQbKezd+$Zh2N-Dt+h1HfjQA$QpsrqGgJ8dGf-Hyo+1PYMKrImUQ0wNnHcTldGb7UqOIMZ4clwsWK0gqaDxMMpoa$B5A5Wet8vcFYoFIG68ZYSmKjMSdSo$KoXYU5R+6RI$xPWvsWOUTNSGtbq7GXdnVZ$PqNILAARuFouvZo6uI9LqLgGri2iZxb4uzD0kNGHITVvd$Ar51$0u3o1W1uTNIDSV9p8mVSD9rPXPoN3fq8Oot30h7GcwmMnUngw2IZmCTPSUvinNMsJrrVNOuX73-Dr1vq7aRYyZzF8MD-S+Y5MrxIwCTMl4Y0cxL2VTKk4CuHenajn92-$uilvze85hGv5VO1LYx-XFH7u5UsDNzdHI1bVqs66UPc95Q+lTLLBuNGs+wA4sCICyUVMb5ysCB$wwTOyKt3aN4Y6OZGn1ig0MURTNraFe1nChVmh+jv$jHOhJ24vCeg2UAY66f2Ux5MZiNMLZ7zlg7i77YtlMwxKL2v36vetszGhqzag$kJdxSppzvVzGtPA3CqOyjvy$raB7edL3$+Ncpr4QqpsQ28Qn0c615vNAwiqNsPcmI3rqCPfZtB6LVopjA4VMTXo7DxhXb2l3O2a8MRaWHaVQzllMfMO5GTw4XyQ2rJsfu$wyqUUa3fwT3DimB8GJmI$BhhmM7xdYmjJ9L3DCTFeuk+uUgMpvqVFxPkrZ+T9FNyKupxFVq-+X3$2PBByCoPMgZg1fw2xMSIG+Nx+WGJlUW8FFsweHV4WZUKd4Dd4rI8sMQ2BV2INJ1AtXdVbwx$+N4$VxkxrpfPdNkaALaJXCioiXtr1twjj66S2h5VpZi6BYGP$$45pDoJeT3gQi6tfV776S3C2urxmTbeg-Qjhs2b-B1kB2Ut1wmR9NccHMf+NM9vrfVJGlxzY-Je729vBTunRzMRWiMFRacGRF67hipO6SM69+trbTY6-hNXYnIcH3NrVeGgaYjOcSmVN2SYW2Tc3aA2sS83Ak4LRO3w4cs7$QwthvaAwnIVrwtZgYCrRxRlrV7ZyVvJZJStq8B86dNvnGAxch$Qb3aqU6fCY0NaAvZATbPnUQV$V6C3bZHScg9e3fOK-xyNUf9DFg6mnxfbb27vHRd8nyaadhpSzn6ZMFf20kxHo-LLzhlnBLwKaR$zBM++FuCKWZtvR8dL3RzB9hy-QP7PZStsB88tBu516BQj2yo90D8CQ3544hLLe7ZcVIh50XO95jodO6sU9tjSFjJ4bCP3xDVCGh68362N5M5mpp5Ap7wfZUkD2Wvnmspnn36Mfijve0HGQYy+ZAPG8sIU$tTbyH1aJTk4rPaaILXDp2-PiQ7F0KqkiIWWm0o-DbveSJhPCeSgnSpaO7TAinIPK5$m3bx0xlBfb23DFylbl9CPXoYXfeZ$LWNJZHR8OnG1HDBs9sbXglizjYUmjh1Ocn29OILpFQKzPkjKaNO0su2aimlkWp6FSO3bkNhRSORSo0vkZ8MjJJXecBZocv1p-iDMXchlW8TcGO5rQYzBR-cSXY+mbxeLcNOHV5vQRh1obxjL1m-weFhi6MPpzBuAb+DtZJ6RhI8s2lB9wPrdbLChXetzQu5fkXfF8D1UOJM00pJSlkXewNndSHhGqz3SIUQ91kR1v6q0srp55ujUtJcxDplolwWia-hf8elBInfNzIR-SQ8SCL-1BGV4MhCislqI0hr+3YIKW1C3Ki+Sxj00m5H+jXIuqTOoSzhn6N+fxe+fLP27H7wJiq7VX0cdQaSwQUJvp+ipQ3wIP8l84$jvj0w8RR5QCs9e3U79HiJhCdXBMOC5188vb6GVYe8ZPh-a$ifLoIlo+Nhz5I4fevN8$PkIrs$bAeZFn4j$8T3WpGRRrK+M0NsFDH017uRlIuRpcP0OynKC637+1eRz4djzxkVZmd-+joZKmKdjdFmuTCOkU-SPvuBNQ502fyQFMIDCPC99ckelX5V-nM8gMruuhM$xcvsZht1KpbiZaU5okLCrpbbc-H2W+qWWHSmOPm29QYHD4C+MCgf+FD7+B470SZStRx0zRCJ$mwXMhk0N3iW8FDy9JhQpzMDrYwQz3i9SBm0ZM1ft9G2A3il7sQAzYnLt2ZRap2OcOVs6PlTpYol+bjCi-ZvX6lqTS42krH0xnsu1RUOvVROoiAzS7DtZlaSB56fA1w3J3KkojBDl1CZbHCXwkcwaI$kUdKoVyt0GS0vQ+6MdYFZZKU2rXIa4J5iYu4ojs2CfVtFyLBYrM1RvGwAAGrkarvOayy5fDXf3$IZWZnno8A94HeJcbUXXPWiPcnBDz4MFmZWl6TPnSuF$ArpfiCqH0hB0ppe10RXmMPlh6-ubNMOfWmN6nTsf0DP7v6K$qrImgDxj4x3SbCavG$$URSVxiAZT59ZxYSNuhOxK9IXxGiglcGDpHDHWADATIJNhk6gfQNbbCwPUx0wm4poPITCYcJlGC28rKHDgQKFWn8L9hw+hrn+YJuXCc6v5zDNFt2T-809T-Br3gsL88VV4jYRj0e19LUUnDzxyqG53Aoggw6pCtyj1WsQCdL26lo6onmkCufH$Sr8TuUfPky1UXNmYW6NUkLgj9iWi8-O4v$AFXOV-Om2kUw9-gcuUn8cPmU5xizIo4f6cvHlNA$2F4iqUPvfqYH3g+QfpyNpFHDv4GjQoz8IOMIszvs8zhcBv4As81tfs-$eHfviCmVPQY00sTbZlfgNFt3ATBps2BvT9$KB-peBavVIohuTXaL4ip$dkzMFAnn0BsnpqWC48BsWf63+Qz3fbiNWDtIR5GDS7prplFc35MaOeqoykwpOULRPAQclAgaNjC3t7o87PV$M5pK75INY8TOPHSbf1Shl6nZsLIqWF9zKkbaFtfxQbHtd5wm-aFHHQYpBCb2-WgY9z$PcJbgwu9kRmZY6lXpNlw0lFd5hrfsINUa7xv2T+HWnJ130N5oLH37f1yfnffMyZjv3C8Ftat7ojY2nehhMYOGy$lmWFFo3Nrfbt2cz8kR+hlslXso6Kmg92i$JrR2$Am3hqiyZ+BpFQnc54LI$sz9kyYv8MYTRXjr7tXJKHGgkhNpTMpJ6JGdFsCQBwHxpYSrsh4$gB+nJik7aW-IOhPHPADxcDC7LWhcJfnZFuIhyp8Z2-5iWSyHhgX30CBMWRlO9amVik2UW2LBbhYfUgchkYjJoxMQbBD-kZXWHaH4zvqws1n5BV-Zs4jcCLrBGqiskvpoiQSkhzrubiVLAUDefjRv1cBC1jY7qI3h2BxD1sUarl5NKTjyIqejprjfg5ZtZQqXsibxTOTTj3Otrjkmd-+js$WirVyc-v43a9551OUn+55bneARkYx$ev5DSmX-gtFr7urVsn+FHyTepGtvRY$ZhX4gg3UJn8bBb35M$X5gkmGgWIXtf5i6Mm3wA0qS1HJwXhLHmhXdxQYvpk+KmXKR2zxtQBsHZgL2hLunPqtq$DGrZgQJC3mfjFuVLsmIFpWZkQC+kqcJNJl0npfds2YmK0kQsONV4+zeI82sCV1P0KLVmkxBWcSWFZd3W8hUXiyTM1eGTJyaCFNR-onOPcojHUq-TLwR-kBaljnDAwdVU2IANxlHpusJtaYOv2gc9Y8ujZWQD4GxsG+g9NmssH9GoPDyFDMPA4xCvFFG7dXP-mUFLAxQyttdN7WI$6tfi0zrG8BFCItoFFZApt$OTRgFyqwa+ZP1hKJPXTosFFxhnyNwW+OnnJZ51qciS7rsqI3BNoIZpz4oVJ8NAYdh1Wrggoy+P$HLWFDk$Q3FaODqh7CBj-SA8Ko0dx94GSJrak$DT4aQ6ja1WiY+aVDskpGPrVnFrGLGy5ue1bm2$zUNpBl3J$C2zdoIG176UdbQMBZTHUn3ClT1yZWNI1QDP-XLl9Q$-AMASHOfLOQ4ya7pBGl1-2oLjiktqoL2ivekNuagdY0Vjgg9Hpd69QaPTqlwMJ5ovFm$MHGaUzu+mLg4BcmSFpAImHbIP2Vc4WqzvUuD4mkF7qygVaUpNdU7L7moQOMRgJ-aam-NKTj-WTRCkb-laR0f4ofbo5RY9$s7dNmq0UB2YlJ+yeGpqU1Z$egZzCJas7dSlrKBSPUvZtOiPBAZLPtzpDkKwV7yBOJ61oTGolJyiD+I1IoP1kuUBQiJCn+mwKecpZVGuonffodxCBzfddN8poqAbPtCSu$OHTiGwpeb$DD2SvZjFHB6VZAUnrTLAddP$-ONCPF31eB9mCnveag3mtKfd9AQXt4WmQZWV7Ky0LgIdnl7cy+uH5zAL8Nb8cFMad1Yu+kTk4Z+Z4bYmxGkPulna0Q$Rxd2rW4zDGh9QqxYtKVlQ04lXFfo36QHBbHO+482FAUHg+0W40WMbDvSoaV2zd710dz7l5-dI$d6ftTunNmWUv3zz4gYil4iOMmCuvssHjClfPQMGgQp3J$Rdc2wfh3gRtLD$WZdCo0rvRYA9Ppg0w15yUMI6aQHgNLzbMDPMHcyR6ac8gYWjoPhvIQ$HmC0VLjepzhT66hNTgY4rZkaI8$TMnKT84+Qcv5TGfA-+y6lKlBgBnp3+8jhKWieXJfdJYsCzPN5c76j2bCO99Wq74xU7NBGfNMXUJm-SMbku7GaZq2-QTGdHwU1Y54CbX8GpgtRrJcsrvUjTh9wMmowj3C22Ji9Qee$DStuzoCcvlTGoq+TW5PJTaHUpUWR6H2iVy1rdh+DPXO7yfs2hPUSeVh-ffi$ift4uPAvbjKZBPhmMfZIOPrxWaJlnFNBC4hvSY6IfJv9o9CrMKAHUCVs7pd++vf3ZlXZb9bZMoBmjcGheXSg4dPK0RI54jor$V-GzkMi9Toahhoj2IFgk4GjxWVg+Tr5BOCGKu9KRl2p4nTZ3SL5CGyPFCAM+8NMKoJKbz-Ymt7xfm-HBFJ2zA19G3BZm6yb7VO0Jio2mJDhqgO78pNtZsW9XT413e7i8$B+8Zy0h-fkIAKCJhPoAKd1bZ4QlrRIm54Okq--oy-YLMs3awNk-IcyH40dMBpBZ3+NN2IPYLe+y6XXJSwMNHmk13Z0n8zeyZzRhx4l5Y$JGKOejqFT2L8Tjzf4GF6lxD10hRcat1IbgwTeuNODK94cKWstFYKY-XjV8xHZ5FnhILoD20CJtYFauwgB8p7jDiuRDrqssRXLurddy+dhrd3$w00JrFy6yTZgkL40alGvLC-knBTSRRgCcmhZS7PvcdSPFQtlS64gy3wQN5pHPGjsRct0uBbbYzZNIgaWXyKW2aR1QAu9CU6d1pP8AanWqepXYPu1v138CIUcTNch7eNvKajn5pWTClNywdR82nsho$vws5TLWP++aUhQ0rFAKIb0SCWyNkju6a2zdp7r0+zmsOCcMIff42eONHOuNa$DzLj4$6BdKs+yzPjgrc43FPeWJ$VAKHglIDi9Zfy6aRIYc6bsTbh6DhIbS1U0Gr2uz5wTy+8KNnH0$4-2Bm97Qlrzeg1SLkC0WXrrr71U3w+hJ+ae3+HOv9n3qRR4cdsmsdLFm8YsOlUUYbIOejUXCLwch0iqoMlg0hDzUp9Kwm2zVzXqpiK7fGTnRNNupjDvT-LzfQOSITgT4j6K802dHGFf9$$3$xLCtte5Qf3-MM65s4IyRabYeWB+WL7U0VtJAml-4mb-d6Dp91dpU+hoo930WOvQlOmUFTHPAHZS7+03lhviub52Ifi2G8JKmC00HiPRiGtoWicpQBytbryzaaF3U7gpuA6cixKrsw0rvqV0Z9cGHDLpI0mrGYysUuyz$aNn0j2R1sBfGUNUhkye5L-GK3OvAgCy6Ut0v4gHgTal4LGWjypIwMwZ$qgurHSjl5k-5VV7q26J1M-qIpPDiK2z4dzOqh3VfpRpIKnFQ4VDe6s8nJ7IO$RDnKQGUsl2YGessXAOkok6qbzuAjQ-v17DAyeBeQWyDVCuQaz5w3WYJdwezSPg7o760D7NgXIyqA2sNIBMaT5DALmKKBDTvRHz4303FgwKOvTuSa$06UJVFtW+FiNqsLZwM4n3dif5BWXI2Od5jf07Gw8qLm28b7WaVcDXgZFcnumKV22z9kHUjOduuMiRY-L75kY$YeNb1SGzOjAo-B-Y9MFo-wk7b52Lv3Ujq3kH-YHswY7-+0o9La5HFhCsTLBaFVIiRITwYzp4Xm3JKgivz-4$j2PM6bY4CRSyW3h-L4Azp27R4Z9po$LQkng2BzDNBKGeZppxp2vy0vqFYg7n3jNWKhUl0LIgJKSJIk9kQcW4rUzkaTwHX3C4ldqZJjkyF1Py8$$QffdCSaGw+gWK8XflVCd3LQ1gTlnIWseWgKbnT2UWFsZjTxbQtjIJfdVlS5JFgXpFGLFs1snZuCCPZYyGY-4uFiJh7yGrqgAKh4cvx1rtDr5GT2bJ1n5H1g-y-x0Ocz4DBVXSkYJSM5Ic3RLLMNdgO0H+NUsuqbgQ3uWcKkFp3nDbjeXadRMSbNjLgAg2YT5Of$YaBUcs0d6MPoJ7Y-dw0sSH6YGsFhwfcwWUgm0epbl3j474X12z0OpIMJTQdxKDXv2gJyIn3-1c1HDsUUOn8AP0D6MhTW5e5Zi$uClmYhLO6sdDz0SMZwq59e7LZKJDMfmRkQliZ3HD6jR1GP$pBb04jdsBPirxh6CzH$kUWVpjM7GF9SP5IR5BPiU$IxK+J+iXRAjay0qPetD41JKupdSVer1Kd5C990ufyNpZ9P+2y7KjrY7mL+jw5+dyPYd+yqPS3aunT+vII0cMcrPakYX6qvRka2zQbe$iDC9TRGtASHUf+0sOxKfC-LtII8nabv23XBX8mxYWSrYfAUtIFApKxMepqu-BRLolux$GYqYYg5l9o2lGakPTfzhVuybWhpOixvvPme2SxOaH$1cK6bgIy-LmXOKOIjkql6nksW1tAhATui5H+sCoLaJIBPrIcXNe4aD2dLJ4STijL8XOsx4pLZ3Nlw9NZ+ub7z0gOCG47dfxvpaUJXiLqF--UK6hAwYsPSbX6-K-vNu4uenKsWOxyCGjtnB$Ps0tJSZBJNStlPVKO+L8map6F+LOyNt9Ade6wN1mjnts$UG-H6yWhcHGS9TduQN+YUyS7yqw9G0QHVI1UObJRxq5Rf+I9i7Y5bTRtdOeu7RJ3crLBrLRKnpXGjDJ1pIsJT8PAr$a6grprkUnx$LIF5y5cZwVRV+wVUR$1e9OZ7$RotzhwmMbN4hMrynq0PHUeFDxHmuNZlODnbjBQnDUX99cWbB0HkNuHariIpIrClNFuF4wpMqygORKyr0lcYlX1dvwrIjDBQj50QIfxnCHAQ3J13ccDykMi8h9G7YPFj02ul8a0LrRqUdmg7G9k+y$UlwV1ZNeniMYzJd+X4yZYTtN9rNWVfPDOg+zB-7bPa8zyVOhgKkQ7M+b6oYmTe3iw-2sidJpRoa9X8nxQosHCWD5YSG0P$oVvUAXVaQ4HdMIT+B0UZCPIAJW9+hru8+Nzbt5nPu25Pap4JwXX0yzHFWDp0eGpApNgVivjFUwMMh-baMLN3FQDbY9MBALuGmUzXJa+GMRT6cBD9N$iA65oRjerlGCj$NZayGipsJKIwofVzx$q-AbHk$r0clbF$7MNt8keFVubUym5gCGg9felOomsUhdYVmtsr0vBOJHb$2phC$V-e7tiyQ$o7xXbRsDoGVTNwquovVo2l7sA1LG6u1iDKMbpo2RqZc1Zon7de159$Q3+FK+xt4nk+aJ+iyXt5Jn6xWvkBqGROk1nCfBlmvyk6KkkoFNCgwo0RIonYiXeAofKNRUUuDeIUGZ6QWLYjipXP+XBW65ylNlbPTqKpMabsFzuc+1ZNX30b9uwDZzAX4jM$OuvAMqPtyBTBIAagOUm2tz+gz3$haALb50HI2HhGI1+qFI+LNdkVvQOqQqBa7TGxUBmMI3yiBpwvQvxmS7NdA97XJ3HAytRNa04Rek6H25mAbph5X3x8suX8FbRGNXMgBIPFrUCiY-1ckWFapuzQdvsByXbiq9cJce4HXn26P+TH35LlRLa41JSK78g6VX1NYVeHq57dkFdwZJbXpW2FMFIlWFVn+LedXzLfOZi-DBLlRl4Qba798J4UCDjTI3Sm-H92+dNydimteAnFb7DIDGVh08p6KXLPt-aUwr15074SAjGO4-1ka3cT5nbnnza6Ia2KK84e5qpXGJhmqRCAvfUc2RCJsZA1$4cvzh04DSmhplgfKc3L97qwo461$-4LnHPZgCiDd5ObIhMDQnm-WkK2tJAuuBcIqAl2Z392xvlBFTTeeGBwlmndbOsThLACXejaffSUO+TLxYTCLuAcPtpgUol6e0STeR2Zevhzvu6FMTwdZu0T03lw6Dtw2qG6J6aDMdx4z2+RtO7GIJ0jlmwcS8hh41NQCH+OapACIJLFucKyabLSpfd0tWom4wobg3hDZlJpPwV2$ueSJ1kYohiDpYPHsFzoS5DahqlbAqNN2SxM1rn0Rs5PYRfdfNGzlOJcSebIjXrLmUzPjqWY8hBigSDidNjn6xdRBcVeBXYNP1XVPqtoA52IqTzqjMITPZVc7OomSOGhxGRRxyL2lZcBvSxN8CN8Q3H$qmkFK7U+IVoYVfPq8Y3IhBcmMtcyGedQNag36gIVyhtcapzKnfrrqgKL0oRoU6G9NVWIsARdA9m2Nh$oisgg5Nh$+Izd6CbFP4JP$nD0QX9VxwL6azx8TxPSZTIXOlRYSe50PFPFP++$9Jb2W6BRQR4SY4gKc9ai-qqMYeM37PL+bWSSOjPZ-+CjpTDJh1WB-6UgDTMsjt9eHUGy5nF5KeT-7WMqNeRUY769Wyk8P-FN6bRUpcStZ-rd+UwJFj7IQgdbz-H</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1112 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 200 OK
+Date: Wed, 01 Jul 2026 12:46:50 GMT
+Content-Type: text/plain; charset=UTF-8
+Content-Length: 0
+Connection: keep-alive
+cf-chl-out-s: oCerOeUM7nalvHHn56IUY+p2it/zJtvveJWp1G4LdHZ42qToZqEj6y+KJseavVfxI4vJt2gwuvobCa7wVPK5KyCDrq/D8GYe0HsfyYInyRaUMOmNoRTb6O0FVVKcMVmWWPuyct0XlmQPhc/UsJtHgpcRI7Ko/JDzOLH9hUmOn2iF7vHmkgKz4kn69knAI/kS+OZIzwWVYfQXJWgwxYXCx18QIi2c0F2tcG0E6Jvdz4ckVn86mE+TjLjIM6VhqI2X$NILEUU1Z4PSc+ARs+JXxZw==
+set-cookie: cf_clearance=QIbHs5mTVx0YSR56jASt3hU6yJWRHg1EbqMg6qokSYw-1782910010-1.2.1.1-cYeX_xffxyyn8INOqmFlABr2MeNjF77YvniiCysFfdcjlyG2gBw8PkLh4VJmF_u0v9lWyj9s85x5eh67C2qtelUDPfzrfCLDkxv1xd4D7hpQrcpyueB6.vYGknSJGe3LeRYy_2lLVn5TFwHa05jwzwd5bL_kaHRdNIQfKlQMqCKoUizO_V2uoH3bNtHpa8aD8Rqbdaqfn7bKYesvNUD__fFAKlFYT4HlZHPJJNXcetq0aXdu3fMCBxQI6gWiA0GYmVX1XDKxxI10k2fbNxmR_qSJ6.lphpAaJkIXKiypICPZfIHI4qrmZtr29sq4d8GWtjd8yO7yhv0TWFHbK8DS0A; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=teolocksmith.me; Expires=Thu, 01 Jul 2027 12:46:50 GMT
+timing-allow-origin: https://teolocksmith.me
+Server: cloudflare
+CF-RAY: a145840f1bcd243f-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Parameter</th>
+		<td><pre><code>cf_clearance</code></pre></td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Evidence</th>
+		<td><pre><code>set-cookie: cf_clearance</code></pre></td>
+	</tr>
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>Ensure that the SameSite attribute is set to either &#39;lax&#39; or ideally &#39;strict&#39; for all cookies.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+							</ol>
+						</li>
+						
+					</ol>
+				</li>
+				
+				<li id="alerts--risk-1-confidence-1">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Low</span>, <span>Confidence</span>=<span
+							class="confidence-level">Low</span> <span>(1)</span>
+					</h3>
+					<ol>
+						
+						
+						
+					</ol>
+				</li>
+				  
+				 
+				
+				
+				<li id="alerts--risk-0-confidence-3">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Informational</span>, <span>Confidence</span>=<span
+							class="confidence-level">High</span> <span>(1)</span>
+					</h3>
+					<ol>
+						
+						<li class="alerts--site-li">
+							<h4>
+								<span class="site">https://teolocksmith.me</span> <span>(1)</span>
+							</h4>
+							<ol>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-7">Authentication Request Identified</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">POST https://teolocksmith.me/auth/login</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>The given request has been identified as an authentication request. The &#39;Other Info&#39; field contains a set of key=value lines which identify any relevant fields. If the request is in a context which has an Authentication Method set to &quot;Auto-Detect&quot; then this rule will change the authentication to match the request identified.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Other info</th>
+		<td> 
+<p>userParam=email</p>
+
+<p>userValue=temp.tech@example.com</p>
+
+<p>passwordParam=password</p>
+
+<p>referer=https://teolocksmith.me/auth/login?next=/service/</p>
+
+<p>csrfToken=csrf_token</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (1120 bytes)</summary>
+				
+				<pre><code>POST https://teolocksmith.me/auth/login HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.9
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 179
+Origin: https://teolocksmith.me
+Connection: keep-alive
+Referer: https://teolocksmith.me/auth/login?next=/service/
+Cookie: cf_clearance=QIbHs5mTVx0YSR56jASt3hU6yJWRHg1EbqMg6qokSYw-1782910010-1.2.1.1-cYeX_xffxyyn8INOqmFlABr2MeNjF77YvniiCysFfdcjlyG2gBw8PkLh4VJmF_u0v9lWyj9s85x5eh67C2qtelUDPfzrfCLDkxv1xd4D7hpQrcpyueB6.vYGknSJGe3LeRYy_2lLVn5TFwHa05jwzwd5bL_kaHRdNIQfKlQMqCKoUizO_V2uoH3bNtHpa8aD8Rqbdaqfn7bKYesvNUD__fFAKlFYT4HlZHPJJNXcetq0aXdu3fMCBxQI6gWiA0GYmVX1XDKxxI10k2fbNxmR_qSJ6.lphpAaJkIXKiypICPZfIHI4qrmZtr29sq4d8GWtjd8yO7yhv0TWFHbK8DS0A; session=GmAfQQB7fXkTPGu1eBqbd3oz1a-nrKNgcgPp7AZxysw.T5W77ODheF18_3EjYMRpKE1siaQ
+Upgrade-Insecure-Requests: 1
+Sec-Fetch-Dest: document
+Sec-Fetch-Mode: navigate
+Sec-Fetch-Site: same-origin
+Sec-Fetch-User: ?1
+Priority: u=0, i
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (179 bytes)</summary>
+				
+				<pre><code>csrf_token=Ijg2ZjExZmY2OWVmNDE5ODYwNTNiZjdkN2M1YjhkMGZkNDAwNDJlOWYi.akUOew.DPi8bqueHI5yUVENwky6JUiyqeY&amp;next=%2Fservice%2F&amp;email=temp.tech%40example.com&amp;password=TempTechPass123%21</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1527 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 302 Found
+Date: Wed, 01 Jul 2026 13:03:04 GMT
+Content-Type: text/html; charset=utf-8
+Connection: keep-alive
+Server: cloudflare
+Location: /auth/setup-totp
+Content-Security-Policy: default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39; data:; font-src &#39;self&#39;; connect-src &#39;self&#39;; form-action &#39;self&#39;; base-uri &#39;self&#39;; object-src &#39;none&#39;; frame-src &#39;none&#39;; frame-ancestors &#39;none&#39;
+Referrer-Policy: strict-origin-when-cross-origin
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Frame-Options: DENY
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+Vary: Cookie
+Set-Cookie: session=GmAfQQB7fXkTPGu1eBqbd3oz1a-nrKNgcgPp7AZxysw.T5W77ODheF18_3EjYMRpKE1siaQ; Secure; HttpOnly; Path=/; SameSite=Lax
+Cf-Cache-Status: DYNAMIC
+Server-Timing: cfCacheStatus;desc=&quot;DYNAMIC&quot;
+Server-Timing: cfEdge;dur=25,cfOrigin;dur=748
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=Deuan3Q58uO8UaThYppP95mZt5zMaQxOBpyFnOCVJ65I5A5stZ7xKpt8jytz4SRYK7Exc%2FE7TqNBIfrenvep5oj%2FkOewdiwFSUCDnAuAmVn0b%2Ft9jbXzXlRzOGsEO9%2B5jW4%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+CF-RAY: a1459bd15857ff8d-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 723
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (723 bytes)</summary>
+				
+				<pre><code>&lt;!doctype html&gt;
+&lt;html lang=en&gt;
+&lt;title&gt;Redirecting...&lt;/title&gt;
+&lt;h1&gt;Redirecting...&lt;/h1&gt;
+&lt;p&gt;You should be redirected automatically to the target URL: &lt;a href=&quot;/auth/setup-totp&quot;&gt;/auth/setup-totp&lt;/a&gt;. If not, click the link.
+&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Parameter</th>
+		<td><pre><code>email</code></pre></td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Evidence</th>
+		<td><pre><code>password</code></pre></td>
+	</tr>
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+							</ol>
+						</li>
+						
+					</ol>
+				</li>
+				
+				<li id="alerts--risk-0-confidence-2">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Informational</span>, <span>Confidence</span>=<span
+							class="confidence-level">Medium</span> <span>(2)</span>
+					</h3>
+					<ol>
+						
+						<li class="alerts--site-li">
+							<h4>
+								<span class="site">https://teolocksmith.me</span> <span>(2)</span>
+							</h4>
+							<ol>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-8">Modern Web Application</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">GET https://teolocksmith.me/cdn-cgi/scripts/5c5dd728</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					 <span>POLICY_QA_STD = </span>
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+				<li>
+					<span><a href="https://www.zaproxy.org/docs/desktop/addons/common-library/alerttags/#systemic">SYSTEMIC</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_DEV_STD = </span>
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>The application appears to be a modern web application. If you need to explore it automatically then the Ajax Spider may well be more effective than the standard one.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Other info</th>
+		<td> 
+<p>No links have been found while there are scripts, which is an indication that this is a modern web application.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (256 bytes)</summary>
+				
+				<pre><code>GET https://teolocksmith.me/cdn-cgi/scripts/5c5dd728 HTTP/1.1
+host: teolocksmith.me
+user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36
+pragma: no-cache
+cache-control: no-cache
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (892 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 404 Not Found
+Date: Wed, 01 Jul 2026 13:20:56 GMT
+Content-Type: text/html; charset=UTF-8
+Connection: keep-alive
+Cache-Control: private, max-age=0, no-store, no-cache, must-revalidate, post-check=0, pre-check=0
+Expires: Thu, 01 Jan 1970 00:00:01 GMT
+Referrer-Policy: same-origin
+Server-Timing: cfEdge;dur=4,cfOrigin;dur=0
+X-Frame-Options: SAMEORIGIN
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+X-Content-Type-Options: nosniff
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=elU0CYeRbqAPpYKDGaM1o4lMzh%2Bots6GfWWtSeiwfa42Bcy9%2BZpAEZB9RlsEh1SWIhpYr36%2BTG8aASXCXPYdh04w%2Bm6Z9u9K2UgQalNAT4Bs5iwqsfAI3vuCK8Y9l4nHWYU%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+Server: cloudflare
+CF-RAY: a145b5fdf8294e24-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 655
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (655 bytes)</summary>
+				
+				<pre><code>&lt;html&gt;
+&lt;head&gt;&lt;title&gt;404 Not Found&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;center&gt;&lt;h1&gt;404 Not Found&lt;/h1&gt;&lt;/center&gt;
+&lt;hr&gt;&lt;center&gt;cloudflare&lt;/center&gt;
+&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	
+	
+	<tr>
+		<th scope="row">Evidence</th>
+		<td><pre><code>&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;</code></pre></td>
+	</tr>
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>This is an informational alert and so no changes are required.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-10">Session Management Response Identified</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">POST https://teolocksmith.me/cdn-cgi/challenge-platform/h/g/jsd/oneshot/37d84357f321/0.9727783897258474:1782907223:_fZodsyI0uCoalmx1bB-ridMqqwrOYbVYAu6YvLLQzs/a14583f13b6fa39b</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>The given response has been identified as containing a session management token. The &#39;Other Info&#39; field contains a set of header tokens that can be used in the Header Based Session Management Method. If the request is in a context which has a Session Management Method set to &quot;Auto-Detect&quot; then this rule will change the session management to use the tokens identified.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Other info</th>
+		<td> 
+<p>cookie:cf_clearance</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (589 bytes)</summary>
+				
+				<pre><code>POST https://teolocksmith.me/cdn-cgi/challenge-platform/h/g/jsd/oneshot/37d84357f321/0.9727783897258474:1782907223:_fZodsyI0uCoalmx1bB-ridMqqwrOYbVYAu6YvLLQzs/a14583f13b6fa39b HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: */*
+Accept-Language: en-US,en;q=0.9
+Content-Type: text/plain;charset=UTF-8
+Content-Length: 14515
+Origin: https://teolocksmith.me
+Connection: keep-alive
+Referer: https://teolocksmith.me/products/
+Sec-Fetch-Dest: empty
+Sec-Fetch-Mode: cors
+Sec-Fetch-Site: same-origin
+
+</code></pre>
+				
+				
+			</details> <details class="request-body">
+				<summary>Request body (14515 bytes)</summary>
+				
+				<pre><code>it9zHo61moCA9+p8oR432GNDMBdw-rZBlZlB0z0B+pCf1acUY$CXp8c0GwNCvm7m6JthOakWXdh8L9blo-G0P4McOQIFzpkQd2oOGhQn95fnWQehWLyh9HTeRfzayPC7WWRo$RlMvUa38DoYS4QvV25suJKaT0gMi$gXK9gNBSpL3gmNN2jBXiJnvQcWVm+uFSZWjQYFO07RlwkW8P7rVxillkZDJ38-AMJNX7dqLZSxgCLT9Fh6MlcQOZ5-pFi71HCVU4vW+V-CTCCi1hXFXWf9FiqbpOn03RiGCQfdch+gWgXppOVzengpv9JvoKaGV7bhI5gJL+68JSuS3KtmDMTvI1N6UWvYmb$CXFQ5JVn8o6a69xFJ9prTx7zqdJr0AQsSCicNP2VpLZHni4ZZvqWa9zIM7tkyHtQJVvMrmZMepZTmcowxW9dF9pwocbDRLIPZjJRkhdq0Z-Fqn+$D+dbLphDX5L8WoNTJ17sQiZw9jmlqwjkdeY7Q7T4IY05n0lxdrUKil6ph5kdU7qFmYMZNHCqpUGFcsw4Pyfq4SPBGhiHJkLY8Ddmzw7fYvMRL+kI4JMgdSvoo6jiRODO9bqjn-VSC8dunWCOoVh0d3koahTw2Ag0xdHrmVY9+PlJ7Xf573A1fjeOP2wvhrRxamJPX3isiqIqgVu9Bmmpec4d57qiMvg3vxdVahT-vQ6bgqQuhG1$1Mf2lnjSwI6Lv2+cSlUmhPgqq0xBfYKdj3hF12qGsMCe-vk9$6GiFayTXjjM2w-+s3Gfd2Bhu2r3151N6FZDkLQ0G1yTgLF26p3qXBYboOw-n3AiGdQnWZj0Mt038foDzxjOPTvt5n3JPuSSLTy+0UdTqG3PB2U1bk-WyT2IVqGLX6OHZR9kvRda8bo5ac4Q9VdP32MuyjqaLL0SSej67IzrNjQz8v8XtRbGAFKzIN9zOYXOR8$UAr9AV6-Fkm3MWUdUtR61Up0LYv15dqO6yYM95TyTeuYoTbCGbtb9$A4Vvtw3Vp3wKNqiQK-pkD02tL3AjOzKTcLmjnskvxv5IdDILpj3UNFxGlMbvgcOL05PXSiUXc0GGIBabeRHI93-Dwos65IwbQVrhwx6J4YB55$KPUiBXuewMlpUeKZBQGHWeHDsIH7pzow6qM4c7Hihz9$Xx45WVx1rSDnT-r7ucSSrJWXboDxIkfS73h3v5JqU3FZP+oHYL$VSs9rBz6+3-eN-zxss-XQAUnGseBpujX09AKQVY8bw1cI+gZxjGRx6IYs8z6GoDpCe6snnk4knNfeCOF9raltNJi18mecYZNvZ9-WSACQu8ngzGL8f$LpwBGyMyKfik5OhshKH+Bxurhxin76PwlGjQyCutqmq2fqImN5vwQ2o+wZFRC0bM-FN7h0fXlIj8yAQdQqPRV6iHlokPJG44M0$h0H0hUTrWjsd+5Gs7sxWvI6dqeCzRRrCeN9TB9HL4ua-vKuP6lZsgcM8ZNiMTnbxAFW2C-PFhoNo97ye5m29V1KnfmiFXnRSuXOWs0Uo+LBDIQqzI7on9hR3u0c-cWgTFOn8e-bVP33QZ3ZD50jOIAII+NgakG-VRar+azWXZUmF2pKKeuShSktB1VJOe9FPqXXdW6mSIQ8+KIhM--jVTogZMXuCxeyIu5qXsgomBU2QYqQwX2gQvDfTlwg5rwP3jZTbt7b9D04$OCSqcrMJqwQuByT8QtWa$RGMmntvooXFcrFqKx8Qz4oOX$gg7BDwoBWy8ntTlkdLt2BxXr7ciMNtwehhn0jpP5o49Of1pFOizdJ$gWcahqD-vbZHklnfJ8$fRo8dcFHauGozrJQx$bjFQrLPH9P$-KrY4nfTzHd95G2W$IS1xl0pBMODqeFa9QYCojdLtd3yn75e43j2+CcHCNUDl$4oJ3tFaOl2oKAcLUI5W5glyrprWSC2LB0nNOGC9FbPV+qmXmP+zoL4ixLHJkg9TP55jhACJaWL4GdFqnug5urUHGeyQ$8$Q0Rb2h1KbKh+kiLQp2OD941XDwezjGmr-swJ$fgy8v5HW9QUogCoq6zt9zY1GRnPzUCBkSTHRzPRPKVsF2dvXMivv2yo5xo6Tf9Str+MmLNzS2zakM4OxtaYiV$qOvKaUjeRvg9h-mD0-JtwbC5jtpLbr2tQWQliZoTqWpI+lsVIia3IBrG0ZaD2G7l3gQhRgr2PXh0JJmvncHbjxbBzfdLQGxdD0b2Pf1P+bYBLw-xAO$Xx8oOiFpokUNspceMahkX5CDROPDKZIJgJxFKD4Qv4SOfrlYdggW85tKttiK+NjxdKY2MWqGc-TB-80uNWn2OUyeHyjwe2k9rowBsbOGF9C1R325nG$Tf37l-6GgWce9czNjfb74gsTuqARO6TQSATkiKNdeANqPWjgoPY8iT3iOxT-8Jd8TUqPIBxZR2-SWhxZ7lO1ssgqdwYZZ2zr97GuLDJotb7tn3kWpHcUW8xz9A3Hkx2-WFyXkAPe-VYqsqkcKwN7bg00aN8j6BmAjlVBzUX4gZikcUuuO-KS64mDGe9tB9hrJhom+$hKPQ60Jla0we+SITq+IWB829eVNgyNNeQIUDtHJ-Sr06YW-icFM2XfQeWnO$yHMycHFVPwhGLYzlNKwnBMZXGzyhorfOLvciKSe-yQNRqXf8Xp62aJXBslDCTcGsFy$My3+0iWWagxIpk+u+QD0LNdjqHrtT4NGc5jIYIRCb3f351wukTacf4+yOOqX+ybb8JiRKL6iIPPYtlsVMrxRHAyLuJBDDfJN+7GIYTiJ9qH-UUAp9nPmlpUu9CQ0cVaTDUPJ9D29Vypb1msVR5Wuhqz8XjUoLbwWyTp8kF6r99gHLxDNTz1XXL4r$kaXy6RHw0XiUBxLXX$5VDMPwlhqA7GV2QNiRT85+e3Nt5RucbkmvT2eOQNevYNos6CG9NvSqKI1ldoXoxmeXKMZXTUBJm0dK11kIgZIQBDijsQKzvykwnGh9X1iDd66BB3hWG2$yt6pqZUT5MF5GOHOuMCnTZuk4iH09kB76V0bDcg9O+BQ7eT58NuvThlsYv35qq9TalOVRvWrlgtPYUn+uKHOcgLA6fk1fprz-pi5R0aVUIh4vI8voBY$1rnSIrDcD$rp+9BatlqlxsYdrlIa2MUnYBjDy6wXvkG$u8oy-g9Y6DrJGDX0AmB1jTHGCVv6jinQqiXxiSgt9nTjnDn1fCf-c8b+Yq9MUC4VQ+-m3bqtrIVhhTYrCptlZ8NRRUPUgVYsZIuqx5pICTYVWTcPq59bxjOMUn570SXQgkJ+rGC0K7Oi3gBN7BRidwbGnJAvi5LMpSXJc-K1MM7zoZIFt3VouZf8-K+x8GA9ee7c5vdfhWPff1MHjkHss-VPRl5UVfnoRtoL82YreMqlJwr4xPqRwLU$yN8PcG4gZBGeVXPDMNZP-0gQLHaJ6RuZDQfCAlDV18TNT-0es7UPF1naPpko9mfpPSpHrRO67e+j5yxFIrSzURpVDjJLCl3JYH1Q5Nque$oB-SAYh8FXWeu7rlc$moXwVYFShl1doMBmVDIoATLD6q+6Sn4Lj+3QrO+x0F-5y7Iq-0wIsZUJQaAjJtgIN8rjwAwax845tm0Huu$64$NY$BfI5Xe7l9NxD290+pTllT8H$I0OY-BkB5bp-RHaWdG5O+FCT25Vs0$eQq3OoO+BC04h+Lq7OJuo7a0C$WjL5klX+WizDjV0FPoj7fU1rQFnZ0uvRxuA-mZi+PsXhiXV+JzA0pDfQqijp1DxxYblOrdp-uSHKT4oRToMyOWN4XYvxsSDOVMgM1PkDJ-ZR53HvjIcvC0sl4hMHlvgVqIXAmgb6WCbFVrfA5n557V6u$RYTTm2B9QW62Ysufm+CZQkXrvgLt7nmkrFl8hX$6RAMgiDNHlNFkPdK487ilcjZDN9nWo9a0J8WcszC7zPtz5LA5RLZnV99jCzqOr1c18JOCcKZL8BB+cHObHF9OAy7TsuBb3ea7HIimeaOA0+sp5RIFmiFpint9981w2h4l76q4JlP76ylyLosAskH1ghawWDPVVmyGV1Yz6QSS3higSMGCZC-RbvMsVZXtmuI4-SJF5mmpFuU-qO0D0iXUQM7Py+cuzGMex0C+1-BpwBZxjpXX5QN6TeF$SL81zCD040A0FJ2UZJBeyyOjqu5r1rVPcx6nZQ2CpQYKivfpUiFiDiB4nCoO7Lsr8MqfeqFp4oAA-zGsao1f9U6rQhtCdCGAkPmwd25sy0bmN7ymks4bn5gAUi9jOZ8+zYfCMN8PAkgRlWIgBCRqZJ6RpUVyF5CkrXpZ9fUlT3LL9gBQ7nRI691IFD3QfbWK-O7mRQladwWBYW81Gs-29vVVFLLCZUAtq5uau7eHJy24spKNe3c0AAjJ1nOkTpwi87Lq$m4uGvBjFZ6JYN8F0RAqCG$lbNLvkQSStN6zvz+VQr8uRC4GMR6mpKX0lqKcwru1stadFqCq4wve1MbXwVYGOzng9nG1N2JKYUCpMcKeksTc$HZdy4J$QFVpXHvBF546dIGWNh$yY4X5NKQ$fsCs+NDNPMZQeGmYRiQzOjUyrY-om$Drnjs9QdRz50IwuACNRXuhGR-fQsxvX2Qyb3VPqvu-y6VPwFJ3K9xPdRpQ4n$es1zpi-1IahV6NDDHbzx-6qZiuS6AZCBR1BrzpU6fL0zJwXYjc9ze14pvW3ORttqbOd+avY55urVYyXSq8MpyxdCfBlo2UMPXmOpYew8Gp2giA52LdDDvuhPA8oGQkkmuyr0knrrxyRz3ub$2$qMOas73g2nVD3i-+z-wtTtc$fpChDuxdxTVcxlRBbpAe+2mwIH6LTXMmCo$99Jmi4IliY19N182Le72WWBMlZnMB7QHhWdH+kYMPwhUcdCN1q-j-ocYYsSUsY9-AVhL1hwT+4WSF89YK+6gWlP71WHwXMfpyHqp-JGsIuc+P--UgeJ96AOzJTzn5GpozNQKNSx+m7FZrf5mef6R9oBHRbxd18+rTKUWvOcAWJoWZ56cRhN-M1RcPQRJDchBSLJGTybZOIiBcQZS2HK4x+rDYpvD6JsILpGn4pvR6dOAcMYBK-WvRTl+OYXiDHjtsaYCC9l8cBvMJZ+6JnvxfMxP7hFWSuaT$lZQTeqS314FK2ZyMT8jBUNNXZCVM6QwGBa+Xxnn7hy$LQc99Fe3xTHiLCXLI3PVYCdGsgVQ7tl4AjWi2mKlSLwli7kStn$itTNr5sQwRn95UQ0viVqe8CrjAZ+snz5h-az8bu3hG66Hs+WbkLsqC6dt57-tZmyg2RTrfK4+zBmMFZO$v-CqWovOQQVy4Mr99W2+zNu$z5jL+uOCulCewV5Ca+BnVoIGf8xZ4YB0srmP8y6J-KnPDXY9FikyZqu8cqpkw840-iwgsKTSVw0f595$JFU4KagsoM-RoH5$3G$2kz1XgTJXHb1GjqQZL6MhjFk65uL1DI$Tfp8e4GaFL+T+qB7TYlW13v63sJZeFkiQAB4zL6Wm8eVXinI1rwM6R1Fv6R1Lz1J88KYZq-Xf+ROGa1DBZ+7lKJ+6gD3-PxBWqQ37MNPPsPROliXdnMPRRPjYnSfs3Iy02kNbeJp-z9ODfakDmrKd+HtdIxDBDqYUGhnX-qhv-ZrUJ2yLoHPlRHDOOjK$RmaAb5GaA$0VOhVnrOavBuky8eMKrQycj$nma0ij5fWrmQbKezd+$Zh2N-Dt+h1HfjQA$QpsrqGgJ8dGf-Hyo+1PYMKrImUQ0wNnHcTldGb7UqOIMZ4clwsWK0gqaDxMMpoa$B5A5Wet8vcFYoFIG68ZYSmKjMSdSo$KoXYU5R+6RI$xPWvsWOUTNSGtbq7GXdnVZ$PqNILAARuFouvZo6uI9LqLgGri2iZxb4uzD0kNGHITVvd$Ar51$0u3o1W1uTNIDSV9p8mVSD9rPXPoN3fq8Oot30h7GcwmMnUngw2IZmCTPSUvinNMsJrrVNOuX73-Dr1vq7aRYyZzF8MD-S+Y5MrxIwCTMl4Y0cxL2VTKk4CuHenajn92-$uilvze85hGv5VO1LYx-XFH7u5UsDNzdHI1bVqs66UPc95Q+lTLLBuNGs+wA4sCICyUVMb5ysCB$wwTOyKt3aN4Y6OZGn1ig0MURTNraFe1nChVmh+jv$jHOhJ24vCeg2UAY66f2Ux5MZiNMLZ7zlg7i77YtlMwxKL2v36vetszGhqzag$kJdxSppzvVzGtPA3CqOyjvy$raB7edL3$+Ncpr4QqpsQ28Qn0c615vNAwiqNsPcmI3rqCPfZtB6LVopjA4VMTXo7DxhXb2l3O2a8MRaWHaVQzllMfMO5GTw4XyQ2rJsfu$wyqUUa3fwT3DimB8GJmI$BhhmM7xdYmjJ9L3DCTFeuk+uUgMpvqVFxPkrZ+T9FNyKupxFVq-+X3$2PBByCoPMgZg1fw2xMSIG+Nx+WGJlUW8FFsweHV4WZUKd4Dd4rI8sMQ2BV2INJ1AtXdVbwx$+N4$VxkxrpfPdNkaALaJXCioiXtr1twjj66S2h5VpZi6BYGP$$45pDoJeT3gQi6tfV776S3C2urxmTbeg-Qjhs2b-B1kB2Ut1wmR9NccHMf+NM9vrfVJGlxzY-Je729vBTunRzMRWiMFRacGRF67hipO6SM69+trbTY6-hNXYnIcH3NrVeGgaYjOcSmVN2SYW2Tc3aA2sS83Ak4LRO3w4cs7$QwthvaAwnIVrwtZgYCrRxRlrV7ZyVvJZJStq8B86dNvnGAxch$Qb3aqU6fCY0NaAvZATbPnUQV$V6C3bZHScg9e3fOK-xyNUf9DFg6mnxfbb27vHRd8nyaadhpSzn6ZMFf20kxHo-LLzhlnBLwKaR$zBM++FuCKWZtvR8dL3RzB9hy-QP7PZStsB88tBu516BQj2yo90D8CQ3544hLLe7ZcVIh50XO95jodO6sU9tjSFjJ4bCP3xDVCGh68362N5M5mpp5Ap7wfZUkD2Wvnmspnn36Mfijve0HGQYy+ZAPG8sIU$tTbyH1aJTk4rPaaILXDp2-PiQ7F0KqkiIWWm0o-DbveSJhPCeSgnSpaO7TAinIPK5$m3bx0xlBfb23DFylbl9CPXoYXfeZ$LWNJZHR8OnG1HDBs9sbXglizjYUmjh1Ocn29OILpFQKzPkjKaNO0su2aimlkWp6FSO3bkNhRSORSo0vkZ8MjJJXecBZocv1p-iDMXchlW8TcGO5rQYzBR-cSXY+mbxeLcNOHV5vQRh1obxjL1m-weFhi6MPpzBuAb+DtZJ6RhI8s2lB9wPrdbLChXetzQu5fkXfF8D1UOJM00pJSlkXewNndSHhGqz3SIUQ91kR1v6q0srp55ujUtJcxDplolwWia-hf8elBInfNzIR-SQ8SCL-1BGV4MhCislqI0hr+3YIKW1C3Ki+Sxj00m5H+jXIuqTOoSzhn6N+fxe+fLP27H7wJiq7VX0cdQaSwQUJvp+ipQ3wIP8l84$jvj0w8RR5QCs9e3U79HiJhCdXBMOC5188vb6GVYe8ZPh-a$ifLoIlo+Nhz5I4fevN8$PkIrs$bAeZFn4j$8T3WpGRRrK+M0NsFDH017uRlIuRpcP0OynKC637+1eRz4djzxkVZmd-+joZKmKdjdFmuTCOkU-SPvuBNQ502fyQFMIDCPC99ckelX5V-nM8gMruuhM$xcvsZht1KpbiZaU5okLCrpbbc-H2W+qWWHSmOPm29QYHD4C+MCgf+FD7+B470SZStRx0zRCJ$mwXMhk0N3iW8FDy9JhQpzMDrYwQz3i9SBm0ZM1ft9G2A3il7sQAzYnLt2ZRap2OcOVs6PlTpYol+bjCi-ZvX6lqTS42krH0xnsu1RUOvVROoiAzS7DtZlaSB56fA1w3J3KkojBDl1CZbHCXwkcwaI$kUdKoVyt0GS0vQ+6MdYFZZKU2rXIa4J5iYu4ojs2CfVtFyLBYrM1RvGwAAGrkarvOayy5fDXf3$IZWZnno8A94HeJcbUXXPWiPcnBDz4MFmZWl6TPnSuF$ArpfiCqH0hB0ppe10RXmMPlh6-ubNMOfWmN6nTsf0DP7v6K$qrImgDxj4x3SbCavG$$URSVxiAZT59ZxYSNuhOxK9IXxGiglcGDpHDHWADATIJNhk6gfQNbbCwPUx0wm4poPITCYcJlGC28rKHDgQKFWn8L9hw+hrn+YJuXCc6v5zDNFt2T-809T-Br3gsL88VV4jYRj0e19LUUnDzxyqG53Aoggw6pCtyj1WsQCdL26lo6onmkCufH$Sr8TuUfPky1UXNmYW6NUkLgj9iWi8-O4v$AFXOV-Om2kUw9-gcuUn8cPmU5xizIo4f6cvHlNA$2F4iqUPvfqYH3g+QfpyNpFHDv4GjQoz8IOMIszvs8zhcBv4As81tfs-$eHfviCmVPQY00sTbZlfgNFt3ATBps2BvT9$KB-peBavVIohuTXaL4ip$dkzMFAnn0BsnpqWC48BsWf63+Qz3fbiNWDtIR5GDS7prplFc35MaOeqoykwpOULRPAQclAgaNjC3t7o87PV$M5pK75INY8TOPHSbf1Shl6nZsLIqWF9zKkbaFtfxQbHtd5wm-aFHHQYpBCb2-WgY9z$PcJbgwu9kRmZY6lXpNlw0lFd5hrfsINUa7xv2T+HWnJ130N5oLH37f1yfnffMyZjv3C8Ftat7ojY2nehhMYOGy$lmWFFo3Nrfbt2cz8kR+hlslXso6Kmg92i$JrR2$Am3hqiyZ+BpFQnc54LI$sz9kyYv8MYTRXjr7tXJKHGgkhNpTMpJ6JGdFsCQBwHxpYSrsh4$gB+nJik7aW-IOhPHPADxcDC7LWhcJfnZFuIhyp8Z2-5iWSyHhgX30CBMWRlO9amVik2UW2LBbhYfUgchkYjJoxMQbBD-kZXWHaH4zvqws1n5BV-Zs4jcCLrBGqiskvpoiQSkhzrubiVLAUDefjRv1cBC1jY7qI3h2BxD1sUarl5NKTjyIqejprjfg5ZtZQqXsibxTOTTj3Otrjkmd-+js$WirVyc-v43a9551OUn+55bneARkYx$ev5DSmX-gtFr7urVsn+FHyTepGtvRY$ZhX4gg3UJn8bBb35M$X5gkmGgWIXtf5i6Mm3wA0qS1HJwXhLHmhXdxQYvpk+KmXKR2zxtQBsHZgL2hLunPqtq$DGrZgQJC3mfjFuVLsmIFpWZkQC+kqcJNJl0npfds2YmK0kQsONV4+zeI82sCV1P0KLVmkxBWcSWFZd3W8hUXiyTM1eGTJyaCFNR-onOPcojHUq-TLwR-kBaljnDAwdVU2IANxlHpusJtaYOv2gc9Y8ujZWQD4GxsG+g9NmssH9GoPDyFDMPA4xCvFFG7dXP-mUFLAxQyttdN7WI$6tfi0zrG8BFCItoFFZApt$OTRgFyqwa+ZP1hKJPXTosFFxhnyNwW+OnnJZ51qciS7rsqI3BNoIZpz4oVJ8NAYdh1Wrggoy+P$HLWFDk$Q3FaODqh7CBj-SA8Ko0dx94GSJrak$DT4aQ6ja1WiY+aVDskpGPrVnFrGLGy5ue1bm2$zUNpBl3J$C2zdoIG176UdbQMBZTHUn3ClT1yZWNI1QDP-XLl9Q$-AMASHOfLOQ4ya7pBGl1-2oLjiktqoL2ivekNuagdY0Vjgg9Hpd69QaPTqlwMJ5ovFm$MHGaUzu+mLg4BcmSFpAImHbIP2Vc4WqzvUuD4mkF7qygVaUpNdU7L7moQOMRgJ-aam-NKTj-WTRCkb-laR0f4ofbo5RY9$s7dNmq0UB2YlJ+yeGpqU1Z$egZzCJas7dSlrKBSPUvZtOiPBAZLPtzpDkKwV7yBOJ61oTGolJyiD+I1IoP1kuUBQiJCn+mwKecpZVGuonffodxCBzfddN8poqAbPtCSu$OHTiGwpeb$DD2SvZjFHB6VZAUnrTLAddP$-ONCPF31eB9mCnveag3mtKfd9AQXt4WmQZWV7Ky0LgIdnl7cy+uH5zAL8Nb8cFMad1Yu+kTk4Z+Z4bYmxGkPulna0Q$Rxd2rW4zDGh9QqxYtKVlQ04lXFfo36QHBbHO+482FAUHg+0W40WMbDvSoaV2zd710dz7l5-dI$d6ftTunNmWUv3zz4gYil4iOMmCuvssHjClfPQMGgQp3J$Rdc2wfh3gRtLD$WZdCo0rvRYA9Ppg0w15yUMI6aQHgNLzbMDPMHcyR6ac8gYWjoPhvIQ$HmC0VLjepzhT66hNTgY4rZkaI8$TMnKT84+Qcv5TGfA-+y6lKlBgBnp3+8jhKWieXJfdJYsCzPN5c76j2bCO99Wq74xU7NBGfNMXUJm-SMbku7GaZq2-QTGdHwU1Y54CbX8GpgtRrJcsrvUjTh9wMmowj3C22Ji9Qee$DStuzoCcvlTGoq+TW5PJTaHUpUWR6H2iVy1rdh+DPXO7yfs2hPUSeVh-ffi$ift4uPAvbjKZBPhmMfZIOPrxWaJlnFNBC4hvSY6IfJv9o9CrMKAHUCVs7pd++vf3ZlXZb9bZMoBmjcGheXSg4dPK0RI54jor$V-GzkMi9Toahhoj2IFgk4GjxWVg+Tr5BOCGKu9KRl2p4nTZ3SL5CGyPFCAM+8NMKoJKbz-Ymt7xfm-HBFJ2zA19G3BZm6yb7VO0Jio2mJDhqgO78pNtZsW9XT413e7i8$B+8Zy0h-fkIAKCJhPoAKd1bZ4QlrRIm54Okq--oy-YLMs3awNk-IcyH40dMBpBZ3+NN2IPYLe+y6XXJSwMNHmk13Z0n8zeyZzRhx4l5Y$JGKOejqFT2L8Tjzf4GF6lxD10hRcat1IbgwTeuNODK94cKWstFYKY-XjV8xHZ5FnhILoD20CJtYFauwgB8p7jDiuRDrqssRXLurddy+dhrd3$w00JrFy6yTZgkL40alGvLC-knBTSRRgCcmhZS7PvcdSPFQtlS64gy3wQN5pHPGjsRct0uBbbYzZNIgaWXyKW2aR1QAu9CU6d1pP8AanWqepXYPu1v138CIUcTNch7eNvKajn5pWTClNywdR82nsho$vws5TLWP++aUhQ0rFAKIb0SCWyNkju6a2zdp7r0+zmsOCcMIff42eONHOuNa$DzLj4$6BdKs+yzPjgrc43FPeWJ$VAKHglIDi9Zfy6aRIYc6bsTbh6DhIbS1U0Gr2uz5wTy+8KNnH0$4-2Bm97Qlrzeg1SLkC0WXrrr71U3w+hJ+ae3+HOv9n3qRR4cdsmsdLFm8YsOlUUYbIOejUXCLwch0iqoMlg0hDzUp9Kwm2zVzXqpiK7fGTnRNNupjDvT-LzfQOSITgT4j6K802dHGFf9$$3$xLCtte5Qf3-MM65s4IyRabYeWB+WL7U0VtJAml-4mb-d6Dp91dpU+hoo930WOvQlOmUFTHPAHZS7+03lhviub52Ifi2G8JKmC00HiPRiGtoWicpQBytbryzaaF3U7gpuA6cixKrsw0rvqV0Z9cGHDLpI0mrGYysUuyz$aNn0j2R1sBfGUNUhkye5L-GK3OvAgCy6Ut0v4gHgTal4LGWjypIwMwZ$qgurHSjl5k-5VV7q26J1M-qIpPDiK2z4dzOqh3VfpRpIKnFQ4VDe6s8nJ7IO$RDnKQGUsl2YGessXAOkok6qbzuAjQ-v17DAyeBeQWyDVCuQaz5w3WYJdwezSPg7o760D7NgXIyqA2sNIBMaT5DALmKKBDTvRHz4303FgwKOvTuSa$06UJVFtW+FiNqsLZwM4n3dif5BWXI2Od5jf07Gw8qLm28b7WaVcDXgZFcnumKV22z9kHUjOduuMiRY-L75kY$YeNb1SGzOjAo-B-Y9MFo-wk7b52Lv3Ujq3kH-YHswY7-+0o9La5HFhCsTLBaFVIiRITwYzp4Xm3JKgivz-4$j2PM6bY4CRSyW3h-L4Azp27R4Z9po$LQkng2BzDNBKGeZppxp2vy0vqFYg7n3jNWKhUl0LIgJKSJIk9kQcW4rUzkaTwHX3C4ldqZJjkyF1Py8$$QffdCSaGw+gWK8XflVCd3LQ1gTlnIWseWgKbnT2UWFsZjTxbQtjIJfdVlS5JFgXpFGLFs1snZuCCPZYyGY-4uFiJh7yGrqgAKh4cvx1rtDr5GT2bJ1n5H1g-y-x0Ocz4DBVXSkYJSM5Ic3RLLMNdgO0H+NUsuqbgQ3uWcKkFp3nDbjeXadRMSbNjLgAg2YT5Of$YaBUcs0d6MPoJ7Y-dw0sSH6YGsFhwfcwWUgm0epbl3j474X12z0OpIMJTQdxKDXv2gJyIn3-1c1HDsUUOn8AP0D6MhTW5e5Zi$uClmYhLO6sdDz0SMZwq59e7LZKJDMfmRkQliZ3HD6jR1GP$pBb04jdsBPirxh6CzH$kUWVpjM7GF9SP5IR5BPiU$IxK+J+iXRAjay0qPetD41JKupdSVer1Kd5C990ufyNpZ9P+2y7KjrY7mL+jw5+dyPYd+yqPS3aunT+vII0cMcrPakYX6qvRka2zQbe$iDC9TRGtASHUf+0sOxKfC-LtII8nabv23XBX8mxYWSrYfAUtIFApKxMepqu-BRLolux$GYqYYg5l9o2lGakPTfzhVuybWhpOixvvPme2SxOaH$1cK6bgIy-LmXOKOIjkql6nksW1tAhATui5H+sCoLaJIBPrIcXNe4aD2dLJ4STijL8XOsx4pLZ3Nlw9NZ+ub7z0gOCG47dfxvpaUJXiLqF--UK6hAwYsPSbX6-K-vNu4uenKsWOxyCGjtnB$Ps0tJSZBJNStlPVKO+L8map6F+LOyNt9Ade6wN1mjnts$UG-H6yWhcHGS9TduQN+YUyS7yqw9G0QHVI1UObJRxq5Rf+I9i7Y5bTRtdOeu7RJ3crLBrLRKnpXGjDJ1pIsJT8PAr$a6grprkUnx$LIF5y5cZwVRV+wVUR$1e9OZ7$RotzhwmMbN4hMrynq0PHUeFDxHmuNZlODnbjBQnDUX99cWbB0HkNuHariIpIrClNFuF4wpMqygORKyr0lcYlX1dvwrIjDBQj50QIfxnCHAQ3J13ccDykMi8h9G7YPFj02ul8a0LrRqUdmg7G9k+y$UlwV1ZNeniMYzJd+X4yZYTtN9rNWVfPDOg+zB-7bPa8zyVOhgKkQ7M+b6oYmTe3iw-2sidJpRoa9X8nxQosHCWD5YSG0P$oVvUAXVaQ4HdMIT+B0UZCPIAJW9+hru8+Nzbt5nPu25Pap4JwXX0yzHFWDp0eGpApNgVivjFUwMMh-baMLN3FQDbY9MBALuGmUzXJa+GMRT6cBD9N$iA65oRjerlGCj$NZayGipsJKIwofVzx$q-AbHk$r0clbF$7MNt8keFVubUym5gCGg9felOomsUhdYVmtsr0vBOJHb$2phC$V-e7tiyQ$o7xXbRsDoGVTNwquovVo2l7sA1LG6u1iDKMbpo2RqZc1Zon7de159$Q3+FK+xt4nk+aJ+iyXt5Jn6xWvkBqGROk1nCfBlmvyk6KkkoFNCgwo0RIonYiXeAofKNRUUuDeIUGZ6QWLYjipXP+XBW65ylNlbPTqKpMabsFzuc+1ZNX30b9uwDZzAX4jM$OuvAMqPtyBTBIAagOUm2tz+gz3$haALb50HI2HhGI1+qFI+LNdkVvQOqQqBa7TGxUBmMI3yiBpwvQvxmS7NdA97XJ3HAytRNa04Rek6H25mAbph5X3x8suX8FbRGNXMgBIPFrUCiY-1ckWFapuzQdvsByXbiq9cJce4HXn26P+TH35LlRLa41JSK78g6VX1NYVeHq57dkFdwZJbXpW2FMFIlWFVn+LedXzLfOZi-DBLlRl4Qba798J4UCDjTI3Sm-H92+dNydimteAnFb7DIDGVh08p6KXLPt-aUwr15074SAjGO4-1ka3cT5nbnnza6Ia2KK84e5qpXGJhmqRCAvfUc2RCJsZA1$4cvzh04DSmhplgfKc3L97qwo461$-4LnHPZgCiDd5ObIhMDQnm-WkK2tJAuuBcIqAl2Z392xvlBFTTeeGBwlmndbOsThLACXejaffSUO+TLxYTCLuAcPtpgUol6e0STeR2Zevhzvu6FMTwdZu0T03lw6Dtw2qG6J6aDMdx4z2+RtO7GIJ0jlmwcS8hh41NQCH+OapACIJLFucKyabLSpfd0tWom4wobg3hDZlJpPwV2$ueSJ1kYohiDpYPHsFzoS5DahqlbAqNN2SxM1rn0Rs5PYRfdfNGzlOJcSebIjXrLmUzPjqWY8hBigSDidNjn6xdRBcVeBXYNP1XVPqtoA52IqTzqjMITPZVc7OomSOGhxGRRxyL2lZcBvSxN8CN8Q3H$qmkFK7U+IVoYVfPq8Y3IhBcmMtcyGedQNag36gIVyhtcapzKnfrrqgKL0oRoU6G9NVWIsARdA9m2Nh$oisgg5Nh$+Izd6CbFP4JP$nD0QX9VxwL6azx8TxPSZTIXOlRYSe50PFPFP++$9Jb2W6BRQR4SY4gKc9ai-qqMYeM37PL+bWSSOjPZ-+CjpTDJh1WB-6UgDTMsjt9eHUGy5nF5KeT-7WMqNeRUY769Wyk8P-FN6bRUpcStZ-rd+UwJFj7IQgdbz-H</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1112 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 200 OK
+Date: Wed, 01 Jul 2026 12:46:50 GMT
+Content-Type: text/plain; charset=UTF-8
+Content-Length: 0
+Connection: keep-alive
+cf-chl-out-s: oCerOeUM7nalvHHn56IUY+p2it/zJtvveJWp1G4LdHZ42qToZqEj6y+KJseavVfxI4vJt2gwuvobCa7wVPK5KyCDrq/D8GYe0HsfyYInyRaUMOmNoRTb6O0FVVKcMVmWWPuyct0XlmQPhc/UsJtHgpcRI7Ko/JDzOLH9hUmOn2iF7vHmkgKz4kn69knAI/kS+OZIzwWVYfQXJWgwxYXCx18QIi2c0F2tcG0E6Jvdz4ckVn86mE+TjLjIM6VhqI2X$NILEUU1Z4PSc+ARs+JXxZw==
+set-cookie: cf_clearance=QIbHs5mTVx0YSR56jASt3hU6yJWRHg1EbqMg6qokSYw-1782910010-1.2.1.1-cYeX_xffxyyn8INOqmFlABr2MeNjF77YvniiCysFfdcjlyG2gBw8PkLh4VJmF_u0v9lWyj9s85x5eh67C2qtelUDPfzrfCLDkxv1xd4D7hpQrcpyueB6.vYGknSJGe3LeRYy_2lLVn5TFwHa05jwzwd5bL_kaHRdNIQfKlQMqCKoUizO_V2uoH3bNtHpa8aD8Rqbdaqfn7bKYesvNUD__fFAKlFYT4HlZHPJJNXcetq0aXdu3fMCBxQI6gWiA0GYmVX1XDKxxI10k2fbNxmR_qSJ6.lphpAaJkIXKiypICPZfIHI4qrmZtr29sq4d8GWtjd8yO7yhv0TWFHbK8DS0A; HttpOnly; SameSite=None; Partitioned; Secure; Path=/; Domain=teolocksmith.me; Expires=Thu, 01 Jul 2027 12:46:50 GMT
+timing-allow-origin: https://teolocksmith.me
+Server: cloudflare
+CF-RAY: a145840f1bcd243f-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+
+</code></pre>
+				
+				
+			</details> <details class="response-body" open="open">
+				<summary>Response body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Parameter</th>
+		<td><pre><code>cf_clearance</code></pre></td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Evidence</th>
+		<td><pre><code>cf_clearance</code></pre></td>
+	</tr>
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>This is an informational alert rather than a vulnerability and so there is nothing to fix.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+							</ol>
+						</li>
+						
+					</ol>
+				</li>
+				
+				<li id="alerts--risk-0-confidence-1">
+					<h3>
+						<span>Risk</span>=<span
+							class="risk-level">Informational</span>, <span>Confidence</span>=<span
+							class="confidence-level">Low</span> <span>(2)</span>
+					</h3>
+					<ol>
+						
+						<li class="alerts--site-li">
+							<h4>
+								<span class="site">https://teolocksmith.me</span> <span>(2)</span>
+							</h4>
+							<ol>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-9">Re-examine Cache-control Directives</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">GET https://teolocksmith.me/products/</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					<span><a href="https://owasp.org/Top10/2025/A07_2025-Authentication_Failures/">OWASP_2025_A07</a></span> 
+				</li>
+				<li>
+					<span><a href="https://cwe.mitre.org/data/definitions/525.html">CWE-525</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/A07_2021-Identification_and_Authentication_Failures/">OWASP_2021_A07</a></span> 
+				</li>
+				<li>
+					<span><a href="https://www.zaproxy.org/docs/desktop/addons/common-library/alerttags/#systemic">SYSTEMIC</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-web-security-testing-guide/v42/4-Web_Application_Security_Testing/04-Authentication_Testing/06-Testing_for_Browser_Cache_Weaknesses">WSTG-v42-ATHN-06</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-top-ten/2017/A2_2017-Broken_Authentication.html">OWASP_2017_A02</a></span> 
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>The cache-control header has not been set properly or is missing, allowing the browser and proxies to cache content. For static assets like css, js, or image files this might be intended, however, the resources should be reviewed to ensure that no sensitive content will be cached.</p>
+ </td>
+	</tr>
+	
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (439 bytes)</summary>
+				
+				<pre><code>GET https://teolocksmith.me/products/ HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.9
+Connection: keep-alive
+Upgrade-Insecure-Requests: 1
+Sec-Fetch-Dest: document
+Sec-Fetch-Mode: navigate
+Sec-Fetch-Site: none
+Sec-Fetch-User: ?1
+Priority: u=0, i
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1367 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 200 OK
+Date: Wed, 01 Jul 2026 12:46:46 GMT
+Content-Type: text/html; charset=utf-8
+Connection: keep-alive
+Server: cloudflare
+Content-Security-Policy: default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39; data:; font-src &#39;self&#39;; connect-src &#39;self&#39;; form-action &#39;self&#39;; base-uri &#39;self&#39;; object-src &#39;none&#39;; frame-src &#39;none&#39;; frame-ancestors &#39;none&#39;
+Referrer-Policy: strict-origin-when-cross-origin
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Frame-Options: DENY
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+Vary: Cookie
+Cf-Cache-Status: DYNAMIC
+Server-Timing: cfCacheStatus;desc=&quot;DYNAMIC&quot;
+Server-Timing: cfEdge;dur=17,cfOrigin;dur=913
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=awFtncUU4PGCittDTftc5EFq9DRBEG8QhKfsV%2BMGSMU2wOHGAIV%2B6sWyrZ%2FzkR0O8OGXACgzqAQWpWLEeKRFMzTLA%2B0brQHxAQDzG4GxYkddriAWTul3M5gx5%2FJBR7M4AKk%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+CF-RAY: a14583f13b6fa39b-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 14342
+
+</code></pre>
+				
+				
+			</details> <details class="response-body">
+				<summary>Response body (14342 bytes)</summary>
+				
+				<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;meta name=&quot;theme-color&quot; content=&quot;#173f35&quot;&gt;
+    &lt;meta name=&quot;description&quot; content=&quot;Shop reliable security hardware and manage professional locksmith services with Teo Locksmith.&quot;&gt;
+    &lt;title&gt;Product Catalogue&lt;/title&gt;
+    &lt;!-- Base --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/variables.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/forms.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/components/buttons.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/components/cards.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/layout/header-footer.css&quot;&gt;
+    &lt;!-- Pages --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/booking.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/availability.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/profile-staff.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/jobs.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/shop.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/cart-checkout.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/staff-extras.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/staff-dashboard.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/auth.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/reviews.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/profile-storefront.css&quot;&gt;
+    &lt;!-- Vendor overrides --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/vendor/intl-tel-dropdown.css&quot;&gt;
+    &lt;!-- Responsive + utilities (must load last) --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/responsive.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/utilities.css&quot;&gt;
+    
+&lt;/head&gt;
+&lt;body class=&quot;storefront-surface&quot;&gt;
+    &lt;header class=&quot;site-header&quot;&gt;
+        &lt;nav class=&quot;site-nav&quot; aria-label=&quot;Primary navigation&quot;&gt;
+            &lt;a class=&quot;brand&quot; href=&quot;/&quot; aria-label=&quot;Teo Locksmith home&quot;&gt;
+                &lt;span class=&quot;brand-mark&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+                &lt;span class=&quot;brand-copy&quot;&gt;TEO &lt;small&gt;LOCKSMITH&lt;/small&gt;&lt;/span&gt;
+            &lt;/a&gt;
+
+            &lt;div class=&quot;nav-links&quot;&gt;
+            
+                &lt;a href=&quot;/products/&quot;&gt;Shop&lt;/a&gt;
+                &lt;a href=&quot;/auth/login?next=/service/&quot;&gt;Services&lt;/a&gt;
+                
+            
+            &lt;/div&gt;
+
+            &lt;div class=&quot;nav-actions&quot;&gt;
+                
+
+                &lt;details class=&quot;account-menu&quot;&gt;
+                    &lt;summary&gt;
+                        &lt;span class=&quot;account-avatar&quot; aria-hidden=&quot;true&quot;&gt;
+                            &lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0&quot;/&gt;&lt;/svg&gt;
+                        &lt;/span&gt;
+                        &lt;span class=&quot;account-label&quot;&gt;
+                            Sign in
+                        &lt;/span&gt;
+                    &lt;/summary&gt;
+                    &lt;div class=&quot;account-dropdown&quot;&gt;
+                    
+                        &lt;a href=&quot;/auth/login&quot;&gt;Login&lt;/a&gt;
+                        &lt;a href=&quot;/auth/register&quot;&gt;Register&lt;/a&gt;
+                    
+                    &lt;/div&gt;
+                &lt;/details&gt;
+            &lt;/div&gt;
+        &lt;/nav&gt;
+        
+    &lt;/header&gt;
+
+    &lt;main class=&quot;site-main&quot;&gt;
+        
+            
+        
+        
+&lt;section class=&quot;shop-page&quot;&gt;
+    &lt;header class=&quot;shop-heading&quot;&gt;
+        &lt;div&gt;
+            &lt;p class=&quot;eyebrow&quot;&gt;Shop security&lt;/p&gt;
+            &lt;h1&gt;Locks and hardware&lt;br&gt;you can rely on.&lt;/h1&gt;
+        &lt;/div&gt;
+        &lt;p&gt;Browse practical security products for doors, windows, keys and connected homes, then move straight into installation or repair services when you need them.&lt;/p&gt;
+    &lt;/header&gt;
+
+    &lt;section class=&quot;catalogue-service-callout booking-panel&quot;&gt;
+        &lt;div class=&quot;section-title-row&quot;&gt;
+            &lt;div&gt;
+                &lt;p class=&quot;eyebrow&quot;&gt;Need more than a product?&lt;/p&gt;
+                &lt;h2&gt;Book a locksmith service&lt;/h2&gt;
+            &lt;/div&gt;
+            &lt;a class=&quot;button-secondary&quot; href=&quot;/auth/login?next=/service/&quot;&gt;Open services&lt;/a&gt;
+        &lt;/div&gt;
+        &lt;p&gt;Use the same account to schedule installations, lock repairs, rekeying, lockout help, and on-site access support.&lt;/p&gt;
+    &lt;/section&gt;
+
+    &lt;div class=&quot;shop-layout&quot;&gt;
+        &lt;aside class=&quot;shop-sidebar&quot;&gt;
+            &lt;form class=&quot;catalogue-filters&quot; method=&quot;get&quot; action=&quot;/products/&quot;&gt;
+                &lt;div class=&quot;filter-heading&quot;&gt;
+                    &lt;h2&gt;Filter products&lt;/h2&gt;
+                    &lt;a href=&quot;/products/&quot;&gt;Clear&lt;/a&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;catalogue-filter-field&quot;&gt;
+                    &lt;label for=&quot;q&quot;&gt;Search&lt;/label&gt;
+                    &lt;input id=&quot;q&quot; name=&quot;q&quot; type=&quot;search&quot; value=&quot;&quot; placeholder=&quot;Search products&quot;&gt;
+                &lt;/div&gt;
+                &lt;div class=&quot;catalogue-filter-field&quot;&gt;
+                    &lt;label for=&quot;category&quot;&gt;Category&lt;/label&gt;
+                    &lt;select id=&quot;category&quot; name=&quot;category&quot;&gt;
+                        &lt;option value=&quot;&quot;&gt;All categories&lt;/option&gt;
+                        
+                            &lt;option value=&quot;Accessories&quot; &gt;Accessories&lt;/option&gt;
+                        
+                            &lt;option value=&quot;Keys &amp;amp; Storage&quot; &gt;Keys &amp;amp; Storage&lt;/option&gt;
+                        
+                            &lt;option value=&quot;Locks&quot; &gt;Locks&lt;/option&gt;
+                        
+                            &lt;option value=&quot;Smart Security&quot; &gt;Smart Security&lt;/option&gt;
+                        
+                    &lt;/select&gt;
+                &lt;/div&gt;
+                &lt;label class=&quot;catalogue-checkbox&quot;&gt;
+                    &lt;input type=&quot;checkbox&quot; name=&quot;in_stock&quot; value=&quot;1&quot; &gt;
+                    &lt;span&gt;Show in-stock only&lt;/span&gt;
+                &lt;/label&gt;
+                &lt;button class=&quot;button-primary&quot; type=&quot;submit&quot;&gt;Apply filters&lt;/button&gt;
+            &lt;/form&gt;
+            &lt;div class=&quot;shop-help&quot;&gt;
+                &lt;span class=&quot;shop-help-icon&quot;&gt;?&lt;/span&gt;
+                &lt;h2&gt;Not sure what fits?&lt;/h2&gt;
+                &lt;p&gt;Book a technician to assess your door, lock, or access setup.&lt;/p&gt;
+                &lt;a href=&quot;/auth/login?next=/service/&quot;&gt;Book a service&lt;/a&gt;
+            &lt;/div&gt;
+        &lt;/aside&gt;
+
+        &lt;div class=&quot;shop-results&quot;&gt;
+            &lt;div class=&quot;catalogue-summary&quot;&gt;
+                &lt;p&gt;&lt;strong&gt;18&lt;/strong&gt; products&lt;/p&gt;
+                
+            &lt;/div&gt;
+            &lt;div class=&quot;product-grid&quot;&gt;
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/c6c520ff-3ed6-4e59-a606-bfcec2a65cc4&quot; aria-label=&quot;View Cam Lock&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/cam-lock.svg&quot; alt=&quot;Cam Lock&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Locks&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/c6c520ff-3ed6-4e59-a606-bfcec2a65cc4&quot;&gt;Cam Lock&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Compact rotating cam lock for cabinets, drawers, and mailboxes. Comes with 2 keys.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$18.90&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/4a74ad13-aaca-4057-8546-a3f7212a3fe2&quot; aria-label=&quot;View Classic Deadbolt&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/classic-deadbolt.svg&quot; alt=&quot;Classic Deadbolt&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Locks&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/4a74ad13-aaca-4057-8546-a3f7212a3fe2&quot;&gt;Classic Deadbolt&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Reliable single-cylinder deadbolt for residential front doors. ANSI Grade 2 rated.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$129.00&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/ea4640f7-d959-4558-97c2-86d9f6631bdc&quot; aria-label=&quot;View Door Chain Lock&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/door-chain-lock.svg&quot; alt=&quot;Door Chain Lock&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Accessories&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/ea4640f7-d959-4558-97c2-86d9f6631bdc&quot;&gt;Door Chain Lock&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Secondary security chain for entry doors. Stainless steel construction, allows partial door opening.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$19.90&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/448aa4e4-f09e-4620-a024-1e971d7419f0&quot; aria-label=&quot;View Door Reinforcement Kit&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/door-reinforcement-kit.svg&quot; alt=&quot;Door Reinforcement Kit&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Accessories&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/448aa4e4-f09e-4620-a024-1e971d7419f0&quot;&gt;Door Reinforcement Kit&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Heavy-duty strike plate with 3-inch screws. Significantly improves kick-in resistance on standard door frames.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$39.00&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/73272c66-6f38-4432-8d58-fac9d788875e&quot; aria-label=&quot;View Fingerprint Deadbolt&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/fingerprint-deadbolt.svg&quot; alt=&quot;Fingerprint Deadbolt&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Smart Security&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/73272c66-6f38-4432-8d58-fac9d788875e&quot;&gt;Fingerprint Deadbolt&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Biometric deadbolt storing up to 100 fingerprints. Backup PIN and key override included.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$289.00&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+                    
+&lt;article class=&quot;product-card&quot;&gt;
+    &lt;a class=&quot;product-card-media&quot; href=&quot;/products/8a97a614-9d7a-4777-bf62-ba0858be8ee1&quot; aria-label=&quot;View Garage Remote&quot;&gt;
+        
+            &lt;img src=&quot;/static/img/products/garage-remote.svg&quot; alt=&quot;Garage Remote&quot;&gt;
+        
+        
+    &lt;/a&gt;
+    &lt;div class=&quot;product-card-content&quot;&gt;
+        &lt;p class=&quot;product-category&quot;&gt;Accessories&lt;/p&gt;
+        &lt;h3&gt;&lt;a href=&quot;/products/8a97a614-9d7a-4777-bf62-ba0858be8ee1&quot;&gt;Garage Remote&lt;/a&gt;&lt;/h3&gt;
+        
+            &lt;p class=&quot;product-card-description&quot;&gt;Universal remote replacement for supported garage door systems. Programs in under 60 seconds.&lt;/p&gt;
+        
+        &lt;div class=&quot;product-card-bottom&quot;&gt;
+            &lt;p class=&quot;product-price&quot;&gt;$59.00&lt;/p&gt;
+            
+                &lt;span class=&quot;product-stock-note&quot;&gt;Unavailable&lt;/span&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/article&gt;
+
+                
+            &lt;/div&gt;
+
+            
+                &lt;nav class=&quot;pagination&quot; aria-label=&quot;Product catalogue pages&quot;&gt;
+                    
+                    &lt;span&gt;Page 1 of 3&lt;/span&gt;
+                    
+                        &lt;a href=&quot;/products/?page=2&amp;amp;q=&amp;amp;category=&quot;&gt;Next &amp;rarr;&lt;/a&gt;
+                    
+                &lt;/nav&gt;
+            
+        &lt;/div&gt;
+    &lt;/div&gt;
+&lt;/section&gt;
+
+    &lt;/main&gt;
+
+    &lt;footer class=&quot;site-footer&quot;&gt;
+        &lt;div class=&quot;footer-grid&quot;&gt;
+            &lt;div&gt;
+                &lt;a class=&quot;brand footer-brand&quot; href=&quot;/&quot;&gt;
+                    &lt;span class=&quot;brand-mark&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+                    &lt;span class=&quot;brand-copy&quot;&gt;TEO &lt;small&gt;LOCKSMITH&lt;/small&gt;&lt;/span&gt;
+                &lt;/a&gt;
+                &lt;p&gt;Reliable security hardware and locksmith service for homes and businesses.&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div&gt;
+                &lt;h2&gt;Visit&lt;/h2&gt;
+                &lt;p&gt;Mon-Sat, 8:00 am-7:00 pm&lt;br&gt;Singapore&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div&gt;
+                &lt;h2&gt;Need help now?&lt;/h2&gt;
+                &lt;p&gt;&lt;a href=&quot;tel:+6561234567&quot;&gt;+65 6123 4567&lt;/a&gt;&lt;br&gt;Emergency dispatch available&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;footer-legal&quot;&gt;&amp;copy; 2026 Teo Locksmith. Built for secure, straightforward service.&lt;/p&gt;
+    &lt;/footer&gt;
+    
+&lt;script&gt;(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement(&#39;script&#39;);d.innerHTML=&quot;window.__CF$cv$params={r:&#39;a14583f13b6fa39b&#39;,t:&#39;MTc4MjkxMDAwNQ==&#39;};var a=document.createElement(&#39;script&#39;);a.src=&#39;/cdn-cgi/challenge-platform/scripts/jsd/main.js&#39;;document.getElementsByTagName(&#39;head&#39;)[0].appendChild(a);&quot;;b.getElementsByTagName(&#39;head&#39;)[0].appendChild(d)}}if(document.body){var a=document.createElement(&#39;iframe&#39;);a.height=1;a.width=1;a.style.position=&#39;absolute&#39;;a.style.top=0;a.style.left=0;a.style.border=&#39;none&#39;;a.style.visibility=&#39;hidden&#39;;document.body.appendChild(a);if(&#39;loading&#39;!==document.readyState)c();else if(window.addEventListener)document.addEventListener(&#39;DOMContentLoaded&#39;,c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);&#39;loading&#39;!==document.readyState&amp;&amp;(document.onreadystatechange=e,c())}}}})();&lt;/script&gt;&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Parameter</th>
+		<td><pre><code>cache-control</code></pre></td>
+	</tr>
+	
+	
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>For secure content, ensure the cache-control HTTP header is set with &quot;no-cache, no-store, must-revalidate&quot;. If an asset should be cached consider setting the directives &quot;public, max-age, immutable&quot;.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+								<li>
+									<h5>
+										<a
+											href="#alert-type-11">User Controllable HTML Element Attribute (Potential XSS)</a> <span>(1)</span>
+									</h5>
+									<ol>
+										<li><details>
+												<summary>
+													<span class="request-method-n-url">GET https://teolocksmith.me/auth/login?next=/service/</span>
+												</summary>
+												
+<table class="alerts-table">
+	<tr>
+		<th scope="row">Alert tags</th>
+		<td>
+			<ul class="alert-tags-list">
+				<li>
+					<span><a href="https://owasp.org/Top10/2025/A05_2025-Injection/">OWASP_2025_A05</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/www-project-top-ten/2017/A1_2017-Injection.html">OWASP_2017_A01</a></span> 
+				</li>
+				<li>
+					<span><a href="https://owasp.org/Top10/A03_2021-Injection/">OWASP_2021_A03</a></span> 
+				</li>
+				<li>
+					<span><a href="https://cwe.mitre.org/data/definitions/20.html">CWE-20</a></span> 
+				</li>
+				<li>
+					 <span>POLICY_PENTEST = </span>
+				</li>
+			</ul>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row">Alert description</th>
+		<td> 
+<p>This check looks at user-supplied input in query string parameters and POST data to identify where certain HTML attribute values might be controlled. This provides hot-spot detection for XSS (cross-site scripting) that will require further review by a security analyst to determine exploitability.</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Other info</th>
+		<td> 
+<p>User-controlled HTML attribute values were found. Try injecting special characters to see if XSS might be possible. The page at the following URL:</p>
+
+<p>https://teolocksmith.me/auth/login?next=/service/</p>
+
+<p>appears to include user input in:</p>
+
+<p>a(n) [input] tag [value] attribute</p>
+
+<p>The user input found was:</p>
+
+<p>next=/service/</p>
+
+<p>The user-controlled value was:</p>
+
+<p>/service/</p>
+ </td>
+	</tr>
+	<tr>
+		<th scope="row">Request</th>
+		<td><details open="open">
+				<summary>Request line and header section (970 bytes)</summary>
+				
+				<pre><code>GET https://teolocksmith.me/auth/login?next=/service/ HTTP/1.1
+host: teolocksmith.me
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:152.0) Gecko/20100101 Firefox/152.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8
+Accept-Language: en-US,en;q=0.9
+Connection: keep-alive
+Referer: https://teolocksmith.me/products/c6c520ff-3ed6-4e59-a606-bfcec2a65cc4
+Cookie: cf_clearance=QIbHs5mTVx0YSR56jASt3hU6yJWRHg1EbqMg6qokSYw-1782910010-1.2.1.1-cYeX_xffxyyn8INOqmFlABr2MeNjF77YvniiCysFfdcjlyG2gBw8PkLh4VJmF_u0v9lWyj9s85x5eh67C2qtelUDPfzrfCLDkxv1xd4D7hpQrcpyueB6.vYGknSJGe3LeRYy_2lLVn5TFwHa05jwzwd5bL_kaHRdNIQfKlQMqCKoUizO_V2uoH3bNtHpa8aD8Rqbdaqfn7bKYesvNUD__fFAKlFYT4HlZHPJJNXcetq0aXdu3fMCBxQI6gWiA0GYmVX1XDKxxI10k2fbNxmR_qSJ6.lphpAaJkIXKiypICPZfIHI4qrmZtr29sq4d8GWtjd8yO7yhv0TWFHbK8DS0A
+Upgrade-Insecure-Requests: 1
+Sec-Fetch-Dest: document
+Sec-Fetch-Mode: navigate
+Sec-Fetch-Site: same-origin
+Sec-Fetch-User: ?1
+Priority: u=0, i
+
+</code></pre>
+				
+				
+			</details> <details class="request-body" open="open">
+				<summary>Request body (0 bytes)</summary>
+				
+				<pre><code></code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Response</th>
+		<td><details open="open">
+				<summary>Status line and header section (1495 bytes)</summary>
+				
+				<pre><code>HTTP/1.1 200 OK
+Date: Wed, 01 Jul 2026 12:56:27 GMT
+Content-Type: text/html; charset=utf-8
+Connection: keep-alive
+Server: cloudflare
+Content-Security-Policy: default-src &#39;self&#39;; script-src &#39;self&#39;; style-src &#39;self&#39;; img-src &#39;self&#39; data:; font-src &#39;self&#39;; connect-src &#39;self&#39;; form-action &#39;self&#39;; base-uri &#39;self&#39;; object-src &#39;none&#39;; frame-src &#39;none&#39;; frame-ancestors &#39;none&#39;
+Referrer-Policy: strict-origin-when-cross-origin
+Referrer-Policy: strict-origin-when-cross-origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+X-Frame-Options: DENY
+Permissions-Policy: accelerometer=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), fullscreen=(self), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
+Strict-Transport-Security: max-age=15552000; includeSubDomains
+Vary: Cookie
+Set-Cookie: session=GmAfQQB7fXkTPGu1eBqbd3oz1a-nrKNgcgPp7AZxysw.T5W77ODheF18_3EjYMRpKE1siaQ; Secure; HttpOnly; Path=/; SameSite=Lax
+Cf-Cache-Status: DYNAMIC
+Server-Timing: cfCacheStatus;desc=&quot;DYNAMIC&quot;
+Server-Timing: cfEdge;dur=20,cfOrigin;dur=685
+Report-To: {&quot;group&quot;:&quot;cf-nel&quot;,&quot;max_age&quot;:604800,&quot;endpoints&quot;:[{&quot;url&quot;:&quot;https://a.nel.cloudflare.com/report/v4?s=w%2FMex1KwURxvOTAJ8KEG568AcP78sIsB8xABPKD7RMXlDpoqHB1Aa58Jxn7EFvgteJ2U1INlo86rZMfMXmg1HcxQSsX4TWdLPz%2FGhNV%2FODv2dmjH0yAFTSfpSS1MX0MdyFc%3D&quot;}]}
+Nel: {&quot;report_to&quot;:&quot;cf-nel&quot;,&quot;success_fraction&quot;:0.0,&quot;max_age&quot;:604800}
+CF-RAY: a145921f4e535fa3-SIN
+alt-svc: h3=&quot;:443&quot;; ma=86400
+content-length: 6322
+
+</code></pre>
+				
+				
+			</details> <details class="response-body">
+				<summary>Response body (6322 bytes)</summary>
+				
+				<pre><code>&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;en&quot;&gt;
+&lt;head&gt;
+    &lt;meta charset=&quot;UTF-8&quot;&gt;
+    &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+    &lt;meta name=&quot;theme-color&quot; content=&quot;#173f35&quot;&gt;
+    &lt;meta name=&quot;description&quot; content=&quot;Shop reliable security hardware and manage professional locksmith services with Teo Locksmith.&quot;&gt;
+    &lt;title&gt;Teo Locksmith&lt;/title&gt;
+    &lt;!-- Base --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/variables.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/forms.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/components/buttons.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/components/cards.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/layout/header-footer.css&quot;&gt;
+    &lt;!-- Pages --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/booking.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/availability.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/profile-staff.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/jobs.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/shop.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/cart-checkout.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/staff-extras.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/staff-dashboard.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/auth.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/reviews.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/pages/profile-storefront.css&quot;&gt;
+    &lt;!-- Vendor overrides --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/vendor/intl-tel-dropdown.css&quot;&gt;
+    &lt;!-- Responsive + utilities (must load last) --&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/responsive.css&quot;&gt;
+    &lt;link rel=&quot;stylesheet&quot; href=&quot;/static/css/base/utilities.css&quot;&gt;
+    
+&lt;/head&gt;
+&lt;body class=&quot;storefront-surface auth-surface&quot;&gt;
+    &lt;header class=&quot;site-header&quot;&gt;
+        &lt;nav class=&quot;site-nav&quot; aria-label=&quot;Primary navigation&quot;&gt;
+            &lt;a class=&quot;brand&quot; href=&quot;/&quot; aria-label=&quot;Teo Locksmith home&quot;&gt;
+                &lt;span class=&quot;brand-mark&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+                &lt;span class=&quot;brand-copy&quot;&gt;TEO &lt;small&gt;LOCKSMITH&lt;/small&gt;&lt;/span&gt;
+            &lt;/a&gt;
+
+            &lt;div class=&quot;nav-links&quot;&gt;
+            
+                &lt;a href=&quot;/products/&quot;&gt;Shop&lt;/a&gt;
+                &lt;a href=&quot;/auth/login?next=/service/&quot;&gt;Services&lt;/a&gt;
+                
+            
+            &lt;/div&gt;
+
+            &lt;div class=&quot;nav-actions&quot;&gt;
+                
+
+                &lt;details class=&quot;account-menu&quot;&gt;
+                    &lt;summary&gt;
+                        &lt;span class=&quot;account-avatar&quot; aria-hidden=&quot;true&quot;&gt;
+                            &lt;svg viewBox=&quot;0 0 24 24&quot;&gt;&lt;path d=&quot;M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0&quot;/&gt;&lt;/svg&gt;
+                        &lt;/span&gt;
+                        &lt;span class=&quot;account-label&quot;&gt;
+                            Sign in
+                        &lt;/span&gt;
+                    &lt;/summary&gt;
+                    &lt;div class=&quot;account-dropdown&quot;&gt;
+                    
+                        &lt;a href=&quot;/auth/login&quot;&gt;Login&lt;/a&gt;
+                        &lt;a href=&quot;/auth/register&quot;&gt;Register&lt;/a&gt;
+                    
+                    &lt;/div&gt;
+                &lt;/details&gt;
+            &lt;/div&gt;
+        &lt;/nav&gt;
+        
+    &lt;/header&gt;
+
+    &lt;main class=&quot;site-main&quot;&gt;
+        
+            
+        
+        
+&lt;section class=&quot;auth-page&quot;&gt;
+    &lt;div class=&quot;auth-intro&quot;&gt;
+        &lt;p class=&quot;eyebrow&quot;&gt;Secure account access&lt;/p&gt;
+        &lt;h1&gt;Welcome back.&lt;/h1&gt;
+        &lt;p&gt;Sign in to manage purchases, service bookings, or staff operations.&lt;/p&gt;
+    &lt;/div&gt;
+    &lt;form class=&quot;auth-card&quot; method=&quot;POST&quot; action=&quot;/auth/login&quot;&gt;
+        &lt;input id=&quot;csrf_token&quot; name=&quot;csrf_token&quot; type=&quot;hidden&quot; value=&quot;Ijg2ZjExZmY2OWVmNDE5ODYwNTNiZjdkN2M1YjhkMGZkNDAwNDJlOWYi.akUOew.DPi8bqueHI5yUVENwky6JUiyqeY&quot;&gt;
+        &lt;input type=&quot;hidden&quot; name=&quot;next&quot; value=&quot;/service/&quot;&gt;
+        &lt;div class=&quot;auth-card-heading&quot;&gt;
+            &lt;p class=&quot;eyebrow&quot;&gt;Account login&lt;/p&gt;
+            &lt;h2&gt;Sign in&lt;/h2&gt;
+            &lt;p&gt;Use the email and password associated with your account.&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;form-group&quot;&gt;
+            &lt;label for=&quot;email&quot;&gt;Email&lt;/label&gt;
+            &lt;input autocomplete=&quot;email&quot; id=&quot;email&quot; name=&quot;email&quot; placeholder=&quot;you@example.com&quot; required type=&quot;text&quot; value=&quot;&quot;&gt;
+            
+        &lt;/div&gt;
+        &lt;div class=&quot;form-group&quot;&gt;
+            &lt;label for=&quot;password&quot;&gt;Password&lt;/label&gt;
+            &lt;input autocomplete=&quot;current-password&quot; id=&quot;password&quot; name=&quot;password&quot; placeholder=&quot;Enter your password&quot; required type=&quot;password&quot; value=&quot;&quot;&gt;
+            
+        &lt;/div&gt;
+        &lt;button class=&quot;button-primary auth-submit&quot; type=&quot;submit&quot;&gt;Sign in&lt;/button&gt;
+        &lt;div class=&quot;auth-links&quot;&gt;
+            &lt;a href=&quot;/auth/forgot-password&quot;&gt;Forgot password?&lt;/a&gt;
+            &lt;a href=&quot;/auth/resend-verification&quot;&gt;Resend verification email&lt;/a&gt;
+            &lt;span&gt;New customer? &lt;a href=&quot;/auth/register&quot;&gt;Create an account&lt;/a&gt;&lt;/span&gt;
+        &lt;/div&gt;
+    &lt;/form&gt;
+&lt;/section&gt;
+
+    &lt;/main&gt;
+
+    &lt;footer class=&quot;site-footer&quot;&gt;
+        &lt;div class=&quot;footer-grid&quot;&gt;
+            &lt;div&gt;
+                &lt;a class=&quot;brand footer-brand&quot; href=&quot;/&quot;&gt;
+                    &lt;span class=&quot;brand-mark&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;&lt;/span&gt;&lt;/span&gt;
+                    &lt;span class=&quot;brand-copy&quot;&gt;TEO &lt;small&gt;LOCKSMITH&lt;/small&gt;&lt;/span&gt;
+                &lt;/a&gt;
+                &lt;p&gt;Reliable security hardware and locksmith service for homes and businesses.&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div&gt;
+                &lt;h2&gt;Visit&lt;/h2&gt;
+                &lt;p&gt;Mon-Sat, 8:00 am-7:00 pm&lt;br&gt;Singapore&lt;/p&gt;
+            &lt;/div&gt;
+            &lt;div&gt;
+                &lt;h2&gt;Need help now?&lt;/h2&gt;
+                &lt;p&gt;&lt;a href=&quot;tel:+6561234567&quot;&gt;+65 6123 4567&lt;/a&gt;&lt;br&gt;Emergency dispatch available&lt;/p&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;p class=&quot;footer-legal&quot;&gt;&amp;copy; 2026 Teo Locksmith. Built for secure, straightforward service.&lt;/p&gt;
+    &lt;/footer&gt;
+    
+&lt;script defer src=&quot;https://static.cloudflareinsights.com/beacon.min.js/v4513226cdae34746b4dedf0b4dfa099e1781791509496&quot; integrity=&quot;sha512-ZE9pZaUXND66v380QUtch/5sE9tPFh2zg45pR2PB0CVkCtOREv2AJKkSidISWkysEuQ0EH8faUU5du78bx87UQ==&quot; data-cf-beacon=&#39;{&quot;version&quot;:&quot;2024.11.0&quot;,&quot;token&quot;:&quot;75e4112ea7be4e9b88a84bd7e1df1cee&quot;,&quot;r&quot;:1,&quot;server_timing&quot;:{&quot;name&quot;:{&quot;cfCacheStatus&quot;:true,&quot;cfEdge&quot;:true,&quot;cfExtPri&quot;:true,&quot;cfL4&quot;:true,&quot;cfOrigin&quot;:true,&quot;cfSpeedBrain&quot;:true},&quot;location_startswith&quot;:null}}&#39; crossorigin=&quot;anonymous&quot;&gt;&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+				
+				
+			</details></td>
+	</tr>
+	<tr>
+		<th scope="row">Parameter</th>
+		<td><pre><code>next</code></pre></td>
+	</tr>
+	
+	
+	<tr>
+		<th scope="row">Solution</th>
+		<td> 
+<p>Validate all input and sanitize output it before writing to any HTML attributes.</p>
+ </td>
+	</tr>
+</table>
+
+											</details></li>
+									</ol>
+								</li>
+								
+							</ol>
+						</li>
+						
+					</ol>
+				</li>
+				  
+			</ol>
+		</section>
+
+		<section id="appendix" class="appendix">
+			<h2>Appendix</h2>
+
+			<section id="alert-types" class="alert-types">
+				<h3>Alert Types</h3>
+				<p class="alert-types-intro">This section contains additional information on the types of alerts in the report.</p>
+				<ol>
+					<li
+						id="alert-type-0">
+						<h4>Content Security Policy (CSP) Header Not Set</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10038/">Content Security Policy (CSP) Header Not Set</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/693.html">693</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>15</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP">https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP</a></li>
+										<li><a
+											href="https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html</a></li>
+										<li><a
+											href="https://www.w3.org/TR/CSP/">https://www.w3.org/TR/CSP/</a></li>
+										<li><a
+											href="https://w3c.github.io/webappsec-csp/">https://w3c.github.io/webappsec-csp/</a></li>
+										<li><a
+											href="https://web.dev/articles/csp">https://web.dev/articles/csp</a></li>
+										<li><a
+											href="https://caniuse.com/#feat=contentsecuritypolicy">https://caniuse.com/#feat=contentsecuritypolicy</a></li>
+										<li><a
+											href="https://content-security-policy.com/">https://content-security-policy.com/</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-1">
+						<h4>Cross-Domain Misconfiguration</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10098/">Cross-Domain Misconfiguration</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/264.html">264</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>14</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://vulncat.fortify.com/en/detail?category=HTML5&amp;subcategory=Overly%20Permissive%20CORS%20Policy">https://vulncat.fortify.com/en/detail?category=HTML5&amp;subcategory=Overly%20Permissive%20CORS%20Policy</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-2">
+						<h4>Big Redirect Detected (Potential Sensitive Information Leak)</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10044/">Big Redirect Detected (Potential Sensitive Information Leak)</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/201.html">201</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>13</td>
+							</tr>
+							
+						</table>
+					</li>
+					<li
+						id="alert-type-3">
+						<h4>Cookie with SameSite Attribute None</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10054/">Cookie without SameSite Attribute</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/1275.html">1275</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>13</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-cookie-same-site">https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-cookie-same-site</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-4">
+						<h4>Strict-Transport-Security Header Not Set</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10035/">Strict-Transport-Security Header</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/319.html">319</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>15</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Strict_Transport_Security_Cheat_Sheet.html</a></li>
+										<li><a
+											href="https://owasp.org/www-community/Security_Headers">https://owasp.org/www-community/Security_Headers</a></li>
+										<li><a
+											href="https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security">https://en.wikipedia.org/wiki/HTTP_Strict_Transport_Security</a></li>
+										<li><a
+											href="https://caniuse.com/stricttransportsecurity">https://caniuse.com/stricttransportsecurity</a></li>
+										<li><a
+											href="https://datatracker.ietf.org/doc/html/rfc6797">https://datatracker.ietf.org/doc/html/rfc6797</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-5">
+						<h4>Timestamp Disclosure - Unix</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10096/">Timestamp Disclosure</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/497.html">497</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>13</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://cwe.mitre.org/data/definitions/200.html">https://cwe.mitre.org/data/definitions/200.html</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-6">
+						<h4>X-Content-Type-Options Header Missing</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10021/">X-Content-Type-Options Header Missing</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/693.html">693</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>15</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)">https://learn.microsoft.com/en-us/previous-versions/windows/internet-explorer/ie-developer/compatibility/gg622941(v=vs.85)</a></li>
+										<li><a
+											href="https://owasp.org/www-community/Security_Headers">https://owasp.org/www-community/Security_Headers</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-7">
+						<h4>Authentication Request Identified</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10111/">Authentication Request Identified</a>)
+									</span>   
+								</td>
+							</tr>
+							
+							
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/">https://www.zaproxy.org/docs/desktop/addons/authentication-helper/auth-req-id/</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-8">
+						<h4>Modern Web Application</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10109/">Modern Web Application</a>)
+									</span>   
+								</td>
+							</tr>
+							
+							
+							
+						</table>
+					</li>
+					<li
+						id="alert-type-9">
+						<h4>Re-examine Cache-control Directives</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10015/">Re-examine Cache-control Directives</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/525.html">525</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>13</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#web-content-caching">https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html#web-content-caching</a></li>
+										<li><a
+											href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control">https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control</a></li>
+										<li><a
+											href="https://grayduck.mn/2021/09/13/cache-control-recommendations/">https://grayduck.mn/2021/09/13/cache-control-recommendations/</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-10">
+						<h4>Session Management Response Identified</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10112/">Session Management Response Identified</a>)
+									</span>   
+								</td>
+							</tr>
+							
+							
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/">https://www.zaproxy.org/docs/desktop/addons/authentication-helper/session-mgmt-id/</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+					<li
+						id="alert-type-11">
+						<h4>User Controllable HTML Element Attribute (Potential XSS)</h4>
+						<table class="alert-types-table">
+							<tr>
+								<th scope="row">Source</th>
+								<td>
+									
+									   <span>raised by a passive scanner</span> <span>(<a
+										href="https://www.zaproxy.org/docs/alerts/10031/">User Controllable HTML Element Attribute (Potential XSS)</a>)
+									</span>   
+								</td>
+							</tr>
+							<tr>
+								<th scope="row">CWE ID</th>
+								<td><a
+									href="https://cwe.mitre.org/data/definitions/20.html">20</a></td>
+							</tr>
+							<tr>
+								<th scope="row">WASC ID</th>
+								<td>20</td>
+							</tr>
+							<tr>
+								<th scope="row">Reference</th>
+								<td>
+									<ol>
+										<li><a
+											href="https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html">https://cheatsheetseries.owasp.org/cheatsheets/Input_Validation_Cheat_Sheet.html</a></li>
+									</ol>
+								</td>
+							</tr>
+						</table>
+					</li>
+				</ol>
+			</section>
+		</section>
+		 
+	</main>
+</body>
+</html>
+
+
+

@@ -14,6 +14,11 @@
 
 services:
   app:
+    # Production runs DB migrations only - seeding is disabled here. The initial
+    # data (staff, products) was seeded once and persists on the DB volume;
+    # re-running `flask seed all` on every deploy re-creates demo/test accounts
+    # (temp.*, other.*) with repo-committed credentials, so the seed step is dropped.
+    command: ["sh", "-c", "flask db upgrade && gunicorn --bind 0.0.0.0:5000 --workers 2 --access-logfile - --error-logfile - run:app"]
     environment:
       - SESSION_COOKIE_SECURE=true
       - PUBLIC_BASE_URL=https://teolocksmith.me
