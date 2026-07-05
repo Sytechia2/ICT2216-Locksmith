@@ -76,8 +76,8 @@ def clean_db(app):
 REG_DATA = {
     "username":         "testuser",
     "email":            "test@example.com",
-    "password":         "Test@12345",
-    "confirm_password": "Test@12345",
+    "password":         "Test@1234567",
+    "confirm_password": "Test@1234567",
     "first_name":       "Test",
     "last_name":        "User",
     "phone":            "+6591234567",
@@ -223,7 +223,7 @@ class TestW501Registration:
         assert b"invalid" in resp2.data.lower() or b"expired" in resp2.data.lower()
 
     def test_hibp_blocks_breached_password(self, client):
-        data = {**REG_DATA, "password": "Password1!", "confirm_password": "Password1!"}
+        data = {**REG_DATA, "password": "Password123!", "confirm_password": "Password123!"}
         with patch("app.controllers.auth_controller.send_verification_email"), \
              patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
             resp = client.post("/auth/register", data=data, follow_redirects=True)
@@ -265,7 +265,7 @@ class TestResendVerification:
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "renamed",
-                      "password": "Fresh@2468", "confirm_password": "Fresh@2468"},
+                      "password": "Fresh@246801", "confirm_password": "Fresh@246801"},
                 follow_redirects=True,
             )
 
@@ -277,7 +277,7 @@ class TestResendVerification:
             assert u.username == "renamed"                       # details refreshed
             assert u.verification_token_hash != first_token      # new token issued
             assert u.is_verified is False
-            assert u.check_password("Fresh@2468")                # password updated
+            assert u.check_password("Fresh@246801")              # password updated
         mock_send.assert_called_once()                           # email resent
 
     def test_reregister_unverified_keeps_generic_message(self, client):
@@ -298,7 +298,7 @@ class TestResendVerification:
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "attacker",
-                      "password": "Hijack@1357", "confirm_password": "Hijack@1357"},
+                      "password": "Hijack@13579", "confirm_password": "Hijack@13579"},
                 follow_redirects=True,
             )
 
@@ -513,7 +513,7 @@ class TestW503PasswordReset:
         with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
             resp1 = client.post(
                 f"/auth/reset-password/{token}",
-                data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
+                data={"password": "NewPass@1234", "confirm_password": "NewPass@1234"},
                 follow_redirects=True,
             )
         assert b"successful" in resp1.data.lower()
@@ -558,7 +558,7 @@ class TestW503PasswordReset:
         with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
             client.post(
                 f"/auth/reset-password/{token}",
-                data={"password": "NewPass@1", "confirm_password": "NewPass@1"},
+                data={"password": "NewPass@1234", "confirm_password": "NewPass@1234"},
                 follow_redirects=True,
             )
 
@@ -584,7 +584,7 @@ class TestW503PasswordReset:
         with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
             resp = client.post(
                 f"/auth/reset-password/{token}",
-                data={"password": "Password1!", "confirm_password": "Password1!"},
+                data={"password": "Password123!", "confirm_password": "Password123!"},
                 follow_redirects=True,
             )
         assert b"breach" in resp.data.lower()
@@ -600,6 +600,121 @@ class TestW503PasswordReset:
             expiry = u.reset_token_expires_at.replace(tzinfo=timezone.utc)
             diff = (expiry - before).total_seconds()
             assert 3500 <= diff <= 3700   # ~60 minutes
+
+
+# ===========================================================================
+# Password Length Policy (SR-01) — 12-char minimum, consistent across every
+# password-setting form: registration, reset, and change.
+# ===========================================================================
+
+class TestPasswordLengthPolicy:
+
+    ELEVEN = "Abcdefgh@12"    # 11 chars — must be rejected
+    TWELVE = "Abcdefgh@123"   # 12 chars — must be accepted
+
+    def test_registration_rejects_11_char_password(self, client, app):
+        data = {**REG_DATA, "password": self.ELEVEN, "confirm_password": self.ELEVEN}
+        with patch("app.controllers.auth_controller.send_verification_email"), \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post("/auth/register", data=data, follow_redirects=True)
+        assert b"on its way" not in resp.data.lower()
+        with app.app_context():
+            assert User.query.filter_by(email="test@example.com").first() is None
+
+    def test_registration_accepts_12_char_password(self, client, app):
+        data = {**REG_DATA, "password": self.TWELVE, "confirm_password": self.TWELVE}
+        with patch("app.controllers.auth_controller.send_verification_email"), \
+             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post("/auth/register", data=data, follow_redirects=True)
+        assert b"on its way" in resp.data.lower()
+        with app.app_context():
+            u = User.query.filter_by(email="test@example.com").first()
+            assert u is not None
+            assert u.check_password(self.TWELVE)
+
+    def test_reset_password_rejects_11_char_password(self, client, app):
+        token = secrets.token_urlsafe(32)
+        with app.app_context():
+            u = User(
+                username="pl11", email="pl11@example.com", first_name="P",
+                is_verified=True, role="Customer",
+                reset_token_hash=sha256(token),
+                reset_token_expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+                reset_token_used_at=None,
+            )
+            u.set_password("OldPass@1234")
+            db.session.add(u)
+            db.session.commit()
+
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post(
+                f"/auth/reset-password/{token}",
+                data={"password": self.ELEVEN, "confirm_password": self.ELEVEN},
+                follow_redirects=True,
+            )
+        assert b"successful" not in resp.data.lower()
+        with app.app_context():
+            u = User.query.filter_by(email="pl11@example.com").first()
+            assert u.check_password("OldPass@1234")   # unchanged
+
+    def test_reset_password_accepts_12_char_password(self, client, app):
+        token = secrets.token_urlsafe(32)
+        with app.app_context():
+            u = User(
+                username="pl12", email="pl12@example.com", first_name="P",
+                is_verified=True, role="Customer",
+                reset_token_hash=sha256(token),
+                reset_token_expires_at=datetime.now(timezone.utc) + timedelta(hours=1),
+                reset_token_used_at=None,
+            )
+            u.set_password("OldPass@1234")
+            db.session.add(u)
+            db.session.commit()
+
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            resp = client.post(
+                f"/auth/reset-password/{token}",
+                data={"password": self.TWELVE, "confirm_password": self.TWELVE},
+                follow_redirects=True,
+            )
+        assert b"successful" in resp.data.lower()
+        with app.app_context():
+            u = User.query.filter_by(email="pl12@example.com").first()
+            assert u.check_password(self.TWELVE)
+
+    def test_change_password_rejects_11_char_password(self, client, app):
+        make_user(app, email="pl11c@example.com", username="pl11c")
+        do_login(client, email="pl11c@example.com")
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            client.post(
+                "/auth/profile/password",
+                data={
+                    "current_password": "Test@12345",
+                    "password": self.ELEVEN,
+                    "confirm_password": self.ELEVEN,
+                },
+                follow_redirects=True,
+            )
+        with app.app_context():
+            u = User.query.filter_by(email="pl11c@example.com").first()
+            assert not u.check_password(self.ELEVEN)
+
+    def test_change_password_accepts_12_char_password(self, client, app):
+        make_user(app, email="pl12c@example.com", username="pl12c")
+        do_login(client, email="pl12c@example.com")
+        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+            client.post(
+                "/auth/profile/password",
+                data={
+                    "current_password": "Test@12345",
+                    "password": self.TWELVE,
+                    "confirm_password": self.TWELVE,
+                },
+                follow_redirects=True,
+            )
+        with app.app_context():
+            u = User.query.filter_by(email="pl12c@example.com").first()
+            assert u.check_password(self.TWELVE)
 
 
 # ===========================================================================

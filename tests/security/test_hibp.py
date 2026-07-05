@@ -155,8 +155,8 @@ def clean_db(app):
 REG_DATA = {
     "username":         "testuser",
     "email":            "test@example.com",
-    "password":         "Test@12345",
-    "confirm_password": "Test@12345",
+    "password":         "Test@1234567",
+    "confirm_password": "Test@1234567",
     "first_name":       "Test",
     "last_name":        "User",
     "phone":            "+6591234567",
@@ -190,7 +190,7 @@ class TestHibpRouteIntegration:
     def test_register_blocks_breached_password(self, client):
         """Registration must be rejected when HIBP flags the password."""
         with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
-            resp = do_register(client, password="Password1!", confirm_password="Password1!")
+            resp = do_register(client, password="Password123!", confirm_password="Password123!")
         assert b"breach" in resp.data.lower()
 
     def test_register_allows_clean_password(self, client):
@@ -215,7 +215,7 @@ class TestHibpRouteIntegration:
         with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
             resp = client.post(
                 f"/auth/reset-password/{token}",
-                data={"password": "Password1!", "confirm_password": "Password1!"},
+                data={"password": "Password123!", "confirm_password": "Password123!"},
                 follow_redirects=True,
             )
         assert b"breach" in resp.data.lower()

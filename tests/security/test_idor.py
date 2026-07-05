@@ -8,6 +8,8 @@ record families (order, booking-via-job, support ticket, review image) in one
 security-categorised place; the feature suites cover the same routes from the
 behaviour side.
 """
+from datetime import datetime, timedelta, timezone
+
 from tests.factories import (
     login,
     make_job,
@@ -16,7 +18,7 @@ from tests.factories import (
     make_user,
 )
 from app.extensions import db
-from app.models import Review, Ticket, TicketMessage
+from app.models import Booking, Review, Ticket, TicketMessage
 
 
 def test_order_detail_is_404_for_non_owner(app, client):
@@ -67,6 +69,25 @@ def test_review_image_is_404_when_not_an_approved_review(app, client):
 
     resp = client.get(f"/products/reviews/{flagged.id}/image")
     assert resp.status_code == 404
+
+
+def test_booking_cancel_is_404_for_non_owner(app, client):
+    owner = make_user(username="idor-booking-owner", role="Customer")
+    attacker = make_user(username="idor-booking-attacker", role="Customer")
+    booking = Booking(
+        customer_id=owner.id,
+        service_type="Lock Repair",
+        scheduled_at=datetime.now(timezone.utc) + timedelta(days=3),
+        customer_address="1 Test Way",
+        status="pending",
+    )
+    db.session.add(booking)
+    db.session.commit()
+
+    login(client, attacker)
+    resp = client.post(f"/service/bookings/{booking.id}/cancel")
+    assert resp.status_code == 404
+    assert resp.status_code != 403
 
 
 def test_malformed_uuid_is_404_not_500(app, client):
