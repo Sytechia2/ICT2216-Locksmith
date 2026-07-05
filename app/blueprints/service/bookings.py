@@ -1,6 +1,7 @@
 """Customer-facing booking management: listing, creation, cancellation, and
 rescheduling (HTML form + JSON API)."""
 from datetime import datetime, timezone
+from uuid import UUID
 
 from flask import abort, flash, jsonify, redirect, render_template, request, url_for
 from sqlalchemy import func, select
@@ -44,12 +45,18 @@ def _booking_to_dict(booking: Booking) -> dict:
     }
 
 
-def _get_booking_or_403(booking_id: str, user: User) -> Booking:
-    booking = db.session.get(Booking, booking_id)
+def _get_booking_or_404(booking_id: str, user: User) -> Booking:
+    try:
+        UUID(booking_id)
+    except ValueError:
+        abort(404)
+
+    booking = Booking.query.filter_by(
+        id=booking_id,
+        customer_id=user.id,
+    ).first()
     if booking is None:
         abort(404)
-    if booking.customer_id != user.id:
-        abort(403)
     return booking
 
 
@@ -280,7 +287,7 @@ def cancel_booking(booking_id):
     if not user:
         abort(401)
 
-    booking = _get_booking_or_403(booking_id, user)
+    booking = _get_booking_or_404(booking_id, user)
     if not _booking_is_customer_editable(booking):
         if request.form:
             flash("Only bookings that have not started can be cancelled.")
@@ -321,7 +328,7 @@ def edit_booking(booking_id):
     if not user:
         abort(401)
 
-    booking = _get_booking_or_403(booking_id, user)
+    booking = _get_booking_or_404(booking_id, user)
     return render_template(
         "service/reschedule.html",
         title="Reschedule Booking",
@@ -337,7 +344,7 @@ def reschedule_booking_form(booking_id):
     if not user:
         abort(401)
 
-    booking = _get_booking_or_403(booking_id, user)
+    booking = _get_booking_or_404(booking_id, user)
     if not _booking_is_customer_editable(booking):
         flash("Only bookings that have not started can be rescheduled.")
         return redirect(url_for("service.index"))
@@ -391,7 +398,7 @@ def reschedule_booking(booking_id):
     if not user:
         abort(401)
 
-    booking = _get_booking_or_403(booking_id, user)
+    booking = _get_booking_or_404(booking_id, user)
     if not _booking_is_customer_editable(booking):
         return jsonify({"error": "Only bookings that have not started can be rescheduled"}), 400
 

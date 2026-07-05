@@ -172,13 +172,13 @@ def test_other_user_cannot_cancel_or_reschedule_booking(app, client):
 
     _login_user(client, other_id, other_session_version)
     cancel_response = client.post(f"/service/bookings/{booking_id}/cancel")
-    assert cancel_response.status_code == 403
+    assert cancel_response.status_code == 404
 
     reschedule_response = client.patch(
         f"/service/bookings/{booking_id}/reschedule",
         json={"scheduled_at": _future_datetime(hour=10, min_days=4).isoformat()},
     )
-    assert reschedule_response.status_code == 403
+    assert reschedule_response.status_code == 404
 
 
 def test_booking_rate_limit_prevents_more_than_ten_bookings_per_day(app, client):
