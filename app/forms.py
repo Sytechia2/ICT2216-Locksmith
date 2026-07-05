@@ -4,20 +4,8 @@ from flask_wtf import FlaskForm
 from flask_wtf.file import FileField
 from wtforms import BooleanField, DecimalField, SelectField, StringField, PasswordField, DateField, HiddenField, IntegerField, TextAreaField
 from wtforms.validators import DataRequired, Email, Length, EqualTo, ValidationError, Optional, NumberRange
-import re
 
 
-def strong_password(form, field):
-    password = field.data
-    if not re.search(r'[A-Z]', password):
-        raise ValidationError('Password must contain at least one uppercase letter.')
-    if not re.search(r'[a-z]', password):
-        raise ValidationError('Password must contain at least one lowercase letter.')
-    if not re.search(r'[0-9]', password):
-        raise ValidationError('Password must contain at least one digit.')
-    if not re.search(r'[!@#$%^&*(),.?":{}|<>]', password):
-        raise ValidationError('Password must contain at least one special character.')
-    
 def validate_phone(form, field):
     if not field.data:
         return
@@ -39,7 +27,7 @@ class RegistrationForm(FlaskForm):
     phone = StringField('Phone Number', validators=[DataRequired(), validate_phone])
     address = StringField('Address', validators=[Length(max=255)])
     date_of_birth = DateField('Date of Birth', format='%Y-%m-%d', validators=[DataRequired()])
-    password = PasswordField('Password', validators=[DataRequired(), Length(min=8), strong_password])
+    password = PasswordField('Password', validators=[DataRequired(), Length(min=12, max=128)])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])
 
 class LoginForm(FlaskForm):
@@ -59,7 +47,7 @@ class ResendVerificationForm(FlaskForm):
     email = StringField('Email', validators=[DataRequired(), Email()])
 
 class ResetPasswordForm(FlaskForm):
-    password         = PasswordField('New Password', validators=[DataRequired(), Length(min=8), strong_password])
+    password         = PasswordField('New Password', validators=[DataRequired(), Length(min=12, max=128)])
     confirm_password = PasswordField('Confirm Password', validators=[DataRequired(), EqualTo('password', message='Passwords must match.')])
 
 
@@ -79,7 +67,7 @@ class EmailChangeForm(FlaskForm):
 
 class PasswordChangeForm(FlaskForm):
     current_password = PasswordField('Current Password', validators=[DataRequired()])
-    password = PasswordField('New Password', validators=[DataRequired(), Length(min=12)])
+    password = PasswordField('New Password', validators=[DataRequired(), Length(min=12, max=128)])
     confirm_password = PasswordField(
         'Confirm New Password',
         validators=[DataRequired(), EqualTo('password', message='Passwords must match.')]

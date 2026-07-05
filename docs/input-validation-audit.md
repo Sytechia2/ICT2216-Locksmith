@@ -43,7 +43,7 @@ and were confirmed adequate.
 | Registration / Profile | phone | required, `validate_phone` format check |
 | Registration / Profile | address | length to 255 |
 | Registration / Profile | date_of_birth | date format `%Y-%m-%d` |
-| Registration / Reset | password | required, strong-password policy |
+| Registration / Reset / Change | password | required, length 12 to 128 |
 | TOTP forms | token | exactly 6 digits |
 | Review | rating | integer, range 1 to 5 |
 | Review | body | required, length 10 to 2000 |

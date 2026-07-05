@@ -54,7 +54,7 @@ fixture does *not* rate-limit, so any 429 elsewhere is real enforcement.
 
 | Req | Control (abridged) | Covering security test(s) | Status |
 | --- | --- | --- | --- |
-| SR-01 | 12-char min password; breached-password rejection | `test_hibp.py` (unit + register/reset/change routes); `test_auth.py::test_hibp_blocks_breached_password`, `test_hibp_check_on_reset_password`; length rule via WTForms (`functional`) | ✅ |
+| SR-01 | 12-char min password; breached-password rejection | `test_hibp.py` (unit + register/reset/change routes); `test_auth.py::test_hibp_blocks_breached_password`, `test_hibp_check_on_reset_password`, `TestPasswordLengthPolicy` (11-char rejected / 12-char accepted on register, reset, and change) | ✅ |
 | SR-02 | TOTP 2FA (RFC 6238): mandatory Admin/Tech, optional Customer | `test_auth.py::TestW502Login` (admin/tech forced to TOTP, customer without, challenge accept/reject) | ✅ |
 | SR-03 | No account enumeration via register/login/reset messages | `test_auth.py` register/reset/resend generic-message tests | ✅ |
 | SR-04 | Exponential back-off / lockout after 5 failed logins | `test_auth.py::TestW504Lockout` (8 tests) | ✅ |
