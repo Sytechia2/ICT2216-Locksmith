@@ -1,89 +1,52 @@
-# ICT2216 Teo Locksmith Security Foundation
+# Teo Locksmith — Security Foundation & Architecture
 
-Secure Software Development project for ICT2216 Team29 Lab P2.
+Secure Software Development project for ICT2216 Team 29 Lab P2. This document describes the security architecture of the application and the CI/CD gates that protect the codebase. Setup and run instructions live in the [project README](../README.md).
 
-This Flask application uses SQLAlchemy models, Alembic migrations, PostgreSQL, Gunicorn, and Nginx. The Week 4 foundation focuses on a secure local development stack, security middleware, CI gates, audit logging, and notification dispatching.
+## Stack
 
-## Current Stack
+- Flask application factory with blueprints
+- Flask-SQLAlchemy ORM + Flask-Migrate/Alembic migrations
+- PostgreSQL 16 in Docker (internal network only)
+- Gunicorn app server behind an Nginx TLS reverse proxy
+- Pytest, Semgrep, and OWASP ZAP in GitHub Actions; Dependabot for dependency monitoring
 
-- Flask application factory
-- Flask-SQLAlchemy ORM
-- Flask-Migrate / Alembic migrations
-- Flask-WTF CSRF protection
-- PostgreSQL in Docker
-- Gunicorn app server
-- Nginx TLS reverse proxy
-- Pytest
-- Semgrep and OWASP ZAP in GitHub Actions
+## Security Controls
 
-## Project Layout
+**Authentication & sessions**
 
-```text
-app/
-  blueprints/           Flask blueprint modules
-  controllers/          Current skeleton routes and health check
-  models/               SQLAlchemy ORM models
-  security/             Auth decorators and security headers
-  services/             Audit logging and notification dispatch
-  views/                Jinja templates and static files
-migrations/             Alembic migration files
-nginx/                  Local Nginx reverse proxy configuration
-tests/                  Pytest suite
-docs/                   Project documentation and security notes
-```
+- Argon2id password hashing (12-char minimum policy, no composition rules)
+- Have I Been Pwned breached-password screening on registration and password change
+- Email verification with single-use, hashed, expiring tokens (same pattern for password reset, staff invites, and account unlock)
+- TOTP 2FA with QR provisioning; per-action TOTP step-up re-auth for sensitive admin actions with replay guard (`last_totp_counter`)
+- Account lockout with progressive delays after repeated failed logins
+- Server-side sessions (Flask-Session) with idle and absolute expiry, revocation support, and `session_version` for global logout
 
-## Prerequisites
+**Authorization**
 
-- Python 3.12+
-- Docker Desktop with Docker Compose
-- OpenSSL for generating local TLS certificates
+- `login_required` and `role_required` decorators (RBAC: Customer, Technician, Admin)
+- Object-level authorization: customer-owned records are queried by ID + owner in one lookup, returning a generic 404 (see [security-patterns.md](security-patterns.md))
+- Four-eyes controls: technician-raised job cancellation and inventory requests require admin review
 
-On Windows, run commands from PowerShell in the project root:
+**Data protection**
 
-```powershell
-cd "C:\Users\warlo\Documents\ICT 2216 Project"
-```
+- AES-256 encryption at rest for PII columns (names, phone, address, TOTP secret, shipping/service addresses) — key lifecycle in [encryption-key-management.md](encryption-key-management.md)
+- UUIDv4 primary keys on all entities (IDOR/enumeration mitigation)
+- PostgreSQL never exposed beyond localhost; app container runs as non-root
+- Secure image-upload validation and re-encoding; uploads stored outside app code paths
 
-## Local Python Setup
+**Application hardening**
 
-Create and activate a virtual environment:
+- Flask-WTF CSRF protection globally
+- Security headers and Content-Security-Policy (report-only rollout via `CSP_REPORT_ONLY`, then enforced)
+- Rate limiting (Flask-Limiter) on authentication and sensitive endpoints
+- Centralised input length limits and validation; profanity filtering with admin moderation queue
+- Custom error handlers that avoid information leakage
 
-```powershell
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-```
+**Accountability**
 
-Install dependencies:
-
-```powershell
-python -m pip install --upgrade pip
-python -m pip install -r requirements.txt
-```
-
-Run tests:
-
-```powershell
-python -m pytest
-```
-
-## Environment Variables
-
-Create a local `.env` from the committed example:
-
-```powershell
-Copy-Item .env.example .env
-```
-
-Edit `.env` and replace the placeholder secrets:
-
-```text
-SECRET_KEY=replace-with-a-long-random-secret
-POSTGRES_DB=teo_locksmith
-POSTGRES_USER=teo_app
-POSTGRES_PASSWORD=replace-with-a-long-random-db-password
-```
-
-Do not commit `.env`.
+- Audit log service recording actor, action, target, source IP, and user agent, with sensitive-field redaction
+- Append-only job logs; immutable inventory-movement ledger
+- Async notification dispatcher with failure isolation; Telegram alerts for emergency lockouts
 
 ## Local TLS Certificates
 
@@ -105,182 +68,31 @@ openssl req -x509 -nodes -days 365 -newkey rsa:2048 `
 
 Certificate files and private keys are ignored by Git.
 
-## Run With Docker Compose
+## CI/CD Gates
 
-Start the full local stack:
+GitHub Actions (`.github/workflows/ci.yml`) runs on every PR and push to `main`:
 
-```powershell
-docker compose --env-file .env up
-```
+- Pytest (functional + security suites)
+- Semgrep `p/python` and `p/owasp-top-ten`
+- Docker Compose config validation and image build
+- OWASP ZAP baseline scan (reports and triage in [security/zap/](security/zap/))
 
-The stack includes:
+Dependabot (`.github/dependabot.yml`) monitors Python packages, Docker images, and GitHub Actions — inventory in [dependency-inventory.md](dependency-inventory.md).
 
-- `app`: Flask + Gunicorn
-- `db`: PostgreSQL, internal Docker network only
-- `nginx`: HTTPS reverse proxy
+Deployment is reviewer-gated via `.github/workflows/deploy.yml`; runbook in [deploy-ec2.md](deploy-ec2.md).
 
-Open:
+### Branch protection
 
-```text
-https://localhost
-```
+`main` is protected in GitHub with:
 
-Because the certificate is self-signed, the browser may show a local certificate warning.
+- Pull request required before merging, with at least 1 approving review
+- Required status checks, up-to-date branch required: `Pytest`, `Semgrep`, `Docker Compose`, `ZAP Baseline`
+- No bypassing of these settings for normal team members
 
-Add `--build` only when the container image needs to change, such as after edits to `Dockerfile`, `requirements.txt`, or startup scripts:
+Deployment secrets, SSH keys, and API tokens live in GitHub Actions encrypted secrets (environment: production) — never committed to workflow YAML or source files.
 
-```powershell
-docker compose --env-file .env up --build
-```
+## Secrets Handling
 
-## Database Migrations
-
-This project uses Alembic migrations. Do not use `db.create_all()` for application startup.
-
-Apply migrations inside the app container:
-
-```powershell
-docker compose --env-file .env exec app flask db upgrade
-```
-
-When changing models, create a migration:
-
-```powershell
-docker compose --env-file .env exec app flask db migrate -m "describe schema change"
-docker compose --env-file .env exec app flask db upgrade
-```
-
-Commit model changes and migration files together.
-
-## Inspecting The Database
-
-PostgreSQL is not exposed to the host in the default Docker Compose stack. This is intentional.
-
-For quick inspection, use `psql` inside the DB container:
-
-```powershell
-docker compose --env-file .env exec db psql -U teo_app -d teo_locksmith
-```
-
-For GUI access through DBeaver, temporarily expose the DB only to `localhost` using a Compose override.
-
-Full instructions are in:
-
-```text
-docs/database-access.md
-```
-
-## Useful Docker Commands
-
-Check the rendered Compose config:
-
-```powershell
-docker compose --env-file .env.example config
-```
-
-Check that the app container is not running as root:
-
-```powershell
-docker compose --env-file .env exec app id
-```
-
-Stop the stack:
-
-```powershell
-docker compose --env-file .env down
-```
-
-Stop the stack and remove local database volumes:
-
-```powershell
-docker compose --env-file .env down -v
-```
-
-Only use `down -v` when you intentionally want to delete local database data.
-
-## Development Workflow
-
-Each developer runs their own local Docker Compose stack and local PostgreSQL volume.
-
-Schema sync happens through migrations committed to Git:
-
-```powershell
-git pull
-docker compose --env-file .env up
-docker compose --env-file .env exec app flask db upgrade
-```
-
-Do not share one development database between the whole team. Shared VM deployment should be kept for staging later in the project.
-
-For normal Python, template, or static-file changes, avoid rebuilding the image. Restart the app container only if the running server does not pick up the change:
-
-```powershell
-docker compose --env-file .env restart app
-```
-
-## Current Routes
-
-| Method | Route | Purpose |
-| --- | --- | --- |
-| `GET` | `/` | Skeleton home page |
-| `GET` | `/healthz` | Docker health check |
-| `GET` | `/users` | Temporary skeleton user list |
-| `POST` | `/users` | Temporary skeleton user creation |
-| `GET` | `/auth/` | Auth blueprint placeholder |
-| `GET` | `/catalogue/` | Catalogue blueprint placeholder |
-| `GET` | `/commerce/` | Protected commerce placeholder |
-| `GET` | `/service/` | Protected service placeholder |
-| `GET` | `/support/` | Protected support placeholder |
-| `GET` | `/admin/` | Admin-only placeholder |
-
-The temporary `/users` routes exist for skeleton testing and should be replaced by real auth/user-management flows in later weeks.
-
-## Security Foundation
-
-Current controls:
-
-- UUIDv4 primary keys for core models
-- Flask-WTF CSRF protection initialized globally
-- Security headers on responses
-- `login_required` and `role_required` decorators
-- Custom error handlers
-- PostgreSQL not exposed to the host
-- App container runs as non-root
-- Audit log service with sensitive-field redaction
-- Async notification dispatcher with failure isolation
-- CI gates for tests, Semgrep, Docker Compose, and ZAP baseline
-
-## CI/CD
-
-GitHub Actions workflow:
-
-```text
-.github/workflows/ci.yml
-```
-
-Checks:
-
-- Pytest
-- Semgrep `p/python`
-- Semgrep `p/owasp-top-ten`
-- Docker Compose config validation
-- Docker image build
-- OWASP ZAP baseline scan
-
-Dependabot is configured in:
-
-```text
-.github/dependabot.yml
-```
-
-Branch protection guidance is documented in:
-
-```text
-docs/branch-protection.md
-```
-
-## Notes
-
-- Secrets belong in `.env` locally or GitHub Actions encrypted secrets in CI.
-- Do not commit `.env`, TLS private keys, generated databases, or scan reports unless they are sanitized report artifacts.
-- Deployment automation is intentionally deferred until the staging/production phase.
+- Secrets belong in `.env` locally (never committed) or GitHub encrypted secrets in CI/CD.
+- The committed `.env.example` contains throwaway dev/CI placeholders only.
+- Do not commit TLS private keys, generated databases, or unsanitised scan reports.
