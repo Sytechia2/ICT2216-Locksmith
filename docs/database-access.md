@@ -21,8 +21,8 @@ docker compose --env-file .env exec app flask db upgrade
 Your `.env` should contain the local database values:
 
 ```text
-POSTGRES_DB=teo_locksmith
-POSTGRES_USER=teo_app
+POSTGRES_DB=locksmith
+POSTGRES_USER=locksmith_app
 POSTGRES_PASSWORD=your-local-password
 ```
 
@@ -35,7 +35,7 @@ This is the safest option because the database remains unexposed to the host.
 Open a PostgreSQL shell inside the DB container:
 
 ```powershell
-docker compose --env-file .env exec db psql -U teo_app -d teo_locksmith
+docker compose --env-file .env exec db psql -U locksmith_app -d locksmith
 ```
 
 Useful commands inside `psql`:
@@ -48,7 +48,7 @@ SELECT * FROM alembic_version;
 \q
 ```
 
-If your `.env` uses different DB values, replace `teo_app` and `teo_locksmith` with your own `POSTGRES_USER` and `POSTGRES_DB`.
+If your `.env` uses different DB values, replace `locksmith_app` and `locksmith` with your own `POSTGRES_USER` and `POSTGRES_DB`.
 
 ## Option 2: Inspect With DBeaver
 
@@ -80,8 +80,8 @@ Connect DBeaver with:
 ```text
 Host: localhost
 Port: 5432
-Database: teo_locksmith
-Username: teo_app
+Database: locksmith
+Username: locksmith_app
 Password: value from POSTGRES_PASSWORD in .env
 SSL: disabled
 ```
@@ -89,7 +89,7 @@ SSL: disabled
 Then browse:
 
 ```text
-teo_locksmith > Schemas > public > Tables
+locksmith > Schemas > public > Tables
 ```
 
 
