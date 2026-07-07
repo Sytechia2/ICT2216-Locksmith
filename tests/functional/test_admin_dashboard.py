@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 import pyotp
 
-from app.controllers.auth_controller import _hash_token
+from app.controllers.auth._helpers import _hash_token
 from app.extensions import db
 from app.models import AuditLog, Product, ServiceOffering
 from app.models.user import User
@@ -183,7 +183,7 @@ def test_accept_invite_activates_account_and_allows_login(client):
     tech.invite_token_expires_at = datetime.now(timezone.utc) + timedelta(hours=1)
     db.session.commit()
 
-    with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+    with patch("app.controllers.auth.invite.is_pwned_password", return_value=False):
         response = client.post(
             "/auth/accept-invite/rawtoken123",
             data={

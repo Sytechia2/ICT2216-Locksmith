@@ -167,7 +167,7 @@ REG_DATA = {
 
 def do_register(client, **overrides):
     data = {**REG_DATA, **overrides}
-    with patch("app.controllers.auth_controller.send_verification_email"):
+    with patch("app.controllers.auth._helpers.send_verification_email"):
         return client.post("/auth/register", data=data, follow_redirects=True)
 
 
@@ -189,13 +189,13 @@ class TestHibpRouteIntegration:
 
     def test_register_blocks_breached_password(self, client):
         """Registration must be rejected when HIBP flags the password."""
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+        with patch("app.controllers.auth.registration.is_pwned_password", return_value=True):
             resp = do_register(client, password="Password123!", confirm_password="Password123!")
         assert b"breach" in resp.data.lower()
 
     def test_register_allows_clean_password(self, client):
         """Registration must succeed when HIBP does not flag the password."""
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
             resp = do_register(client)
         assert b"breach" not in resp.data.lower()
 
@@ -212,7 +212,7 @@ class TestHibpRouteIntegration:
             u.reset_token_expires_at = datetime.now(timezone.utc).replace(tzinfo=None) + \
                 __import__("datetime").timedelta(hours=1)
             db.session.commit()
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=True):
             resp = client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": "Password123!", "confirm_password": "Password123!"},
@@ -225,7 +225,7 @@ class TestHibpRouteIntegration:
         make_verified_user(app)
         # Log in first
         client.post("/auth/login", data={"email": "reset@example.com", "password": "Test@12345"})
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+        with patch("app.controllers.auth.profile.is_pwned_password", return_value=True):
             resp = client.post(
                 "/auth/profile/password",
                                 data={

@@ -10,7 +10,7 @@ We assert the control behaviourally (an Argon2 verify happens on the
 unknown-email path too) rather than timing the wall clock, which would be flaky.
 """
 from tests.factories import make_user
-from app.controllers import auth_controller
+from app.controllers.auth import login as auth_controller
 from app.models import user as user_module
 
 
