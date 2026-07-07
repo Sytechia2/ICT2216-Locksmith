@@ -16,7 +16,7 @@ from .blueprints import (
     service_bp,
     support_bp,
 )
-from .controllers.auth_controller import auth_bp, profile_bp
+from .controllers.auth import auth_bp, profile_bp
 from .controllers.main_controller import main_bp
 from .errors import register_error_handlers
 from .extensions import csrf, db, limiter, mail, migrate

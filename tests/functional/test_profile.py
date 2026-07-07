@@ -136,8 +136,8 @@ def test_update_profile_details_saves_fields(client, app):
 def test_email_change_requires_reverification(client, app):
     user_id = make_user(app)
     login_session(client, app, user_id)
-    with patch("app.controllers.auth_controller.send_verification_email") as verify_mail:
-        with patch("app.controllers.auth_controller.send_email") as security_mail:
+    with patch("app.controllers.auth.profile.send_verification_email") as verify_mail:
+        with patch("app.controllers.auth.profile.send_email") as security_mail:
             resp = client.post(
                 "/auth/profile/email",
                 data={
@@ -161,7 +161,7 @@ def test_password_change_increments_session_version(client, app):
     login_session(client, app, user_id)
     with app.app_context():
         before = db.session.get(User, user_id).session_version
-    with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+    with patch("app.controllers.auth.profile.is_pwned_password", return_value=False):
         resp = client.post(
             "/auth/profile/password",
             data={

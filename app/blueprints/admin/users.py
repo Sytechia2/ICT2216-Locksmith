@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from flask import abort, flash, redirect, render_template, request, session, url_for
 from sqlalchemy import select
 
-from app.controllers.auth_controller import _issue_invite
+from app.controllers.auth import _issue_invite
 from app.extensions import db, limiter
 from app.forms import AdminRoleForm, AdminTotpForm, StaffInviteForm
 from app.models.user import User

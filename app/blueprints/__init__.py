@@ -1,5 +1,4 @@
 from .admin import admin_bp
-from .auth import auth_bp
 from .catalogue import catalogue_bp
 from .commerce import commerce_bp
 from .jobs import jobs_bp

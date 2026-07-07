@@ -88,8 +88,8 @@ REG_DATA = {
 
 def do_register(client, **overrides):
     data = {**REG_DATA, **overrides}
-    with patch("app.controllers.auth_controller.send_verification_email"), \
-         patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+    with patch("app.controllers.auth._helpers.send_verification_email"), \
+         patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
         return client.post("/auth/register", data=data, follow_redirects=True)
 
 
@@ -224,8 +224,8 @@ class TestW501Registration:
 
     def test_hibp_blocks_breached_password(self, client):
         data = {**REG_DATA, "password": "Password123!", "confirm_password": "Password123!"}
-        with patch("app.controllers.auth_controller.send_verification_email"), \
-             patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+        with patch("app.controllers.auth._helpers.send_verification_email"), \
+             patch("app.controllers.auth.registration.is_pwned_password", return_value=True):
             resp = client.post("/auth/register", data=data, follow_redirects=True)
         assert b"breach" in resp.data.lower()
 
@@ -238,7 +238,7 @@ class TestW501Registration:
 
     def test_rate_limit_3_per_hour(self, app):
         """Register route must have a 3/hour rate-limit decorator."""
-        from app.controllers.auth_controller import register
+        from app.controllers.auth.registration import register
         assert callable(register)
         # The limiter wraps the view — verify the route is protected
         rules = [r for r in app.url_map.iter_rules() if r.endpoint == "auth.register"]
@@ -255,13 +255,13 @@ class TestResendVerification:
         """Re-registering an unverified email updates the existing row in place
         (no duplicate), issues a fresh token, and resends — instead of the old
         behaviour of silently dropping the second attempt."""
-        with patch("app.controllers.auth_controller.send_verification_email"):
+        with patch("app.controllers.auth._helpers.send_verification_email"):
             do_register(client)
         with app.app_context():
             first_token = User.query.filter_by(email="test@example.com").first().verification_token_hash
 
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
-             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth._helpers.send_verification_email") as mock_send, \
+             patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "renamed",
@@ -293,8 +293,8 @@ class TestResendVerification:
         with app.app_context():
             assert User.query.filter_by(email="test@example.com").first().verification_token_hash is None
 
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send, \
-             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth._helpers.send_verification_email") as mock_send, \
+             patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
             resp = client.post(
                 "/auth/register",
                 data={**REG_DATA, "username": "attacker",
@@ -316,12 +316,12 @@ class TestResendVerification:
         assert b"resend" in resp.data.lower()
 
     def test_resend_unverified_issues_new_token_and_sends(self, client, app):
-        with patch("app.controllers.auth_controller.send_verification_email"):
+        with patch("app.controllers.auth._helpers.send_verification_email"):
             do_register(client)
         with app.app_context():
             first_token = User.query.filter_by(email="test@example.com").first().verification_token_hash
 
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+        with patch("app.controllers.auth._helpers.send_verification_email") as mock_send:
             resp = client.post("/auth/resend-verification",
                                data={"email": "test@example.com"}, follow_redirects=True)
 
@@ -333,7 +333,7 @@ class TestResendVerification:
     def test_resend_verified_email_sends_nothing(self, client, app):
         """Resend for an already-verified account is a silent no-op."""
         make_user(app, verified=True)
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+        with patch("app.controllers.auth._helpers.send_verification_email") as mock_send:
             resp = client.post("/auth/resend-verification",
                                data={"email": "test@example.com"}, follow_redirects=True)
         assert b"on its way" in resp.data.lower()
@@ -341,7 +341,7 @@ class TestResendVerification:
 
     def test_resend_unknown_email_sends_nothing_same_message(self, client):
         """Unknown email must return the same message and send nothing (no enumeration)."""
-        with patch("app.controllers.auth_controller.send_verification_email") as mock_send:
+        with patch("app.controllers.auth._helpers.send_verification_email") as mock_send:
             resp = client.post("/auth/resend-verification",
                                data={"email": "ghost@example.com"}, follow_redirects=True)
         assert b"on its way" in resp.data.lower()
@@ -381,7 +381,7 @@ class TestW502Login:
     def test_password_never_logged(self, client, app):
         """Submitted password must never appear in any logger call."""
         make_user(app)
-        with patch("app.controllers.auth_controller.logger") as mock_log:
+        with patch("app.controllers.auth.login.logger") as mock_log:
             do_login(client, password="Test@12345")
             for call in mock_log.mock_calls:
                 assert "Test@12345" not in str(call)
@@ -479,7 +479,7 @@ class TestW503PasswordReset:
     def test_reset_token_is_sha256_hash(self, client, app):
         """Only SHA-256 hash of reset token must be stored in DB."""
         make_user(app)
-        with patch("app.controllers.auth_controller.send_reset_email"):
+        with patch("app.controllers.auth.password.send_reset_email"):
             client.post("/auth/forgot-password", data={"email": "test@example.com"})
         with app.app_context():
             u = User.query.filter_by(email="test@example.com").first()
@@ -488,7 +488,7 @@ class TestW503PasswordReset:
             assert u.reset_token_hash.isalnum()
 
     def test_anti_enumeration_unregistered_email(self, client):
-        with patch("app.controllers.auth_controller.send_reset_email"):
+        with patch("app.controllers.auth.password.send_reset_email"):
             resp = client.post("/auth/forgot-password",
                                data={"email": "nobody@example.com"},
                                follow_redirects=True)
@@ -510,7 +510,7 @@ class TestW503PasswordReset:
             db.session.commit()
 
         # First use — success
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=False):
             resp1 = client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": "NewPass@1234", "confirm_password": "NewPass@1234"},
@@ -555,7 +555,7 @@ class TestW503PasswordReset:
             db.session.add(u)
             db.session.commit()
 
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=False):
             client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": "NewPass@1234", "confirm_password": "NewPass@1234"},
@@ -581,7 +581,7 @@ class TestW503PasswordReset:
             db.session.add(u)
             db.session.commit()
 
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=True):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=True):
             resp = client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": "Password123!", "confirm_password": "Password123!"},
@@ -593,7 +593,7 @@ class TestW503PasswordReset:
         """Reset token must expire in 60 minutes, not more."""
         make_user(app)
         before = datetime.now(timezone.utc)
-        with patch("app.controllers.auth_controller.send_reset_email"):
+        with patch("app.controllers.auth.password.send_reset_email"):
             client.post("/auth/forgot-password", data={"email": "test@example.com"})
         with app.app_context():
             u = User.query.filter_by(email="test@example.com").first()
@@ -614,8 +614,8 @@ class TestPasswordLengthPolicy:
 
     def test_registration_rejects_11_char_password(self, client, app):
         data = {**REG_DATA, "password": self.ELEVEN, "confirm_password": self.ELEVEN}
-        with patch("app.controllers.auth_controller.send_verification_email"), \
-             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth._helpers.send_verification_email"), \
+             patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
             resp = client.post("/auth/register", data=data, follow_redirects=True)
         assert b"on its way" not in resp.data.lower()
         with app.app_context():
@@ -623,8 +623,8 @@ class TestPasswordLengthPolicy:
 
     def test_registration_accepts_12_char_password(self, client, app):
         data = {**REG_DATA, "password": self.TWELVE, "confirm_password": self.TWELVE}
-        with patch("app.controllers.auth_controller.send_verification_email"), \
-             patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth._helpers.send_verification_email"), \
+             patch("app.controllers.auth.registration.is_pwned_password", return_value=False):
             resp = client.post("/auth/register", data=data, follow_redirects=True)
         assert b"on its way" in resp.data.lower()
         with app.app_context():
@@ -646,7 +646,7 @@ class TestPasswordLengthPolicy:
             db.session.add(u)
             db.session.commit()
 
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=False):
             resp = client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": self.ELEVEN, "confirm_password": self.ELEVEN},
@@ -671,7 +671,7 @@ class TestPasswordLengthPolicy:
             db.session.add(u)
             db.session.commit()
 
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.password.is_pwned_password", return_value=False):
             resp = client.post(
                 f"/auth/reset-password/{token}",
                 data={"password": self.TWELVE, "confirm_password": self.TWELVE},
@@ -685,7 +685,7 @@ class TestPasswordLengthPolicy:
     def test_change_password_rejects_11_char_password(self, client, app):
         make_user(app, email="pl11c@example.com", username="pl11c")
         do_login(client, email="pl11c@example.com")
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.profile.is_pwned_password", return_value=False):
             client.post(
                 "/auth/profile/password",
                 data={
@@ -702,7 +702,7 @@ class TestPasswordLengthPolicy:
     def test_change_password_accepts_12_char_password(self, client, app):
         make_user(app, email="pl12c@example.com", username="pl12c")
         do_login(client, email="pl12c@example.com")
-        with patch("app.controllers.auth_controller.is_pwned_password", return_value=False):
+        with patch("app.controllers.auth.profile.is_pwned_password", return_value=False):
             client.post(
                 "/auth/profile/password",
                 data={
@@ -726,7 +726,7 @@ class TestW504Lockout:
     def test_five_failures_lock_account(self, client, app):
         """Account must be locked after exactly 5 failed login attempts."""
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email"):
+        with patch("app.controllers.auth.login.send_lockout_email"):
             for _ in range(5):
                 do_login(client, password="Bad@Pass99")
         with app.app_context():
@@ -737,7 +737,7 @@ class TestW504Lockout:
     def test_sixth_attempt_blocked(self, client, app):
         """6th login attempt (correct password) is blocked because lockout triggered on 5th."""
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email"):
+        with patch("app.controllers.auth.login.send_lockout_email"):
             for _ in range(5):
                 do_login(client, password="Bad@Pass99")
             resp = do_login(client)   # correct password — still blocked
@@ -746,8 +746,8 @@ class TestW504Lockout:
     def test_lockout_writes_audit_log(self, client, app):
         """Every lockout must produce an ACCOUNT_LOCKED audit entry with actor + IP."""
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email"):
-            with patch("app.controllers.auth_controller.log_audit") as mock_audit:
+        with patch("app.controllers.auth.login.send_lockout_email"):
+            with patch("app.controllers.auth.login.log_audit") as mock_audit:
                 for _ in range(5):
                     do_login(client, password="Bad@Pass99")
 
@@ -759,8 +759,8 @@ class TestW504Lockout:
 
     def test_audit_details_include_duration_and_timestamp(self, client, app):
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email"):
-            with patch("app.controllers.auth_controller.log_audit") as mock_audit:
+        with patch("app.controllers.auth.login.send_lockout_email"):
+            with patch("app.controllers.auth.login.log_audit") as mock_audit:
                 for _ in range(5):
                     do_login(client, password="Bad@Pass99")
 
@@ -772,7 +772,7 @@ class TestW504Lockout:
     def test_exponential_backoff_second_lockout_longer(self, client, app):
         """2nd lockout = 30 min, more than 1st lockout of 15 min."""
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email"):
+        with patch("app.controllers.auth.login.send_lockout_email"):
             for _ in range(5):
                 do_login(client, password="Bad@Pass99")
             with app.app_context():
@@ -833,7 +833,7 @@ class TestW504Lockout:
 
     def test_lockout_email_sent(self, client, app):
         make_user(app)
-        with patch("app.controllers.auth_controller.send_lockout_email") as mock_mail:
+        with patch("app.controllers.auth.login.send_lockout_email") as mock_mail:
             for _ in range(5):
                 do_login(client, password="Bad@Pass99")
         mock_mail.assert_called_once()
